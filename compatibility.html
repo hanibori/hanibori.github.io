@@ -7,17 +7,17 @@
 <meta name="description" content="두 사람의 생년월일만 넣으면 일간·일지의 생극 관계와 오행 보완도로 궁합 점수와 연결고리를 풀어드립니다. 회원가입 없이 무료로 보는 사주 궁합.">
 <meta property="og:title" content="무료 궁합 보기 — 운세도사">
 <meta property="og:description" content="생년월일로 보는 두 사람의 사주 궁합. 잘 맞는 지점과 부딪히는 지점을 도사님이 짚어드립니다.">
-<meta property="og:image" content="https://hanibori.github.io/og.png?v=2">
+<meta property="og:image" content="https://hanibori.github.io/og.jpg?v=1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#08090f">
-<link rel="icon" href="favicon.png?v=3" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" href="favicon.png?v=4" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 <!-- Google AdSense (자동 광고) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3523393668102318" crossorigin="anonymous"></script>
 <!-- Google Analytics 4 (gtag.js) -->
@@ -40,13 +40,16 @@
 
   <main class="app-main">
 
-    <section class="page-head with-char">
-      <div class="ph-copy">
-        <span class="eyebrow">두 사람의 생년월일만</span>
-        <h1>우리 <span class="gold">궁합</span>,<br>몇 점일까?</h1>
-        <p>두 사람의 여덟 글자를 나란히 놓고 봅니다. 중심 기운이 서로를 살리는지, 생활 자리가 합을 이루는지, 부족한 오행을 채워주는지 하나씩 짚어드리지.</p>
+    <section class="page-hero" id="compat-hero" data-tone="rose">
+      <div class="ph-bg" aria-hidden="true">
+        <img src="assets/char-seonnyeo.webp?v=3" alt="" width="660" height="880" decoding="async">
       </div>
-      <div class="ph-char"><span class="char-frame"><img class="char-img" src="assets/char-seonnyeo.webp?v=2" alt="궁합을 풀어주는 선녀 캐릭터" width="300" height="380" decoding="async"></span></div>
+      <canvas class="ph-fx" data-fx="petal" data-fx-count="10" aria-hidden="true"></canvas>
+      <div class="ph-copy">
+        <span class="eyebrow">두 사람 생일만 · 무료</span>
+        <h1>우리 <span class="gold">궁합</span>,<br>몇 점임?</h1>
+        <p>두 사람 여덟 글자를 나란히 놓고 봐. 어디서 끌리고 어디서 어긋나는지, 그 자리만 짚어줄게.</p>
+      </div>
     </section>
 
     <section class="page-sec">
@@ -144,7 +147,7 @@
     </a>
     <a href="index.html#feed" data-tab="saju">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a4.1 4.1 0 0 1 0 8.2 4.1 4.1 0 0 0 0 8.2"/></svg>
-      <span>정통사주</span>
+      <span>총운</span>
     </a>
     <a href="compatibility.html" data-tab="compat" class="on">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3C19.5 15.4 12 20 12 20z"/></svg>
@@ -163,11 +166,11 @@
 
 <script src="js/lunar-data.js?v=4"></script>
 <script src="js/saju.js?v=4"></script>
-<script src="js/fortune.js?v=5"></script>
-<script src="js/compat.js?v=4"></script>
-<script src="js/themes.js?v=5"></script>
-<script src="js/fx.js?v=4"></script>
-<script src="js/story.js?v=5"></script>
-<script src="js/ui.js?v=4"></script>
+<script src="js/fortune.js?v=6"></script>
+<script src="js/compat.js?v=6"></script>
+<script src="js/themes.js?v=6"></script>
+<script src="js/fx.js?v=5"></script>
+<script src="js/story.js?v=6"></script>
+<script src="js/ui.js?v=5"></script>
 </body>
 </html>

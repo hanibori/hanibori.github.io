@@ -463,6 +463,10 @@
         '끌림은 첫눈에 오지만 정은 대화에서 쌓이네. 두 사람은 ' + (rel.code === 'hap' ? '말이 통하는 것처럼 느끼지만, 그게 합의 착각일 수 있으니 확인하게.' : rel.code === 'same' ? '닮아서 편한 대신, 한 사람이 달라져야 관계가 자라네.' : '서로 다른 온도라, 그 차이를 재미로 볼 수 있어야 하네.'),
         '허허, 첫인상은 반이고 나머지 반은 두 사람이 만드는 것일세.'
       ],
+      say: [
+        nmA + '의 ' + ga.short + ' 기운이랑 ' + nmB + '의 ' + gb.short + ' 기운이 만났어. ' + (sameGan ? '같은 기운이라 거울 보는 셈. 편한 만큼 같은 데서 같이 넘어져.' : '서로 다른 세계에서 온 느낌. 그 다름이 끌림이 되려면 시간이 좀 필요해.'),
+        '끌림은 첫눈에 오지만 정은 대화에서 쌓여. 두 사람은 온도가 달라서, 그 차이를 재미로 봐야 해.'
+      ],
       chips: [ga.short + ' × ' + gb.short, relName(rel, tags), '끌림 ' + gs[0].value, '음양 ' + (a.dayMaster.yang === b.dayMaster.yang ? '같음' : '다름')]
     });
 
@@ -499,6 +503,10 @@
         JI_INNER[ja] + ' ' + (sameJi ? '두 사람이 같은 자리라 이 성질이 두 배로 나타나네.' : JI_EXPRESS[jb]),
         '부부 자리는 합보다 ‘말이 통하는가’가 오래 가네. 두 사람은 ' + (tags.indexOf('충') >= 0 || tags.indexOf('형') >= 0 ? '부딪히는 걸 피하지 말고 그 자리에서 정리하게.' : '편안함에 기대어 말을 아끼지 않게.')
       ],
+      say: [
+        '일지가 ' + Ji[ja].name + '랑 ' + Ji[jb].name + '. ' + (ja === jb ? '같은 자리라 서운함도 같은 데서 생겨.' : '표현 온도가 달라. 서운함 쌓이기 전에 말로 확인해.'),
+        '부부 자리는 합보다 “말이 통하는가”가 오래 가. 편하다고 말 아끼지 마.'
+      ],
       chips: [Ji[ja].name + ' × ' + Ji[jb].name, tags.length ? tags.join('·') : '무난', '감정 표현 ' + (JI_EXPRESS[ja].indexOf('말보다') >= 0 ? '행동형' : '말형') + '·' + (JI_EXPRESS[jb].indexOf('말보다') >= 0 ? '행동형' : '말형')]
     });
 
@@ -528,6 +536,10 @@
         (over.length ? '허나 ' + over.join('·') + ' 기운이 겹쳐 넘치네. ' + ELEM_OVER[over[0]] + '.' : '크게 겹치는 기운이 없어 부딪힘이 적은 편일세.'),
         '기운은 점수가 아니라 생활에서 채우는 것일세. 밥과 잠, 산책이 곧 개운이지.'
       ],
+      say: [
+        '오행 겹쳐보니까 서로 채워주는 자리가 ' + (fillA.length + fillB.length) + '곳. ' + ((fillA.length + fillB.length) >= 2 ? '꽤 드문 조합이야.' : '한 곳이라도 있으면 다행이야.'),
+        (over.length ? over.join('·') + ' 기운이 겹쳐 넘쳐. 둘 다 표현이 세니까 말의 온도부터 낮춰.' : '겹치는 기운은 크지 않아. 생활 리듬만 맞추면 돼.')
+      ],
       chips: [nmA + ' ' + a.minElem + ' 부족', nmB + ' ' + b.minElem + ' 부족'].concat(fillA.concat(fillB).map(function (f) { return f.e + ' 보완'; })).concat(over.map(function (e) { return e + ' 겹침'; }))
     });
 
@@ -556,6 +568,10 @@
         duo(nmA, nmB, GAN_LIFE[a.dayMaster.gan], GAN_LIFE[b.dayMaster.gan]),
         '같이 살려면 큰 사랑보다 작은 규칙이 필요하네. 밥 시간과 돈 통장, 이 두 가지만 정하면 절반은 해결되지.'
       ],
+      say: [
+        '연애할 때랑 살 때는 달라. ' + eun(nmA) + ' 집에서 쉬는 걸 사랑으로 여기고, ' + eun(nmB) + ' 밖으로 나가는 걸 사랑으로 여겨.',
+        '같이 살면 큰 사랑보다 작은 규칙. 밥 시간이랑 돈 통장, 이 둘만 정하면 절반은 해결돼.'
+      ],
       chips: ['재성 ' + (jaCount + jbCount), '관성 ' + (gaCount + gbCount), '식상 ' + (saCount + sbCount), '생활 리듬 ' + (jiHapOf(ja, jb) ? '합' : '조정 필요')]
     });
 
@@ -576,6 +592,10 @@
         '싸우는 이유는 사건이 아니라 말의 순서일세. ' + (tags.indexOf('충') >= 0 ? '충이니 정면으로 부딪히는 건 피할 수 없어. 대신 부딪힌 뒤에 어떻게 정리하느냐가 관건이지.' : '겉으로는 조용히 부딪히니, 그 조용함을 방심하지 말게.'),
         GAN_CONFLICT[a.dayMaster.gan] + ' ' + (sameGan ? '상대도 같은 방식이라 서로가 서로에게 상처를 주네.' : GAN_CONFLICT[b.dayMaster.gan]),
         '화해는 지는 게 아니라 관계를 살리는 일일세. 먼저 말 거는 사람이 진짜 어른이지. 허허.'
+      ],
+      say: [
+        '싸우는 이유는 사건이 아니라 말의 순서야. ' + eun(nmA) + ' 말 안 하고 기대했다가 혼자 실망하고, ' + eun(nmB) + ' 감정 올라오면 말이 빨라져.',
+        '화해는 지는 게 아니라 관계 살리는 일. 먼저 말 거는 쪽이 진짜 어른이야.'
       ],
       chips: ['갈등 ' + (tags.indexOf('충') >= 0 ? '충' : tags.indexOf('형') >= 0 ? '형' : tags.indexOf('해') >= 0 ? '해' : '낮음'), '말투 차이 큼', '화해 규칙 필요']
     });
@@ -598,6 +618,10 @@
         who(nmA, ya.ganSipsin + ',') + ' ' + who(nmB, yb.ganSipsin + ' 운이라네.') + ' ' + (ya.ganSipsin === yb.ganSipsin ? '같은 방향이라 함께 가면 빠르네. 대신 브레이크가 필요하지.' : '한쪽이 밀고 한쪽이 정리하는 흐름이라, 역할을 나누면 좋네.'),
         '봄에 시작하고 가을에 정리하게. 겨울엔 평가하지 말고 내년 계획이나 적어두게. 허허.'
       ],
+      say: [
+        '2027년은 정미년. 크게 벌이기보다 익히는 해야.',
+        eun(nmA) + ' ' + ya.ganSipsin + ', ' + eun(nmB) + ' ' + yb.ganSipsin + ' 운. 한쪽이 밀고 한쪽이 정리하면 딱 맞아.'
+      ],
       chips: ['2027 ' + ya.ganzi, nmA + ' ' + ya.ganSipsin, nmB + ' ' + yb.ganSipsin, '미토 ' + (jiTags(ja, 7).concat(jiTags(jb, 7)).join('·') || '무난')]
     });
 
@@ -618,6 +642,10 @@
         '싸움은 2단계에서 멈추게. 사실만 확인하고 감정은 한 시간 뒤에 말하는 것일세.',
         '한 달에 한 번 “우리 잘 지내고 있나” 묻는 것. 그거면 반은 산 것일세. 허허.'
       ],
+      say: [
+        '처방은 간단해. ' + nmA + '한테는 ' + yaElem + ', ' + nmB + '한테는 ' + ybElem + ' 기운. 색이랑 장소를 곁에 둬.',
+        '싸움은 2단계에서 멈춰. 사실만 확인하고 감정은 한 시간 뒤에 말해.'
+      ],
       chips: [yaElem + '·' + ybElem + ' 보완', '데이트 ' + ELEM_FILL[yaElem].date.split(',')[0], '주의 ' + (jiTags(ja, 7).indexOf('충') >= 0 || jiTags(jb, 7).indexOf('충') >= 0 ? '7~9월' : '5~7월')]
     });
 
@@ -632,13 +660,13 @@
 
     /* 도사 말풍선 탭 */
     var talk = [
-      { key: 'chong', label: '총평', text: gwa(nmA) + ' ' + nmB + ', ' + base.score + '점, ' + ira(base.grade) + '고 했네. ' + relLead.split('. ').slice(1).join(' ') + ' 다만 점수는 참고일 뿐, 두 사람이 어디서 맞고 어디서 어긋나는지가 더 중요하네.' },
-      { key: 'spark', label: '설렘·끌림', text: sections[0].dosa[0] + ' ' + sections[0].dosa[1] },
-      { key: 'heart', label: '속마음', text: JI_INNER[ja] + ' ' + Ji[jb].name + ' 자리의 ' + eun(nmB) + ' ' + JI_EXPRESS[jb] + ' 이 차이를 알면 서운함의 절반이 줄어드네.' },
-      { key: 'life', label: '현실·생활', text: sections[3].dosa[1] + ' ' + (jiHapOf(ja, jb) ? '생활 리듬이 합을 이루니 같이 사는 게 수월하네.' : '생활 리듬이 달라 규칙이 필요하네. 밥 시간과 돈 통장부터 정하게.') },
-      { key: 'clash', label: '갈등 포인트', text: sections[4].dosa[0] + ' ' + sections[4].dosa[1] },
-      { key: 'keep', label: '오래가는 비결', text: sections[6].dosa[0] + ' ' + sections[6].dosa[2] },
-      { key: 'year', label: '2027', text: sections[5].dosa[0] + ' ' + sections[5].dosa[1] }
+      { key: 'chong', label: '총평', text: nmA + '랑 ' + nmB + ', ' + base.score + '점. ' + base.grade + ' 케미야. ' + relLead.split('. ').slice(0, 1).join(' ') + ' 점수는 참고고, 어디서 맞고 어디서 어긋나는지가 훨씬 중요해.' },
+      { key: 'spark', label: '설렘·끌림', text: sections[0].say[0] + ' ' + sections[0].say[1] },
+      { key: 'heart', label: '속마음', text: '속마음은 ' + Ji[ja].name + ' × ' + Ji[jb].name + ' 자리에서 갈려. 표현 온도가 다르니까 서운함 쌓이기 전에 말로 확인해.' },
+      { key: 'life', label: '현실·생활', text: sections[3].say[0] + ' ' + (jiHapOf(ja, jb) ? '생활 리듬이 합을 이루니까 같이 사는 게 수월해.' : '생활 리듬이 달라서 규칙이 필요해. 밥 시간이랑 돈 통장부터 정해.') },
+      { key: 'clash', label: '갈등 포인트', text: sections[4].say[0] + ' ' + sections[4].say[1] },
+      { key: 'keep', label: '오래가는 비결', text: sections[6].say[0] + ' ' + sections[6].say[1] },
+      { key: 'year', label: '2027', text: sections[5].say[0] + ' ' + sections[5].say[1] }
     ];
 
     return {

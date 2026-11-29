@@ -103,6 +103,19 @@
 
   function layer(canvas, kind, opts) {
     var preset = PRESETS[kind] || PRESETS.ember;
+    /* 앞 레이어 — 더 크고 흐린 입자가 캐릭터 앞을 가로질러 깊이를 만든다 */
+    if (opts && opts.front) {
+      preset = {
+        per100k: Math.max(4, preset.per100k * 0.42),
+        min: 3, max: 14,
+        size: [18, 52], speed: [14, 40],
+        sway: [8, 24], swayHz: [0.05, 0.16],
+        alpha: [0.14, 0.42], flicker: preset.flicker,
+        spark: 0, spin: 0, sharp: false,
+        vx: preset.vx, vy: preset.vy,
+        colors: preset.colors
+      };
+    }
     var ctx = canvas.getContext ? canvas.getContext('2d') : null;
     if (!ctx) return null;
 
@@ -258,11 +271,86 @@
   function mountAll(root) {
     var list = (root || doc).querySelectorAll('canvas[data-fx]');
     for (var i = 0; i < list.length; i++) mount(list[i]);
+    var fronts = (root || doc).querySelectorAll('canvas[data-fx-front]');
+    for (var j = 0; j < fronts.length; j++) mount(fronts[j], fronts[j].getAttribute('data-fx-front') || fronts[j].getAttribute('data-fx') || 'ember', { front: true });
+  }
+
+  /* ============================================================
+     2.5D 틸트 — 요소에 --px / --py(-1~1) 를 심어 CSS 쪽 레이어가
+     서로 다른 속도로 움직이게 한다 (마우스 · 자이로 · 스크롤 · 대기).
+     ============================================================ */
+  function tilt(el, opts) {
+    if (!el || el.__tilt || reduced) return null;
+    var o = opts || {};
+    var depth = o.depth === undefined ? 1 : o.depth;
+    var tx = 0, ty = 0, cx = 0, cy = 0, active = false;
+    var raf = 0, t0 = 0, seen = false;
+
+    function kick() { if (!raf && seen && !doc.hidden) raf = global.requestAnimationFrame(frame); }
+
+    function frame(now) {
+      raf = 0;
+      if (!el.isConnected) { el.__tilt = null; return; }
+      if (!t0) t0 = now;
+      var t = (now - t0) / 1000;
+      if (!active) {
+        /* 손이 없을 때도 아주 천천히 숨쉬듯 흔들린다 */
+        tx = Math.sin(t * 0.42) * 0.32 * depth;
+        ty = Math.cos(t * 0.31) * 0.26 * depth;
+      }
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      el.style.setProperty('--px', cx.toFixed(3));
+      el.style.setProperty('--py', cy.toFixed(3));
+      if (seen && !doc.hidden) raf = global.requestAnimationFrame(frame);
+    }
+
+    function onPointer(e) {
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      active = true;
+      tx = ((e.clientX - r.left) / r.width * 2 - 1) * depth;
+      ty = ((e.clientY - r.top) / r.height * 2 - 1) * depth;
+      kick();
+    }
+    function onLeave() { active = false; kick(); }
+
+    var gyroBase = null;
+    function onGyro(e) {
+      if (e.beta === null || e.gamma === null) return;
+      if (!gyroBase) { gyroBase = { b: e.beta, g: e.gamma }; return; }
+      var gx = Math.max(-1, Math.min(1, (e.gamma - gyroBase.g) / 22));
+      var gy = Math.max(-1, Math.min(1, (e.beta - gyroBase.b) / 22));
+      if (Math.abs(gx) < 0.04 && Math.abs(gy) < 0.04) return;
+      active = true;
+      tx = gx * depth;
+      ty = gy * depth;
+      kick();
+    }
+
+    el.addEventListener('pointermove', onPointer);
+    el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('pointercancel', onLeave);
+    if (global.DeviceOrientationEvent) global.addEventListener('deviceorientation', onGyro);
+
+    if (global.IntersectionObserver) {
+      new global.IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) seen = entries[i].isIntersecting;
+        if (seen) kick();
+      }, { rootMargin: '120px' }).observe(el);
+    } else seen = true;
+
+    doc.addEventListener('visibilitychange', function () { if (!doc.hidden) kick(); });
+
+    t0 = 0;
+    kick();
+    el.__tilt = { on: function () { active = false; kick(); } };
+    return el.__tilt;
   }
 
   function boot() { mountAll(doc); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  global.FX = { mount: mount, mountAll: mountAll, presets: PRESETS };
+  global.FX = { mount: mount, mountAll: mountAll, tilt: tilt, presets: PRESETS };
 })(typeof window !== 'undefined' ? window : globalThis);

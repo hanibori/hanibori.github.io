@@ -142,9 +142,9 @@
     var box = qs('#hero-bubble-text');
     if (!box) return;
     var lines = [
-      '어서 오게. 생일만 알려주면 여덟 글자를 풀어주지.',
-      '사주는 정해진 운명이 아니라 타고난 재료일 뿐이라네.',
-      '2027년 붉은 양의 기운도 함께 봐주겠네. 허허.'
+      '생일만 던져봐. 3초면 네 팔자 읽어줄게.',
+      '도화살인지, 재물 그릇인지, 말 안 해도 글자에 다 써 있어.',
+      '2027년에 네 판 뒤집히는 시점까지 같이 보자.'
     ];
     var k = 0;
     function next() {
@@ -229,12 +229,13 @@
 
   function deepSectionHTML(s, i, total, nextTitle) {
     var body = '';
+    var talk = (s.say && s.say.length) ? s.say : (s.dosa || []);
     body += '<p class="deep-lead">' + esc(s.lead) + '</p>';
     s.paras.forEach(function (p, idx) {
       body += '<div class="deep-para"><h4>' + esc(p.h) + '</h4><p>' + esc(p.t) + '</p></div>';
-      if (idx === 1 && s.dosa.length > 1) body += dosaInline(s.dosa[0], '도사님 한마디');
+      if (idx === 1 && talk.length > 1) body += dosaInline(talk[0], '핵심 한마디');
     });
-    if (s.dosa.length > 1) body += dosaInline(s.dosa.slice(1).join(' '), '도사님 정리');
+    if (talk.length > 1) body += dosaInline(talk.slice(1).join(' '), '한 줄 정리');
     body += '<div class="chips">' + s.chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>';
     if (i < total - 1) {
       body += '<button type="button" class="deep-next" data-next="' + (i + 1) + '">다음 항목 · ' + esc(nextTitle) + ' →</button>';
@@ -1001,9 +1002,9 @@
 
   /* ---------- 캐릭터 ---------- */
   var CHARS = {
-    doryeong: { file: 'assets/char-doryeong.webp?v=2', face: 'assets/char-doryeong-face.webp?v=2', label: '꽃미남 도령' },
-    seonnyeo: { file: 'assets/char-seonnyeo.webp?v=2', face: 'assets/char-seonnyeo-face.webp?v=2', label: '우아한 선녀' },
-    chic: { file: 'assets/char-chic.webp?v=2', face: 'assets/char-chic-face.webp?v=2', label: '시크한 역술가' }
+    doryeong: { file: 'assets/char-doryeong.webp?v=3', face: 'assets/char-doryeong-face.webp?v=3', label: '도령' },
+    seonnyeo: { file: 'assets/char-seonnyeo.webp?v=3', face: 'assets/char-seonnyeo-face.webp?v=3', label: '선녀' },
+    chic: { file: 'assets/char-chic.webp?v=3', face: 'assets/char-chic-face.webp?v=3', label: '역술가' }
   };
   function charOfCat(cat) {
     return cat === 'love' ? 'seonnyeo' : cat === 'jeontong' ? 'doryeong' : 'chic';
@@ -1470,6 +1471,11 @@
   function init() {
     markNav();
     heroBubbleCycle();
+    /* 히어로·서브페이지 헤드에 2.5D 시차를 건다 */
+    if (global.FX && global.FX.tilt) {
+      var hv = qs('#hero') || qs('.page-hero');
+      if (hv) global.FX.tilt(hv, { depth: 0.9 });
+    }
     if (PAGE === 'index') {
       renderFeed();
       initHome();

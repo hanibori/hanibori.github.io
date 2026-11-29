@@ -253,6 +253,10 @@
         }[y27.ganSipsin]),
         '용신은 ' + y.elem + ', 기신은 ' + y.gisin + '일세. ' + (jeonRel === 'good' || miRel === 'good' ? '올해는 용신이 들어오는 자리가 있으니 그때를 놓치지 말게.' : '올해는 기운이 무거우니 지키는 쪽으로 가게. 지키는 것도 실력일세.')
       ],
+      say: [
+        '2027년은 정미년, 작은 불이 흙을 데우는 해. 크게 터지는 해가 아니라 익히는 해야.',
+        nm + ' 일간 기준으로 ' + y27.ganSipsin + ' 운이 들어와. ' + (idx >= 80 ? '올해보다 힘이 실리니까 미뤄둔 걸 꺼내.' : idx >= 65 ? '무난하게 쓸 수 있는 해. 하나만 골라 밀어붙여.' : '욕심 줄이고 정비하는 해. 지키는 것도 실력이야.')
+      ],
       chips: ['정미(丁未)', '천간 ' + y27.ganSipsin, '지지 ' + y27.jiSipsin, '흐름 ' + idx + '점', '용신 ' + y.elem]
     });
 
@@ -286,6 +290,10 @@
           (goodMonths.length ? goods(months) + '에 힘이 실리니 그때를 놓치지 말게.' : '올해는 유난히 힘이 실리는 달이 적네. 그럴수록 하던 일을 놓지 않는 게 이기는 길일세.'),
           '절기 날짜를 달력에 표시해두게. 그 며칠 앞뒤로 결정을 미루면 판이 달라지네.'
         ],
+        say: [
+          '1분기 준비, 2분기 만남, 3분기 결과, 4분기 정리. 이 순서만 지켜.',
+          (goodMonths.length ? goodMonths.map(function (m) { return m.m; }).join('·') + '월에 힘이 실려. 그 달에 미뤄둔 걸 꺼내.' : '유난히 힘 실리는 달은 적어. 하던 걸 놓지 않는 게 이기는 길이야.')
+        ],
         chips: ['1분기 준비', '2분기 만남', '3분기 결과', '4분기 정리', '입춘 2/4']
       });
       function goods(ms) { return ms.filter(function (m) { return m.rel === 'good'; }).map(function (m) { return m.m + '월'; }).join('·'); }
@@ -303,6 +311,10 @@
         '열두 달을 죽 펼쳐봤네. ' + (moneyMonths.length ? moneyMonths.map(function (m) { return m.m + '월'; }).join('·') + '은 돈이 움직이는 달, ' : '') + (spendMonths.length ? spendMonths.map(function (m) { return m.m + '월'; }).join('·') + '은 지출을 조심할 달일세.' : ''),
         '달마다 좋고 나쁨이 있지만, 나쁜 달은 피하는 달이 아니라 준비하는 달이라네.',
         '한 달에 하나만 기억하게. 그 달의 키워드 하나면 충분하네.'
+      ],
+      say: [
+        (moneyMonths.length ? moneyMonths.map(function (m) { return m.m; }).join('·') + '월은 돈이 움직여. ' : '돈이 크게 트이는 달은 적어. ') + (spendMonths.length ? spendMonths.map(function (m) { return m.m; }).join('·') + '월은 지갑 조심.' : '새는 곳 막는 게 먼저야.'),
+        '나쁜 달은 피하는 달이 아니라 준비하는 달이야. 그 달 키워드 하나만 기억해.'
       ],
       chips: ['1월 ' + months[0].ganzi, '6월 ' + months[5].ganzi, '12월 ' + months[11].ganzi, '힘 실리는 달 ' + (goodMonths.length ? goodMonths.map(function (m) { return m.m; }).join('·') : '적음')]
     });
@@ -329,6 +341,10 @@
         '보증과 동업은 이 사주에 특히 위험하네. ' + (bigo >= 2 ? '비겁이 많아 사람 문제로 돈이 나가지.' : '한 번의 실수가 크게 남으니 문서로 남기게.'),
         '부업은 ' + (goodMonths.length ? goodMonths[0].m + '월' : '상반기') + '에 시작해 석 달 안에 결과물을 내게. 안 되면 미는 게 아니라 바꾸는 것일세.'
       ],
+      say: [
+        (moneyMonths.length ? '돈은 ' + moneyMonths.map(function (m) { return m.m; }).join('·') + '월에 물길이 트여. ' : '올해 돈은 크게 트이는 달이 적어. ') + '보증이랑 동업은 이 사주에 특히 위험하니까 문서로 남겨.',
+        '부업은 1월에 시작해서 석 달 안에 결과물을 내. 안 되면 미는 게 아니라 바꾸는 거야.'
+      ],
       chips: ['재성 ' + jae, '돈 달 ' + (moneyMonths.length ? moneyMonths.map(function (m) { return m.m; }).join('·') : '없음'), '지출 주의 ' + (spendMonths.length ? spendMonths.map(function (m) { return m.m; }).join('·') : '없음'), '용신 ' + y.elem]
     });
 
@@ -354,6 +370,10 @@
         (loveMonths.length ? loveMonths.map(function (m) { return m.m + '월'; }).join('·') + '에 인연의 문이 열리네.' : '올해는 인연의 문이 크게 열리지 않네. 그럴 때는 자리를 넓히는 게 먼저일세.'),
         (clashMonths.length ? clashMonths[0].m + '월은 충이 걸려 말이 어긋나기 쉬우니, 그 달엔 중요한 대화를 피하게.' : '충이 걸리는 달은 적으니, 평소의 대화 습관이 관계를 지키네.'),
         '인연은 찾는 게 아니라 자리를 만드는 것일세. 나가게, 나가.'
+      ],
+      say: [
+        (loveMonths.length ? loveMonths.map(function (m) { return m.m; }).join('·') + '월에 인연의 문이 열려.' : '인연의 문은 크게 안 열리는 해야.') + (clashMonths.length ? ' ' + clashMonths.map(function (m) { return m.m; }).join('·') + '월은 말이 어긋나니까 중요한 대화는 피해.' : ''),
+        '인연은 찾는 게 아니라 자리를 만드는 거야. 나가서 사람 만나.'
       ],
       chips: ['배우자성 ' + (chart.input.gender === 'm' ? '재성' : '관성'), '인연 달 ' + (loveMonths.length ? loveMonths.map(function (m) { return m.m; }).join('·') : '없음'), '갈등 달 ' + (clashMonths.length ? clashMonths.map(function (m) { return m.m; }).join('·') : '없음'), '귀인 ' + ({ '목': '호랑이', '화': '말', '토': '용', '금': '닭', '수': '돼지' }[y.elem]) + '띠']
     });
@@ -385,6 +405,10 @@
         '약은 ' + y.elem + ' 기운이라네. ' + EI.color + ', ' + EI.dir + ', ' + EI.food + '. 매일 하나면 충분하네.',
         '잠을 줄여서 버는 건 결국 몸으로 갚게 되어 있네. 허허.'
       ],
+      say: [
+        '2027년은 미토의 해라 소화기랑 체력이 바탕이야. ' + GI.body + '부터 살펴.',
+        '약은 ' + y.elem + ' 기운. ' + EI.color + ', ' + EI.dir + '. 매일 하나면 충분해.'
+      ],
       chips: ['용신 ' + y.elem, EI.color, EI.dir, '주의 ' + GI.body, '기신 ' + y.gisin]
     });
 
@@ -397,12 +421,12 @@
     sections.forEach(function (s) { byKey[s.key] = s; });
 
     var talk = [
-      { key: 'chong', label: '총평', text: '2027년은 정미년, 작은 불이 흙을 데우는 해일세. ' + nm + ' 일간 기준으로 ' + y27.ganSipsin + ' 운이 들어오고, 흐름 지수는 ' + idx + '점이라네. ' + (idx >= 80 ? '올해보다 힘이 실리는 해니, 미뤄둔 일을 꺼내게.' : idx >= 65 ? '무난하게 쓸 수 있는 해니, 하나만 골라 밀어붙이게.' : '욕심을 줄이고 정비에 쓰는 해일세. 지키는 것도 실력이네.') },
-      { key: 'first', label: '상반기', text: '상반기는 1~6월, 그중에서도 입춘(2월 4일)을 지나며 판이 바뀝니다. ' + (goodMonths.filter(function (m) { return m.m >= 2 && m.m <= 6; }).length ? goodMonths.filter(function (m) { return m.m >= 2 && m.m <= 6; }).map(function (m) { return m.m + '월'; }).join('·') + '에 힘이 실리니 미뤄둔 일을 그때 꺼내게. ' : '상반기에 유난히 힘이 실리는 달은 없네. 그래서 더더욱 하던 일을 놓지 않는 게 중요하네. ') + '1~3월은 준비, 4~6월은 실행일세.' },
-      { key: 'second', label: '하반기', text: '하반기는 7~12월, 상반기에 벌인 일의 결과가 드러나는 때일세. ' + (clashMonths.filter(function (m) { return m.m >= 7; }).length ? clashMonths.filter(function (m) { return m.m >= 7; }).map(function (m) { return m.m + '월'; }).join('·') + '에 충이 걸리니 그 달엔 큰 결정을 피하게. ' : '') + '입추(8월 7일)에 결과를 확인하고, 입동(11월 7일)부터는 정리와 결산일세.' },
-      { key: 'money', label: '재물', text: sections[3].dosa[0] + ' ' + sections[3].dosa[1] },
-      { key: 'love', label: '연애·관계', text: sections[4].dosa[0] + ' ' + sections[4].dosa[2] },
-      { key: 'health', label: '건강·개운', text: sections[5].dosa[0] + ' ' + sections[5].dosa[1] }
+      { key: 'chong', label: '총평', text: '2027년은 정미년, 작은 불이 흙을 데우는 해. ' + nm + ' 일간 기준으로 ' + y27.ganSipsin + ' 운이 들어오고, 흐름 지수는 ' + idx + '점. ' + (idx >= 80 ? '올해보다 힘이 실리니까 미뤄둔 일을 꺼내.' : idx >= 65 ? '무난하게 쓸 수 있는 해. 하나만 골라 밀어붙여.' : '욕심 줄이고 정비하는 해. 지키는 것도 실력이야.') },
+      { key: 'first', label: '상반기', text: '상반기는 입춘(2월 4일)을 지나면서 판이 바뀌어. ' + (goodMonths.filter(function (m) { return m.m >= 2 && m.m <= 6; }).length ? goodMonths.filter(function (m) { return m.m >= 2 && m.m <= 6; }).map(function (m) { return m.m + '월'; }).join('·') + '에 힘이 실리니까 그때 미뤄둔 걸 꺼내. ' : '힘 실리는 달이 적으니까 하던 일을 놓지 않는 게 중요해. ') + '1~3월은 준비, 4~6월은 실행이야.' },
+      { key: 'second', label: '하반기', text: '하반기는 상반기에 벌인 일의 결과가 드러나는 때야. ' + (clashMonths.filter(function (m) { return m.m >= 7; }).length ? clashMonths.filter(function (m) { return m.m >= 7; }).map(function (m) { return m.m + '월'; }).join('·') + '에 충이 걸리니까 그 달엔 큰 결정 피해. ' : '') + '입추(8월 7일)에 결과 확인하고, 입동(11월 7일)부터 정리와 결산이야.' },
+      { key: 'money', label: '재물', text: sections[3].say[0] + ' ' + sections[3].say[1] },
+      { key: 'love', label: '연애·관계', text: sections[4].say[0] + ' ' + sections[4].say[1] },
+      { key: 'health', label: '건강·개운', text: sections[5].say[0] + ' ' + sections[5].say[1] }
     ];
 
     return {
