@@ -2758,3 +2758,21 @@ select option { background: #141a2b; color: var(--cream); }
   object-position: 58% 4%;
   filter: saturate(1.03) brightness(1.06) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.62));
 }
+
+/* 무대 조명 톤다운 — 어둡고 대비 강한 웹툰 톤 유지 (2x 화면에서 흰 번짐 방지) */
+.wt-art .wt-orb {
+  width: 40%;
+  top: 13%;
+  opacity: 0.4;
+  filter: blur(3px);
+  box-shadow: 0 0 48px 10px var(--orb-2);
+}
+.wt-halo {
+  width: 64%;
+  opacity: 0.3;
+  background: radial-gradient(circle, rgba(255, 236, 196, 0.22) 0%, var(--orb-2) 40%, transparent 68%);
+  filter: blur(12px);
+}
+.wt-art .wt-rays { opacity: 0.3; }
+.wt-beams { opacity: 0.7; }
+.wt-grade { opacity: 0.72; }
