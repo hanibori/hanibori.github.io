@@ -1,31 +1,77 @@
 /* ============================================================
    운세도사 · 웹툰 한 컷 스테이지 (story.js)
-   - 세로형 컷 프레임 안에 캐릭터와 만화 말풍선이 함께 산다
-   - 컷마다 카메라(샷·좌우·배경 톤)와 말풍선 꼬리 방향이 바뀐다
-   - 진행 배지(3 / 12), 진행 바, 키워드 칩, 사용자 선택지, 전체 리포트
+   - 세로형 컷 안에서 캐릭터가 주연, 대사는 하단 유리 대사창
+   - 컷 내용(길운·경고·팩폭)에 따라 캐릭터 표정이 실제로 바뀐다
+   - 얇은 진행 바 + 1/12, 선택지 또는 다음 컷 하나만 노출
    ============================================================ */
 (function (global) {
   'use strict';
 
   var doc = document;
 
+  /* 표정 3종: base(도발·카리스마) · warm(따뜻한 미소) · sharp(진지·날카로움) */
   var CASTS = {
     doryeong: {
-      name: '도령', role: '총운 · 인생 총정리',
+      name: '도령', role: '총운 · 인생 정리',
       face: 'assets/char-doryeong-face.webp?v=3', body: 'assets/char-doryeong.webp?v=3',
-      alt: '부채를 들고 손을 뻗는 꽃미남 도령', fx: 'ember'
+      poses: {
+        base: 'assets/story-doryeong-base.webp?v=1',
+        warm: 'assets/story-doryeong-warm.webp?v=1',
+        sharp: 'assets/story-doryeong-sharp.webp?v=1'
+      },
+      alt: '부채를 든 꽃미남 도령', fx: 'ember'
     },
     seonnyeo: {
       name: '선녀', role: '연애 · 케미',
       face: 'assets/char-seonnyeo-face.webp?v=3', body: 'assets/char-seonnyeo.webp?v=3',
-      alt: '인연의 실을 들고 손을 뻗는 선녀', fx: 'petal'
+      poses: {
+        base: 'assets/story-seonnyeo-base.webp?v=1',
+        warm: 'assets/story-seonnyeo-warm.webp?v=1',
+        sharp: 'assets/story-seonnyeo-sharp.webp?v=1'
+      },
+      alt: '인연의 실을 든 선녀', fx: 'petal'
     },
     chic: {
       name: '역술가', role: '팩폭 · 재물 · 2027',
       face: 'assets/char-chic-face.webp?v=3', body: 'assets/char-chic.webp?v=3',
+      poses: {
+        base: 'assets/story-chic-base.webp?v=1',
+        warm: 'assets/story-chic-warm.webp?v=1',
+        sharp: 'assets/story-chic-sharp.webp?v=1'
+      },
       alt: '은빛 카드를 든 시크한 역술가', fx: 'star'
     }
   };
+
+  /* 컷 내용 → 표정. 사주 풀이의 결이 그대로 얼굴에 묻어나게 한다.
+     warm  = 좋은 기운·인연·호재·조언·격려
+     sharp = 경고·약점·주의·갈등
+     base  = 총평·정보·팩폭 반전(도발적인 기본 얼굴) */
+  var EXPR_BY_ID = {
+    /* 따뜻한 미소 */
+    summary: 'warm', love: 'warm', remedy: 'warm', closing: 'warm',
+    'l-wed': 'warm', 'l-match': 'warm', 'l-timing': 'warm', 'l-advice': 'warm',
+    'l-reunion': 'warm', 'l-newface': 'warm', 'l-som': 'warm', 'l-end': 'warm',
+    'm-advice': 'warm', 'm-jend': 'warm', 'm-end': 'warm',
+    'n-love': 'warm', 'n-advice': 'warm', 'n-end': 'warm',
+    'p-fix': 'warm', 'p-relation': 'warm',
+    spark: 'warm', heart: 'warm', balance: 'warm', life: 'warm', keep: 'warm',
+    /* 진지·날카로움 */
+    personality: 'sharp', elem: 'sharp', job: 'sharp',
+    'l-pattern': 'sharp', 'm-leak': 'sharp', 'm-invest': 'sharp', 'm-org': 'sharp',
+    'p-inner': 'sharp', 'p-caution': 'sharp', 'p-drain': 'sharp', 'p-mental': 'sharp',
+    clash: 'sharp', health: 'sharp'
+  };
+  var EXPR_BY_MOOD = { crimson: 'sharp', rose: 'warm', jade: 'warm', gold: 'warm', dawn: 'warm' };
+
+  function exprFor(beat) {
+    if (!beat) return 'base';
+    if (beat.expr === 'warm' || beat.expr === 'sharp' || beat.expr === 'base') return beat.expr;
+    if (EXPR_BY_ID[beat.id]) return EXPR_BY_ID[beat.id];
+    if (beat.impact) return 'base';               /* 반전·팩폭은 도발적인 얼굴 */
+    if (EXPR_BY_MOOD[beat.mood]) return EXPR_BY_MOOD[beat.mood];
+    return 'base';
+  }
 
   /* ---------- 작은 도우미 ---------- */
   function esc(s) {
@@ -205,6 +251,8 @@
     var beats = [
       {
         id: 'hello', shot: 'mid', face: 'l', mood: 'night',
+        /* 기운이 약한 사주면 따뜻하게 맞이하고, 강한 사주면 여유 있게 */
+        expr: chart.strength === '신약' ? 'warm' : 'base',
         chips: [chart.dayMaster.ilju + ' 일주', chart.dayMaster.animal + '띠', chart.strength],
         lines: [
           mark(theme ? who + ' 여덟 글자 세어보니까 **' + ilju + '** 일주네.'
@@ -234,6 +282,8 @@
       },
       {
         id: 'elem', shot: 'sky', face: 'l', mood: 'jade',
+        /* 오행이 크게 기울었으면 짚어주는 눈빛, 고르면 흐듯한 눈빛 */
+        expr: (maxV - minV >= 2) ? 'sharp' : 'warm',
         chips: ['목 ' + chart.elements['목'], '화 ' + chart.elements['화'], '토 ' + chart.elements['토'],
           '금 ' + chart.elements['금'], '수 ' + chart.elements['수']],
         lines: [
@@ -1120,39 +1170,31 @@
 
     host.innerHTML =
       '<div class="wt">' +
-        '<div class="wt-cut" id="wt-cut" data-shot="mid" data-face="l" data-mood="night" role="group" ' +
-          'aria-label="웹툰 컷">' +
+        '<div class="wt-cut" id="wt-cut" data-shot="mid" data-mood="night" role="group" ' +
+          'aria-label="웹툰 컷 — 화면을 누르면 다음 컷">' +
           '<div class="wt-art" aria-hidden="true">' +
             '<span class="wt-sky"></span>' +
-            '<span class="wt-orb"></span>' +
-            '<span class="wt-mist"></span>' +
+            '<span class="wt-glow"></span>' +
             '<span class="wt-ridge r1"></span><span class="wt-ridge r2"></span>' +
-            '<span class="wt-rays"></span>' +
-            '<span class="wt-halftone"></span>' +
-            '<span class="wt-aura"></span>' +
             '<span class="wt-beams"></span>' +
             '<span class="wt-speck s1"></span><span class="wt-speck s2"></span><span class="wt-speck s3"></span>' +
           '</div>' +
           '<canvas class="wt-fx" id="wt-fx" aria-hidden="true"></canvas>' +
-          '<div class="wt-figure" aria-hidden="true">' +
-            '<span class="wt-halo"></span>' +
-            '<img class="wt-char" src="' + cast.body + '" alt="' + esc(cast.alt) + '" width="660" height="880" decoding="async">' +
+          '<div class="wt-figure">' +
+            '<img class="wt-char" id="wt-char" src="' + cast.poses.base + '" alt="' + esc(cast.alt) + '" ' +
+              'width="660" height="880" decoding="async" fetchpriority="high">' +
           '</div>' +
           '<canvas class="wt-fx-front" id="wt-fx-front" aria-hidden="true"></canvas>' +
           '<span class="wt-grade" aria-hidden="true"></span>' +
-          '<span class="wt-frame" aria-hidden="true"></span>' +
-          '<span class="wt-scrim" aria-hidden="true"></span>' +
-          '<span class="wt-speed" aria-hidden="true"></span>' +
-          '<div class="wt-bubbles" id="wt-bubbles" aria-live="polite"></div>' +
+          '<span class="wt-fade" aria-hidden="true"></span>' +
           '<span class="wt-bar"><i id="wt-fill"></i></span>' +
-          '<div class="wt-top">' +
-            '<button type="button" class="wt-back" id="wt-back" aria-label="이전 컷 다시 보기">‹</button>' +
-            '<span class="wt-step"><b id="wt-cur">1</b><i>/</i><span id="wt-total">' + beats.length + '</span></span>' +
-            '<span class="wt-who"><span class="wt-ava"><img src="' + cast.face + '" alt="" width="40" height="40"></span>' +
-              '<span class="wt-whotx"><b>' + esc(cast.name) + '</b><small>' + esc(opts.role || cast.role) + '</small></span></span>' +
-          '</div>' +
-          '<div class="wt-chips" id="wt-chips"></div>' +
+          '<button type="button" class="wt-back" id="wt-back" aria-label="이전 컷 다시 보기">‹</button>' +
+          '<span class="wt-step"><b id="wt-cur">1</b><i>/</i><span id="wt-total">' + beats.length + '</span></span>' +
           '<span class="wt-cue" id="wt-cue" aria-hidden="true">▸</span>' +
+          '<div class="wt-dlg" id="wt-dlg">' +
+            '<div class="wt-dlg-who"><b>' + esc(cast.name) + '</b><span>' + esc(opts.role || cast.role) + '</span></div>' +
+            '<div class="wt-lines" id="wt-lines" aria-live="polite"></div>' +
+          '</div>' +
         '</div>' +
         '<div class="wt-said" id="wt-said" hidden></div>' +
         '<div class="wt-acts">' +
@@ -1162,53 +1204,57 @@
       '</div>';
 
     var $ = function (s) { return host.querySelector(s); };
-    var cutEl = $('#wt-cut'), bubblesEl = $('#wt-bubbles'), chipsEl = $('#wt-chips');
+    var cutEl = $('#wt-cut'), linesEl = $('#wt-lines'), dlgEl = $('#wt-dlg');
+    var charEl = $('#wt-char');
     var saidEl = $('#wt-said'), cueEl = $('#wt-cue'), nextEl = $('#wt-next'), jumpsEl = $('#wt-jumps');
+
+    /* 표정 3종은 미리 받아둔다 — 컷이 바뀔 때 얼굴만 즉시 바뀐다 */
+    var curExpr = 'base';
+    Object.keys(cast.poses || {}).forEach(function (k) {
+      var im = new global.Image();
+      im.src = cast.poses[k];
+    });
+    var exprTimer = null;
+    function setExpr(expr, animate) {
+      var key = cast.poses && cast.poses[expr] ? expr : 'base';
+      if (key === curExpr) return;
+      curExpr = key;
+      clearTimeout(exprTimer);
+      if (!animate || reduced) { charEl.src = cast.poses[key]; return; }
+      charEl.classList.add('is-swap');
+      exprTimer = setTimeout(function () {
+        charEl.src = cast.poses[key];
+        global.requestAnimationFrame(function () { charEl.classList.remove('is-swap'); });
+      }, 110);
+    }
 
     /* 2.5D — 마우스·자이로·스크롤·대기 미세 움직임으로 컷에 깊이를 준다 */
     if (global.FX && global.FX.tilt) global.FX.tilt(cutEl);
 
-    function setChips(chips) {
-      chipsEl.innerHTML = (chips || []).map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('');
-      chipsEl.classList.toggle('is-empty', !(chips && chips.length));
-    }
-
-    /* 말풍선이 컷의 안전 영역(캐릭터 얼굴 위쪽)을 넘지 않게 글자를 줄인다 */
-    function fitBubbles() {
-      var list = bubblesEl.querySelectorAll('.wt-bubble');
-      if (!list.length) return;
-      var fs = cutEl.clientWidth >= 400 ? 15.8 : 14.4, guard = 0;
-      var limit = cutEl.clientHeight * 0.472 - bubblesEl.offsetTop;
-      bubblesEl.style.setProperty('--bub-fs', fs + 'px');
-      bubblesEl.style.setProperty('--bub-w', '70%');
-      function tooTall() {
-        var h = 0;
-        for (var i = 0; i < list.length; i++) h += list[i].offsetHeight;
-        h += 9 * (list.length - 1);
-        return h > limit;
-      }
-      while (tooTall() && guard++ < 24) {
-        fs -= 0.35;
-        bubblesEl.style.setProperty('--bub-fs', fs + 'px');
-        if (fs < 13) bubblesEl.style.setProperty('--bub-w', '78%');
+    /* 대사창 — 두 줄이면 대사창이 너무 커져 얼굴을 가리지 않게 글자를 줄인다 */
+    function fitLines() {
+      if (!dlgEl || !linesEl) return;
+      var fs = cutEl.clientWidth >= 400 ? 14.6 : 13.8, guard = 0;
+      linesEl.style.setProperty('--dlg-fs', fs + 'px');
+      var limit = cutEl.clientHeight * 0.34;
+      while (dlgEl.offsetHeight > limit && fs > 11.4 && guard++ < 20) {
+        fs -= 0.3;
+        linesEl.style.setProperty('--dlg-fs', fs + 'px');
       }
     }
 
-    function renderBubbles(lines, animate) {
+    function renderLines(lines, animate) {
       if (!lines || !lines.length) lines = ['자세한 풀이는 아래 리포트에 담아뒀어.'];
-      var html = (lines || []).map(function (line, i) {
-        var tail = i === 0 ? 'bl' : 'tl';
-        return '<p class="wt-bubble' + (animate && !reduced ? ' pop' : '') + '" data-tail="' + tail + '" style="--d:' + (i * 0.11) + 's">' +
+      linesEl.innerHTML = (lines || []).map(function (line, i) {
+        return '<p class="wt-line' + (animate && !reduced ? ' pop' : '') + '" style="--d:' + (i * 0.09) + 's">' +
           bubbleHTML(line) + '</p>';
       }).join('');
-      bubblesEl.innerHTML = html;
-      bubblesEl.classList.toggle('one', (lines || []).length < 2);
       if (animate) {
         cutEl.classList.remove('is-cut');
         void cutEl.offsetWidth;
         cutEl.classList.add('is-cut');
       }
-      fitBubbles();
+      fitLines();
     }
 
     /* 팩폭·결론 컷에서 화면이 한 번 조여들며 오라가 터진다 */
@@ -1221,25 +1267,26 @@
       impactTimer = setTimeout(function () { cutEl.classList.remove('is-impact'); }, 1500);
     }
 
+    /* 선택지가 있는 컷은 선택지만, 없는 컷은 ‘다음 컷’ 하나만 — 같은 동작을 두 번 쌓지 않는다 */
     function showChoices(beat) {
       var i = order.indexOf(beat.id);
       var nextId = order[i + 1];
       var hasActions = beat.actions && beat.actions.length;
-      nextEl.hidden = !nextId && !hasActions ? true : !nextId;
-      if (nextId) {
-        nextEl.hidden = false;
-        nextEl.innerHTML = '다음 컷 <span aria-hidden="true">→</span>';
+      var jumps = [];
+      if (!hasActions) {
+        jumps = order.filter(function (id) {
+          return id !== beat.id && id !== nextId && !visited[id] && byId[id].ask;
+        }).slice(0, 2);
       }
+      nextEl.hidden = !nextId || hasActions || jumps.length > 0;
+      nextEl.innerHTML = '다음 컷 <span aria-hidden="true">→</span>';
+
       var html = '';
       if (hasActions) {
-        nextEl.hidden = true;
         html = beat.actions.map(function (a) {
           return '<button type="button" class="wt-jump" data-run="' + esc(a.run) + '">' + esc(a.label) + '</button>';
         }).join('');
       } else {
-        var jumps = order.filter(function (id) {
-          return id !== beat.id && id !== nextId && !visited[id] && byId[id].ask;
-        }).slice(0, 2);
         html = jumps.map(function (id) {
           return '<button type="button" class="wt-jump" data-go="' + esc(id) + '" data-say="' + esc(byId[id].ask) + '">' +
             esc(byId[id].ask) + '</button>';
@@ -1258,17 +1305,16 @@
       var beat = byId[id];
       visited[id] = true;
       cutEl.setAttribute('data-shot', beat.shot || 'mid');
-      cutEl.setAttribute('data-face', beat.face || 'l');
       cutEl.setAttribute('data-mood', beat.mood || 'night');
+      setExpr(exprFor(beat), true);
       $('#wt-cur').textContent = String(i + 1);
       $('#wt-total').textContent = String(order.length);
       $('#wt-fill').style.width = Math.round((i + 1) / order.length * 100) + '%';
       $('#wt-back').disabled = i === 0;
-      setChips(beat.chips);
       saidEl.hidden = !userSay;
       saidEl.textContent = userSay ? '“' + userSay + '”' : '';
       cueEl.hidden = false;
-      renderBubbles(beat.lines, true);
+      renderLines(beat.lines, true);
       pulseImpact(beat);
       showChoices(beat);
     }
@@ -1284,8 +1330,7 @@
       saidEl.hidden = false;
       saidEl.textContent = '“' + userSay + '”';
       cueEl.hidden = true;
-      bubblesEl.innerHTML = '<p class="wt-bubble typing" data-tail="bl"><span class="wt-dots"><i></i><i></i><i></i></span></p>';
-      bubblesEl.classList.remove('one');
+      linesEl.innerHTML = '<p class="wt-line typing"><span class="wt-dots"><i></i><i></i><i></i></span></p>';
       clearTimeout(pending);
       pending = setTimeout(function () { render(id, userSay); }, reduced ? 40 : 340);
     }
@@ -1339,11 +1384,11 @@
     var resizeTimer = null;
     global.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(fitBubbles, 180);
+      resizeTimer = setTimeout(fitLines, 180);
     });
     /* 결과 화면이 처음엔 숨어 있어 컷 높이가 0일 수 있다 — 보이게 되면 다시 맞춘다 */
     if (global.ResizeObserver) {
-      new global.ResizeObserver(function () { fitBubbles(); }).observe(cutEl);
+      new global.ResizeObserver(function () { fitLines(); }).observe(cutEl);
     }
 
     render(order[0]);
@@ -1361,7 +1406,8 @@
     mount: mount,
     indexBeats: indexBeats,
     compatBeats: compatBeats,
-    newyearBeats: newyearBeats
+    newyearBeats: newyearBeats,
+    exprFor: exprFor
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Story;
 })(typeof window !== 'undefined' ? window : globalThis);

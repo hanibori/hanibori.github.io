@@ -306,6 +306,17 @@
     /* 웹툰 한 컷 스테이지 (도사가 컷 안에서 직접 말을 건다) */
     html += '<div id="vn-root"></div>';
 
+    /* 사주 원국 · 심층 리포트는 접이식 패널로 아래에 따로 보관한다 */
+    var pillarPreview = [chart.pillars.year, chart.pillars.month, chart.pillars.day, chart.pillars.hour]
+      .filter(Boolean).map(function (p) { return p.hangul; }).join(' ');
+    html += '<section class="saju-fold">' +
+      '<button type="button" class="sf-head" id="sf-toggle" aria-expanded="false" aria-controls="sf-body">' +
+        '<span class="sf-k">사주 원국 · 전체 리포트</span>' +
+        '<span class="sf-chars">' + esc(pillarPreview) + '</span>' +
+        '<span class="ar" aria-hidden="true">▾</span>' +
+      '</button>' +
+      '<div class="sf-body" id="sf-body" hidden>';
+
     /* 여덟 글자 */
     html += '<div class="pillars vn-pillars">' +
       pillarHTML('시주', chart.pillars.hour, false) +
@@ -314,10 +325,7 @@
       pillarHTML('년주', chart.pillars.year, false) +
       '</div>';
 
-    /* 전체 리포트 한눈에 보기 (접었다 펴는 심층 리포트 전문) */
-    html += '<button type="button" class="vn-report-toggle" id="vn-report-toggle" aria-expanded="false" aria-controls="vn-report">' +
-      '<span>전체 리포트 한눈에 보기</span><span class="ar" aria-hidden="true">▾</span></button>' +
-      '<div class="vn-report" id="vn-report" hidden>';
+    /* 심층 리포트 전문 */
 
     /* 한눈에 보는 요약 */
     html += '<div class="card block">' +
@@ -370,7 +378,7 @@
       }).join('') +
       '</div>';
 
-    html += '</div>'; /* #vn-report 닫기 */
+    html += '</div></section>'; /* .sf-body · .saju-fold 닫기 */
 
     /* 액션 */
     html += shareBoxHTML('share-btn', 'copy-link',
@@ -405,6 +413,26 @@
     /* 결과는 일단 열고 본다 — 아래 대사·버튼 배선에서 무슨 일이 나도 결과가 안 보이는 일은 없게 */
     var res = qs('#result');
     if (res) res.classList.add('show');
+
+    /* 결과를 보는 동안에는 카테고리 칩 바를 비켜준다 */
+    if (res && global.IntersectionObserver) {
+      var chipIO = new global.IntersectionObserver(function (entries) {
+        var on = false;
+        for (var i = 0; i < entries.length; i++) if (entries[i].isIntersecting) on = true;
+        document.body.classList.toggle('is-result', on);
+      }, { rootMargin: '-60px 0px -20% 0px', threshold: 0 });
+      chipIO.observe(res);
+    }
+
+    /* 사주 원국 · 전체 리포트 접이식 패널 */
+    var sfBtn = qs('#sf-toggle'), sfBody = qs('#sf-body');
+    if (sfBtn && sfBody) {
+      sfBtn.addEventListener('click', function () {
+        var open = sfBody.hidden;
+        sfBody.hidden = !open;
+        sfBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
 
     /* 무대에 도사를 세운다 */
     try {

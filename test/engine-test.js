@@ -428,5 +428,49 @@ themeBeatCheck('팩폭', cpA, 'packpok-main');
 themeBeatCheck('2027 신년', cpA, 'newyear-main');
 themeBeatCheck('정통사주', cpA, 'jeontong-total');
 
+console.log('\n[14] 표정 전환 — 사주 결에 맞춰 얼굴이 실제로 바뀌는지');
+const castPoses = Object.keys(Story.cast).every(function (k) {
+  const p = Story.cast[k].poses || {};
+  return !!(p.base && p.warm && p.sharp);
+});
+eq('캐릭터 3종 모두 표정 3종 보유', castPoses, true);
+
+const poseFilesOk = Object.keys(Story.cast).every(function (k) {
+  const p = Story.cast[k].poses;
+  return ['base', 'warm', 'sharp'].every(function (e) { return /^assets\/story-[a-z]+-(base|warm|sharp)\.webp/.test(p[e]); });
+});
+eq('표정 파일 이름 규칙', poseFilesOk, true);
+
+const POSES = { base: 1, warm: 1, sharp: 1 };
+function exprSweep(label, pack) {
+  let badExpr = 0, kinds = {};
+  (pack.beats || []).forEach(function (b) {
+    const e = Story.exprFor(b);
+    if (!POSES[e]) badExpr++;
+    kinds[e] = 1;
+  });
+  eq(label + ' 모든 컴 expr 유효', badExpr, 0);
+  eq(label + ' 컴마다 표정이 최소 2종으로 갈림', Object.keys(kinds).length >= 2, true);
+}
+exprSweep('정통사주', Story.indexBeats(cpA, 'jeontong-total'));
+exprSweep('배우자상', Story.indexBeats(cpA, 'love-spouse'));
+exprSweep('재물운', Story.indexBeats(cpA, 'money-main'));
+exprSweep('팩폭', Story.indexBeats(cpA, 'packpok-main'));
+exprSweep('2027 신년', Story.indexBeats(cpA, 'newyear-main'));
+exprSweep('궁합', Story.compatBeats(cpA, cpB, cr));
+exprSweep('2027 기본', Story.newyearBeats(cpA, yr));
+
+/* 컴 내용과 표정의 결이 맞아야 한다 — 경고·약점은 날카롭게, 인연·격려는 따뜻하게 */
+function exprOfId(pack, id) {
+  const b = (pack.beats || []).filter(function (x) { return x.id === id; })[0];
+  return b ? Story.exprFor(b) : null;
+}
+eq('팩폭 경고 컴 = 날카로움', exprOfId(Story.indexBeats(cpA, 'packpok-main'), 'p-caution'), 'sharp');
+eq('팩폭 해결책 컴 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'packpok-main'), 'p-fix'), 'warm');
+eq('재물 새는 구멍 = 날카로움', exprOfId(Story.indexBeats(cpA, 'money-main'), 'm-leak'), 'sharp');
+eq('배우자 자리 컴 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'love-spouse'), 'l-seat'), 'warm');
+eq('마지막 인사 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'jeontong-total'), 'closing'), 'warm');
+eq('팩폭 반전 컴 = 도발적인 기본 컴', Story.exprFor({ id: 'x', impact: 1 }), 'base');
+
 console.log('\n' + (fail === 0 ? '✅ 전체 통과 (실패 0)' : '❌ 실패 ' + fail + '건'));
 process.exit(fail === 0 ? 0 : 1);
