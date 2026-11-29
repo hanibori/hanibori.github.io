@@ -2776,3 +2776,13 @@ select option { background: #141a2b; color: var(--cream); }
 .wt-art .wt-rays { opacity: 0.3; }
 .wt-beams { opacity: 0.7; }
 .wt-grade { opacity: 0.72; }
+
+/* 헤일로·광선은 크기만 맥동하게 (opacity 키프레임이 밝기를 다시 올리던 문제) */
+@keyframes wtHalo {
+  0%, 100% { opacity: 0.24; transform: translate(-50%, 12%) scale(0.94); }
+  50% { opacity: 0.42; transform: translate(-50%, 12%) scale(1.03); }
+}
+@keyframes wtBeams {
+  0%, 100% { opacity: 0.4; transform: translateX(-2%); }
+  50% { opacity: 0.72; transform: translateX(2%); }
+}
