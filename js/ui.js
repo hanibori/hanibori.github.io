@@ -399,14 +399,19 @@
       '<button class="btn btn-ghost" id="again-btn">다시 풀기</button>' +
       '</div>';
 
-    /* 다른 테마로 보기 */
+    /* 다른 테마로 보기 — 테마 없이 들어와도 추천 테마를 보여준다 */
+    var others = [];
     if (theme) {
-      var others = T.list.filter(function (t) {
+      others = T.list.filter(function (t) {
         return t.key !== theme.key && t.cat === theme.cat && t.focus.length;
       }).concat(T.list.filter(function (t) {
         return t.key !== theme.key && t.cat !== theme.cat && t.focus.length;
       })).slice(0, 8);
-      html += '<div class="theme-switch"><h4>같은 사주로 다른 테마 보기</h4><div class="chips">' +
+    } else {
+      others = T.list.filter(function (t) { return t.focus && t.focus.length; }).slice(0, 8);
+    }
+    if (others.length) {
+      html += '<div class="theme-switch"><h4>' + (theme ? '같은 사주로 다른 테마 보기' : '다른 테마로도 볼까') + '</h4><div class="chips">' +
         others.map(function (t) {
           return '<button type="button" class="chip" data-theme="' + t.key + '">' + esc(t.name) + '</button>';
         }).join('') +
