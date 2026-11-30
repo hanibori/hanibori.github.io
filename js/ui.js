@@ -13,8 +13,14 @@
 
   var ELEM_CLASS = { '목': 'mok', '화': 'hwa', '토': 'to', '금': 'geum', '수': 'su' };
   var PAGE = doc.body ? doc.body.getAttribute('data-page') : '';
+  var RESULT_PAGE = PAGE === 'result';
   var PROFILE_KEY = 'saju-profile';
   var pendingTheme = null;
+
+  /* 풀이는 전용 전체화면 페이지(result.html)에서 연다 — 홈에는 결과 무대를 두지 않는다 */
+  function goResult(key) {
+    location.href = 'result.html' + (key ? '?theme=' + encodeURIComponent(key) : '');
+  }
 
   function qs(sel, root) { return (root || doc).querySelector(sel); }
   function qsa(sel, root) { return Array.prototype.slice.call((root || doc).querySelectorAll(sel)); }
@@ -131,6 +137,7 @@
   }
 
   function setHash(key) {
+    if (RESULT_PAGE) return;
     try {
       var h = key ? '#theme-' + key : '#result';
       if (location.hash !== h) history.replaceState(null, '', h);
@@ -261,6 +268,7 @@
     var j = F.JI[chart.pillars.day.ji];
     var name = chart.input.name || '나';
     var host = qs('#result-body');
+    if (!host) return;
     var solar = chart.solar, lunar = chart.lunar;
     var timeTxt = chart.input.hour === null ? '시간 모름' :
       String(chart.input.hour).padStart(2, '0') + ':' + String(chart.input.minute).padStart(2, '0');
@@ -449,6 +457,8 @@
             else if (run === 'theme') {
               var sw = qs('.theme-switch');
               if (sw) sw.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (run === 'again') {
+              location.href = 'index.html#form-section';
             }
           }
         });
@@ -523,10 +533,12 @@
     });
     qs('#copy-link').addEventListener('click', function () { copyLink('index'); });
     qs('#again-btn').addEventListener('click', function () {
+      if (RESULT_PAGE) { location.href = 'index.html#form-section'; return; }
       var r = qs('#result');
-      r.classList.remove('show');
+      if (r) r.classList.remove('show');
       setHash(null);
-      qs('#saju-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var form = qs('#saju-form');
+      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     qsa('.theme-switch [data-theme]').forEach(function (b) {
       b.addEventListener('click', function () { openTheme(b.getAttribute('data-theme'), chart); });
@@ -642,6 +654,7 @@
   }
 
   function scrollResult() {
+    if (RESULT_PAGE) return;
     var r = qs('#result');
     if (!r) return;
     scrollPastBars(r, false);
@@ -653,13 +666,15 @@
     }, 320);
   }
 
-  /* 테마 열기: 생일이 저장돼 있으면 바로 결과, 없으면 블러 3줄 티저 → 입력 */
+  /* 테마 열기: 생일이 저장돼 있으면 result.html 전체화면으로, 없으면 블러 3줄 티저 → 입력 */
   function openTheme(key, chart, opts) {
     var t = T && T.map[key];
     if (!t) return;
+    if (RESULT_PAGE) { location.href = t.href || ('result.html?theme=' + encodeURIComponent(key)); return; }
     if (t.href) { showIntro(key); return; }
     var c = chart || lastChart || buildFromProfile();
     if ((opts && opts.intro) || !c) { showIntro(key); return; }
+    if (PAGE === 'index') { goResult(key); return; }
     renderResult(c, key);
     setHash(key);
   }
@@ -732,8 +747,7 @@
       var c = lastChart || buildFromProfile();
       if (c) {
         hideIntro(true);
-        renderResult(c, key);
-        setHash(key);
+        goResult(key);
         return;
       }
       hideIntro();
@@ -1102,8 +1116,7 @@
       saveProfile(profile);
       var key = pendingTheme || themeFromHash();
       pendingTheme = null;
-      renderResult(chart, key);
-      setHash(key);
+      goResult(key);
     });
 
     /* 마지막 입력 복원 */
@@ -1122,6 +1135,27 @@
       }
       if (p.name) qs('#name').value = p.name;
     }
+  }
+
+  /* ---------- 풀이 전용 페이지 (result.html) ---------- */
+  function initResult() {
+    var key = null;
+    try { key = new URLSearchParams(location.search).get('theme'); } catch (e) { }
+    var t = key && T && T.map[key] ? T.map[key] : null;
+    if (t && t.href) { location.replace(t.href); return; }
+    if (!t) key = null;
+
+    var profile = readProfile();
+    var chart = profile ? S.build(profile) : null;
+    if (!chart || chart.error) { location.replace('index.html#form-section'); return; }
+
+    var catEl = qs('#rbar-cat'), nameEl = qs('#rbar-name');
+    if (catEl) catEl.textContent = t ? (t.catLabel || '사주') : '사주풀이';
+    if (nameEl) nameEl.textContent = t ? t.name : (chart.input.name ? chart.input.name + '님의 사주' : '내 사주팔자');
+    if (t) doc.title = t.name + ' — 운세도사';
+    else if (chart.input.name) doc.title = chart.input.name + '님의 사주 — 운세도사';
+
+    renderResult(chart, key);
   }
 
   /* ---------- 캐릭터 ---------- */
@@ -1304,6 +1338,41 @@
     };
   }
 
+  /* ---------- 궁합·2027 결과: 입력 폼을 접고 한 화면 전체화면으로 읽기 ---------- */
+  function setReading(on) {
+    doc.body.classList.toggle('is-reading', !!on);
+    var form = qs('#compat-form') || qs('#newyear-form');
+    if (form) {
+      var sec = form.closest ? form.closest('.page-sec') : null;
+      if (sec) sec.hidden = !!on;
+    }
+    var bar = qs('.appbar');
+    if (bar) {
+      var btn = qs('#reading-again');
+      if (!btn) {
+        btn = el('button');
+        btn.type = 'button';
+        btn.id = 'reading-again';
+        btn.className = 'reading-again';
+        btn.textContent = '다시 입력';
+        btn.addEventListener('click', function () {
+          setReading(false);
+          var f = qs('#compat-form') || qs('#newyear-form');
+          if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        bar.appendChild(btn);
+      }
+      btn.hidden = !on;
+    }
+  }
+
+  /* 결과를 열면 입력 폼을 접고 무대를 화면 첫머리로 올린다 */
+  function enterReading() {
+    setReading(true);
+    try { global.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { global.scrollTo(0, 0); }
+    setTimeout(function () { global.scrollTo(0, 0); }, 80);
+  }
+
   /* ---------- 궁합 페이지 ---------- */
   function initCompat() {
     var form = qs('#compat-form');
@@ -1397,6 +1466,7 @@
             if (run === 'report') setReport(true);
             else if (run === 'share') { var sb = qs('#compat-share'); if (sb) sb.click(); }
             else if (run === 'again') {
+              setReading(false);
               var f = qs('#compat-form');
               if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
@@ -1410,10 +1480,7 @@
       var cp = qs('#compat-copy');
       if (cp) cp.addEventListener('click', function () { copyLink('compat'); });
 
-      setTimeout(function () {
-        var top = host.getBoundingClientRect().top + global.pageYOffset - 64;
-        global.scrollTo({ top: top, behavior: 'smooth' });
-      }, 80);
+      enterReading();
     }
 
     form.addEventListener('submit', function (e) {
@@ -1565,6 +1632,7 @@
             if (run === 'report') setReport(true);
             else if (run === 'share') { var sb = qs('#ny-share'); if (sb) sb.click(); }
             else if (run === 'again') {
+              setReading(false);
               var f = qs('#newyear-form');
               if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
@@ -1578,10 +1646,7 @@
       var cp = qs('#ny-copy');
       if (cp) cp.addEventListener('click', function () { copyLink('newyear'); });
 
-      setTimeout(function () {
-        var top = host.getBoundingClientRect().top + global.pageYOffset - 64;
-        global.scrollTo({ top: top, behavior: 'smooth' });
-      }, 80);
+      enterReading();
     }
 
     form.addEventListener('submit', function (e) {
@@ -1622,6 +1687,7 @@
         if (hk) openTheme(hk);
       });
     }
+    if (PAGE === 'result') initResult();
     if (PAGE.indexOf('compat') === 0) initCompat();
     if (PAGE === 'guide') initGuide();
     if (PAGE.indexOf('newyear') === 0) initNewYear();

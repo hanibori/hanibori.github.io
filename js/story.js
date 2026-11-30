@@ -1278,7 +1278,7 @@
           return id !== beat.id && id !== nextId && !visited[id] && byId[id].ask;
         }).slice(0, 2);
       }
-      nextEl.hidden = !nextId || hasActions || jumps.length > 0;
+      nextEl.hidden = !nextId || hasActions;
       nextEl.innerHTML = '다음 컷 <span aria-hidden="true">→</span>';
 
       var html = '';
