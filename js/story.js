@@ -1181,8 +1181,10 @@
           '</div>' +
           '<canvas class="wt-fx" id="wt-fx" aria-hidden="true"></canvas>' +
           '<div class="wt-figure">' +
-            '<img class="wt-char" id="wt-char" src="' + cast.poses.base + '" alt="' + esc(cast.alt) + '" ' +
+            '<img class="wt-char" data-layer="a" id="wt-char" style="opacity:1" src="' + cast.poses.base + '" alt="' + esc(cast.alt) + '" ' +
               'width="660" height="880" decoding="async" fetchpriority="high">' +
+            '<img class="wt-char" data-layer="b" src="' + cast.poses.base + '" alt="" aria-hidden="true" ' +
+              'width="660" height="880" decoding="async">' +
           '</div>' +
           '<canvas class="wt-fx-front" id="wt-fx-front" aria-hidden="true"></canvas>' +
           '<span class="wt-grade" aria-hidden="true"></span>' +
@@ -1196,7 +1198,7 @@
             '<div class="wt-lines" id="wt-lines" aria-live="polite"></div>' +
           '</div>' +
         '</div>' +
-        '<div class="wt-said" id="wt-said" hidden></div>' +
+        '<div class="wt-said" id="wt-said" aria-hidden="true"></div>' +
         '<div class="wt-acts">' +
           '<button type="button" class="wt-next" id="wt-next">다음 컷 <span aria-hidden="true">→</span></button>' +
           '<div class="wt-jumps" id="wt-jumps"></div>' +
@@ -1205,56 +1207,136 @@
 
     var $ = function (s) { return host.querySelector(s); };
     var cutEl = $('#wt-cut'), linesEl = $('#wt-lines'), dlgEl = $('#wt-dlg');
-    var charEl = $('#wt-char');
     var saidEl = $('#wt-said'), cueEl = $('#wt-cue'), nextEl = $('#wt-next'), jumpsEl = $('#wt-jumps');
 
-    /* 표정 3종은 미리 받아둔다 — 컷이 바뀔 때 얼굴만 즉시 바뀐다 */
+    /* 사용자 말 — 자리를 늘 잡아두고 투명도만 바꿔서 컷 높이가 흔들리지 않게 */
+    function setSaid(text) {
+      if (!saidEl) return;
+      if (text) {
+        saidEl.textContent = '“' + text + '”';
+        saidEl.classList.add('is-on');
+        saidEl.setAttribute('aria-hidden', 'false');
+      } else {
+        saidEl.classList.remove('is-on');
+        saidEl.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    /* 표정 3종은 미리 받아둔다. 캐릭터는 <img> 두 겹을 겹쳐 두고 opacity 로만 크로스페이드한다.
+       같은 표정이면 노드를 아예 건드리지 않고, 바뀔 때만 새 겹을 디코드한 뒤 280ms 로 겹쳐 넘긴다.
+       넘기는 동안 앞 겹은 opacity 1 로 비켜서 있으므로 중간에 화면이 어두워지지 않는다. */
+    var layers = [$('#wt-char'), host.querySelector('.wt-char[data-layer="b"]')];
+    var activeLayer = 0;
     var curExpr = 'base';
+    var firstPaint = true;
+    var fadeTimer = null;
     Object.keys(cast.poses || {}).forEach(function (k) {
       var im = new global.Image();
       im.src = cast.poses[k];
     });
-    var exprTimer = null;
     function setExpr(expr, animate) {
       var key = cast.poses && cast.poses[expr] ? expr : 'base';
       if (key === curExpr) return;
       curExpr = key;
-      clearTimeout(exprTimer);
-      if (!animate || reduced) { charEl.src = cast.poses[key]; return; }
-      charEl.classList.add('is-swap');
-      exprTimer = setTimeout(function () {
-        charEl.src = cast.poses[key];
-        global.requestAnimationFrame(function () { charEl.classList.remove('is-swap'); });
-      }, 110);
+      var src = cast.poses[key];
+      var cur = layers[activeLayer];
+      if (!animate || reduced) {
+        clearTimeout(fadeTimer);
+        cur.setAttribute('src', src);
+        cur.setAttribute('alt', cast.alt || '');
+        cur.style.opacity = '1';
+        cur.style.zIndex = '2';
+        var other = layers[activeLayer ? 0 : 1];
+        other.style.opacity = '0';
+        return;
+      }
+      var nextIdx = activeLayer ? 0 : 1;
+      var next = layers[nextIdx];
+      next.setAttribute('src', src);
+      next.setAttribute('alt', cast.alt || '');
+      next.removeAttribute('aria-hidden');
+      var reveal = function () {
+        clearTimeout(fadeTimer);
+        /* 새 겹을 먼저 0 으로 내려 둔 뒤(트랜지션 없이) 다음 프레임에 1 로 올린다 */
+        next.style.transition = 'none';
+        next.style.opacity = '0';
+        void next.offsetWidth;
+        next.style.transition = '';
+        cur.style.zIndex = '1';
+        next.style.zIndex = '2';
+        cur.style.opacity = '1';
+        activeLayer = nextIdx;
+        global.requestAnimationFrame(function () { next.style.opacity = '1'; });
+        /* 앞 겹이 다 덮인 뒤에야 뒤 겹을 숨간다 (중간 밝기 빠짐 없이) */
+        fadeTimer = setTimeout(function () {
+          if (layers[activeLayer] !== next) return;
+          cur.style.opacity = '0';
+          cur.setAttribute('aria-hidden', 'true');
+        }, 300);
+      };
+      if (next.decode) next.decode().then(reveal, reveal);
+      else reveal();
     }
 
     /* 2.5D — 마우스·자이로·스크롤·대기 미세 움직임으로 컷에 깊이를 준다 */
     if (global.FX && global.FX.tilt) global.FX.tilt(cutEl);
 
-    /* 대사창 — 두 줄이면 대사창이 너무 커져 얼굴을 가리지 않게 글자를 줄인다 */
+    /* 대사창 — 세 줄이면 얼굴을 가리지 않게 글자를 줄인다 */
     function fitLines() {
       if (!dlgEl || !linesEl) return;
       var fs = cutEl.clientWidth >= 400 ? 14.6 : 13.8, guard = 0;
+      dlgEl.style.height = 'auto';
+      var chrome = dlgEl.offsetHeight - linesEl.offsetHeight;   /* 이름줄·여백 */
+      var limit = cutEl.clientHeight * 0.36 - chrome;
       linesEl.style.setProperty('--dlg-fs', fs + 'px');
-      var limit = cutEl.clientHeight * 0.34;
-      while (dlgEl.offsetHeight > limit && fs > 11.4 && guard++ < 20) {
+      while (linesEl.offsetHeight > limit && fs > 11.4 && guard++ < 18) {
         fs -= 0.3;
         linesEl.style.setProperty('--dlg-fs', fs + 'px');
       }
     }
 
+    /* 대사가 바뀌면 높이는 240ms 로만 늘이고 줄인다 — 창 위쪽이 뚝 튀지 않게 */
+    var dlgTimer = null;
     function renderLines(lines, animate) {
       if (!lines || !lines.length) lines = ['자세한 풀이는 아래 리포트에 담아뒀어.'];
+      clearTimeout(dlgTimer);
+      var prevH = dlgEl ? dlgEl.offsetHeight : 0;
       linesEl.innerHTML = (lines || []).map(function (line, i) {
-        return '<p class="wt-line' + (animate && !reduced ? ' pop' : '') + '" style="--d:' + (i * 0.09) + 's">' +
+        return '<p class="wt-line' + (animate && !reduced ? ' pop' : '') + '" style="--d:' + (i * 0.05) + 's">' +
           bubbleHTML(line) + '</p>';
       }).join('');
-      if (animate) {
-        cutEl.classList.remove('is-cut');
-        void cutEl.offsetWidth;
-        cutEl.classList.add('is-cut');
-      }
       fitLines();
+      if (!dlgEl) return;
+      var nextH = dlgEl.offsetHeight;
+      if (animate && !reduced && prevH > 8 && Math.abs(nextH - prevH) > 2) {
+        var grow = nextH - prevH;
+        dlgEl.style.height = prevH + 'px';
+        /* 창이 커지는 만큼 글자도 아래에서 함께 올라온다 — 경계에서 줄이 잘려 보이지 않게 */
+        linesEl.style.transition = 'none';
+        linesEl.style.translate = grow > 0 ? '0 ' + grow + 'px' : '0 0';
+        void dlgEl.offsetHeight;
+        linesEl.style.transition = '';
+        dlgEl.style.height = nextH + 'px';
+        global.requestAnimationFrame(function () { linesEl.style.translate = '0 0'; });
+        dlgTimer = setTimeout(function () {
+          dlgEl.style.height = '';
+          linesEl.style.translate = '';
+        }, 300);
+      } else {
+        dlgEl.style.height = '';
+        linesEl.style.translate = '';
+      }
+    }
+
+    /* 컷이 넘어갈 때 — 인물은 크로스페이드, 배경만 아주 옅게 한 번 숨을 고른다 (흰 플래시 없음) */
+    var turnTimer = null;
+    function turnStage() {
+      if (reduced) return;
+      cutEl.classList.remove('is-turn');
+      void cutEl.offsetWidth;
+      cutEl.classList.add('is-turn');
+      clearTimeout(turnTimer);
+      turnTimer = setTimeout(function () { cutEl.classList.remove('is-turn'); }, 760);
     }
 
     /* 팩폭·결론 컷에서 화면이 한 번 조여들며 오라가 터진다 */
@@ -1306,14 +1388,15 @@
       visited[id] = true;
       cutEl.setAttribute('data-shot', beat.shot || 'mid');
       cutEl.setAttribute('data-mood', beat.mood || 'night');
-      setExpr(exprFor(beat), true);
+      setExpr(exprFor(beat), !firstPaint);   /* 첫 컷은 애니메이션 없이 바로 세운다 */
+      firstPaint = false;
       $('#wt-cur').textContent = String(i + 1);
       $('#wt-total').textContent = String(order.length);
       $('#wt-fill').style.width = Math.round((i + 1) / order.length * 100) + '%';
       $('#wt-back').disabled = i === 0;
-      saidEl.hidden = !userSay;
-      saidEl.textContent = userSay ? '“' + userSay + '”' : '';
+      setSaid(userSay);
       cueEl.hidden = false;
+      turnStage();
       renderLines(beat.lines, true);
       pulseImpact(beat);
       showChoices(beat);
@@ -1327,8 +1410,7 @@
       jumpsEl.classList.remove('is-empty');
       jumpsEl.innerHTML = '';
       nextEl.hidden = true;
-      saidEl.hidden = false;
-      saidEl.textContent = '“' + userSay + '”';
+      setSaid(userSay);
       cueEl.hidden = true;
       linesEl.innerHTML = '<p class="wt-line typing"><span class="wt-dots"><i></i><i></i><i></i></span></p>';
       clearTimeout(pending);
@@ -1352,8 +1434,7 @@
       if (!b) return;
       if (b.getAttribute('data-run')) {
         var run = b.getAttribute('data-run');
-        saidEl.hidden = false;
-        saidEl.textContent = '“' + b.textContent.trim() + '”';
+        setSaid(b.textContent.trim());
         if (opts.onAction) opts.onAction(run);
         return;
       }
@@ -1364,13 +1445,14 @@
 
     nextEl.addEventListener('click', advance);
     cutEl.addEventListener('click', function (e) {
+      if (swipedAt && Date.now() - swipedAt < 500) return;   /* 스와이프 뒤 따라오는 클릭은 한 번으로 친다 */
       if (e.target.closest && e.target.closest('#wt-back')) return;
       advance();
     });
     $('#wt-back').addEventListener('click', function (e) { e.stopPropagation(); back(); });
 
     /* 좌우 스와이프로도 넘긴다 */
-    var sx = 0, sy = 0;
+    var sx = 0, sy = 0, swipedAt = 0;
     cutEl.addEventListener('touchstart', function (e) {
       var t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY;
     }, { passive: true });
@@ -1378,6 +1460,7 @@
       var t = e.changedTouches[0];
       var dx = t.clientX - sx, dy = t.clientY - sy;
       if (Math.abs(dx) < 44 || Math.abs(dy) > Math.abs(dx)) return;
+      swipedAt = Date.now();
       if (dx < 0) advance(); else back();
     }, { passive: true });
 

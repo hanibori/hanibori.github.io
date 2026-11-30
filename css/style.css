@@ -1962,28 +1962,23 @@ select option { background: #141a2b; color: var(--cream); }
 .wt-cut[data-face="l"] { --x: -6%; --fx: 1; }
 .wt-cut[data-face="r"] { --x: 6%;  --fx: -1; }
 
-/* 컷이 바뀔 때의 카메라 플래시 */
+/* 컷이 바뀔 때 — 흰 플래시 대신 아주 얇은 어둠 한 겹으로 테마 색이 바뀌는 틈을 덮는다 */
 .wt-cut::after {
   content: '';
   position: absolute; inset: 0;
   z-index: 9;
   pointer-events: none;
-  background: #fff6dd;
+  background: #05060b;
   opacity: 0;
 }
-.wt-cut.is-cut::after { animation: wtFlash 0.4s ease-out both; }
-@keyframes wtFlash { 0% { opacity: 0.16; } 100% { opacity: 0; } }
+.wt-cut.is-turn::after { animation: wtVeil 0.34s ease-out both; }
+@keyframes wtVeil { 0% { opacity: 0.14; } 100% { opacity: 0; } }
 
-/* 컷이 넘어갈 때 카메라가 천천히 밀고 들어온다 — 배경은 크게, 인물은 작게 움직여 깊이를 준다 */
-.wt-cut.is-cut .wt-art { animation: wtArtIn 0.95s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 컷이 넘어갈 때 — 배경만 아주 옅게 숨을 고르고, 인물은 두 겹 크로스페이드로 넘긴다 */
+.wt-cut.is-turn .wt-art { animation: wtArtIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes wtArtIn {
-  from { scale: 1.05; translate: 0 1.6%; opacity: 0.5; }
-  to { scale: 1; translate: 0 0; opacity: 1; }
-}
-.wt-cut.is-cut .wt-char { animation: wtCharIn 0.82s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes wtCharIn {
-  from { opacity: 0.32; scale: 1.045; translate: 0 1.2%; }
-  to { opacity: 1; scale: 1; translate: 0 0; }
+  from { opacity: 0.74; scale: 1.012; }
+  to { opacity: 1; scale: 1; }
 }
 
 /* --- 말풍선 --- */
@@ -2313,15 +2308,13 @@ select option { background: #141a2b; color: var(--cream); }
 @media (max-width: 380px) {
   .wt-bubbles { left: 10px; right: 10px; }
   .wt-whotx small { display: none; }
-  .wt-jumps { grid-template-columns: 1fr; }
-  .wt-jump:last-child:nth-child(odd) { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wt-rays, .wt-speck, .wt-cue, .wt-dots i { animation: none; }
   .wt-bubble.pop, .wt-said { animation: none; }
   .wt-char { transition: none; }
-  .wt-figure, .wt-cut.is-cut .wt-art, .wt-cut.is-cut .wt-char { animation: none; }
-  .wt-cut.is-cut::after { animation: none; }
+  .wt-figure, .wt-cut.is-turn .wt-art { animation: none; }
+  .wt-cut.is-turn::after { animation: none; }
 }
 
 /* ============================================================
@@ -2704,15 +2697,15 @@ select option { background: #141a2b; color: var(--cream); }
 }
 .wt-cut.is-impact .wt-bar i { box-shadow: 0 0 18px rgba(255, 226, 168, 0.9); }
 
-/* 카메라 무빙 — 샷마다 밀고 들어오는 방향을 바꾼다 */
-.wt-cut.is-cut[data-shot="close"] .wt-art { animation-name: wtArtInClose; }
-.wt-cut.is-cut[data-face="r"] .wt-art { animation-name: wtArtInRight; }
+/* 카메라 무빙 — 샷마다 밀고 들어오는 방향을 살짝 바꾼다 */
+.wt-cut.is-turn[data-shot="close"] .wt-art { animation-name: wtArtInClose; }
+.wt-cut.is-turn[data-face="r"] .wt-art { animation-name: wtArtInRight; }
 @keyframes wtArtInClose {
-  from { scale: 1.11; translate: 0 2.4%; opacity: 0.42; }
+  from { scale: 1.022; translate: 0 0.6%; opacity: 0.74; }
   to { scale: 1; translate: 0 0; opacity: 1; }
 }
 @keyframes wtArtInRight {
-  from { scale: 1.06; translate: -1.8% 1.4%; opacity: 0.5; }
+  from { scale: 1.014; translate: -0.6% 0.4%; opacity: 0.78; }
   to { scale: 1; translate: 0 0; opacity: 1; }
 }
 
@@ -2833,6 +2826,7 @@ select option { background: #141a2b; color: var(--cream); }
   bottom: auto;
   object-fit: cover;
   object-position: 50% 30%;
+  opacity: 0;
   transform: translateY(var(--ty, 0%)) scale(var(--z, 1));
   transform-origin: 50% var(--oy, 34%);
   filter: contrast(1.04) saturate(1.03) brightness(1.05) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.45));
@@ -2844,14 +2838,13 @@ select option { background: #141a2b; color: var(--cream); }
     linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
-  transition: opacity 0.18s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  /* 표정이 바뀔 때는 두 겹을 280ms 로 겹쳐 넘기고, 카메라 값(--z/--ty)은 0.52s 로만 따라간다 */
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s ease-out;
 }
-.wt-char.is-swap { opacity: 0.35; }
-/* 아주 은은한 카메라 줌 — 표정이 주인공, 줌은 조연 */
-.wt-cut[data-shot="sky"]   { --z: 0.99;  --ty: 3.2%; --oy: 42%; }
+/* 아주 은은한 카메라 줄 — 표정이 주인공, 줌은 조연 (컷이 넘어가도 화면이 울렁이지 않게 폭을 좁힘) */
+.wt-cut[data-shot="sky"]   { --z: 0.992; --ty: 2.8%; --oy: 38%; }
 .wt-cut[data-shot="mid"]   { --z: 1;     --ty: 2.6%; --oy: 34%; }
-.wt-cut[data-shot="close"] { --z: 1.045; --ty: 1.6%; --oy: 28%; }
-.wt-cut.is-cut .wt-char { animation: wtCharIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wt-cut[data-shot="close"] { --z: 1.026; --ty: 2.2%; --oy: 30%; }
 
 /* 컷 톤만 살짝 얹고, 하단은 대사창 쪽으로 자연스럽게 가라앉힌다 */
 .wt-grade {
@@ -2869,8 +2862,8 @@ select option { background: #141a2b; color: var(--cream); }
   pointer-events: none;
   background: linear-gradient(180deg, rgba(4, 5, 9, 0) 0%, rgba(4, 5, 9, 0.32) 46%, rgba(4, 5, 9, 0.74) 100%);
 }
-.wt-cut.is-cut::after { animation-duration: 0.32s; }
-@keyframes wtFlash { 0% { opacity: 0.07; } 100% { opacity: 0; } }
+.wt-cut.is-turn::after { animation: wtVeil 0.34s ease-out both; }
+@keyframes wtVeil { 0% { opacity: 0.14; } 100% { opacity: 0; } }
 
 /* --- 상단 최소 HUD: 얇은 진행 실선 + 1/12 + 뒤로 --- */
 .wt-bar { height: 2px; background: rgba(255, 255, 255, 0.07); }
@@ -2930,6 +2923,9 @@ select option { background: #141a2b; color: var(--cream); }
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
   backdrop-filter: blur(16px) saturate(1.15);
+  /* 대사 줄 수가 바뀌면 높이만 240ms 로 따라간다 (창 위쪽이 뚝 튀지 않게) */
+  transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
 }
 .wt-dlg-who { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; }
 .wt-dlg-who b {
@@ -2940,7 +2936,7 @@ select option { background: #141a2b; color: var(--cream); }
   color: var(--gold-2);
 }
 .wt-dlg-who span { font-size: 9.5px; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.36); }
-.wt-lines { --dlg-fs: 14.4px; }
+.wt-lines { --dlg-fs: 14.4px; transition: translate 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 .wt-line {
   margin: 0;
   font-family: var(--sans);
@@ -2959,9 +2955,9 @@ select option { background: #141a2b; color: var(--cream); }
   font-weight: 700;
   color: #ffe4ac;
 }
-.wt-line.pop { animation: wtLineIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
+.wt-line.pop { animation: wtLineIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
 @keyframes wtLineIn {
-  from { opacity: 0; translate: 0 6px; }
+  from { opacity: 0; translate: 0 8px; }
   to { opacity: 1; translate: 0 0; }
 }
 .wt-line .wt-dots { display: inline-flex; gap: 5px; padding: 6px 0; }
@@ -2986,17 +2982,32 @@ select option { background: #141a2b; color: var(--cream); }
   background: rgba(255, 255, 255, 0.035);
   font-size: 12.5px;
   color: #ded9cd;
+  animation: wtChipIn 0.22s ease both;
 }
+@keyframes wtChipIn { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
 .wt-said {
-  margin: 9px 2px 0 auto;
-  padding: 0 3px;
+  flex: 0 0 auto;
+  height: 22px;
+  line-height: 22px;
+  margin: 4px 16px 0 auto;
+  padding: 0 2px;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   background: none;
+  border-radius: 0;
   color: var(--gold-2);
   font-size: 12px;
   font-weight: 600;
   box-shadow: none;
-  opacity: 0.9;
+  opacity: 0;
+  translate: 0 4px;
+  transition: opacity 0.2s ease, translate 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none;
+  pointer-events: none;
 }
+.wt-said.is-on { opacity: 0.92; translate: 0 0; }
 
 @media (max-width: 380px) {
   .wt-dlg { left: 10px; right: 10px; bottom: 10px; padding: 10px 11px 11px; }
@@ -3802,17 +3813,21 @@ body[data-page="result"] #vn-root .wt-cut {
   box-shadow: none;
 }
 body[data-page="result"] #vn-root .wt-dlg { bottom: max(14px, env(safe-area-inset-bottom)); }
+/* 버튼 줄이 한 줄이든 두 줄이든 자리를 늘 잡아둔다 — 컷 높이(=인물 크기)가 컷마다 바뀌지 않게 */
 body[data-page="result"] #vn-root .wt-acts {
   margin: 0;
   padding: 9px 14px calc(10px + env(safe-area-inset-bottom));
+  flex: 0 0 auto;
+  min-height: 116px;
+  align-content: end;
   background: #05060b;
 }
-body[data-page="result"] #vn-root .wt-said { margin: 6px 16px 0; }
+body[data-page="result"] #vn-root .wt-said { margin: 4px 16px 0 auto; }
 
 /* 세로로 길어진 컷에 맞춘 인물 구도 (얼굴·손이 화면 안에 남게) */
-body[data-page="result"] .wt-cut[data-shot="sky"] { --z: 0.97; --ty: 1.6%; --oy: 36%; }
+body[data-page="result"] .wt-cut[data-shot="sky"] { --z: 0.984; --ty: 1.6%; --oy: 36%; }
 body[data-page="result"] .wt-cut[data-shot="mid"] { --z: 1; --ty: 0%; --oy: 32%; }
-body[data-page="result"] .wt-cut[data-shot="close"] { --z: 1.06; --ty: -1%; --oy: 30%; }
+body[data-page="result"] .wt-cut[data-shot="close"] { --z: 1.03; --ty: -1%; --oy: 30%; }
 
 /* 무대 아래: 사주 원국·전체 리포트 · 공유 · 다른 테마 */
 body[data-page="result"] .saju-fold { margin: 14px 14px 0; }
@@ -3882,6 +3897,9 @@ body.is-reading #compat-stage .wt-acts,
 body.is-reading #newyear-stage .wt-acts {
   margin: 0;
   padding: 9px 14px calc(10px + env(safe-area-inset-bottom));
+  flex: 0 0 auto;
+  min-height: 116px;
+  align-content: end;
   background: #08090f;
 }
 body.is-reading #compat-result > *:not(#compat-stage),
