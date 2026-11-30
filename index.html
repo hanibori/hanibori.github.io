@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 <!-- Google AdSense (자동 광고) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3523393668102318" crossorigin="anonymous"></script>
 <!-- Google Analytics 4 (gtag.js) -->
@@ -48,7 +48,7 @@
 
   <header class="appbar">
     <a class="brand" href="index.html">
-      <span class="brand-mark">☯</span>
+      <span class="brand-mark" aria-hidden="true">運</span>
       <span class="brand-txt">운세도사<small>무료 사주풀이</small></span>
     </a>
     <div class="appbar-right">
@@ -65,32 +65,60 @@
 
   <main class="app-main">
 
-    <!-- ===== 히어로 ===== -->
-    <section class="hero" id="hero">
-      <div class="hero-media" aria-hidden="true">
-        <img src="assets/char-doryeong.webp?v=3" alt="" width="660" height="880" decoding="async" fetchpriority="high">
+    <h1 class="sr-only">생년월일로 보는 무료 사주풀이 — 운세도사</h1>
+
+    <!-- ===== 대형 포스터 (TOP 1~3) ===== -->
+    <section class="hero-poster" id="hero" aria-label="이번 주 인기 사주 포스터">
+      <div class="hp-track">
+
+        <button type="button" class="hp-card" data-theme="jeontong-total" data-tone="gold">
+          <img class="hp-art" src="assets/poster-total.webp?v=1" alt="흑발 금안 도령이 부채를 들고 서 있는 인생 총정리 사주 포스터" width="720" height="960" fetchpriority="high" decoding="async">
+          <span class="hp-veil" aria-hidden="true"></span>
+          <span class="hp-top"><span class="hp-rank">TOP 1</span><span class="hp-cat">총운</span></span>
+          <span class="hp-copy">
+            <span class="hp-kicker">이번 주 가장 많이 본 사주</span>
+            <strong class="hp-title">인생 총정리 사주</strong>
+            <span class="hp-line">여덟 글자에 네 다음 10년이 이미 적혀 있어.</span>
+            <span class="hp-cta">내 사주 바로 확인하기 <i aria-hidden="true">✦</i></span>
+          </span>
+        </button>
+
+        <button type="button" class="hp-card" data-theme="love-main" data-tone="rose">
+          <img class="hp-art" src="assets/poster-love.webp?v=1" alt="은발 선녀가 붉은 인연의 실을 내미는 도화살 사주 포스터" width="720" height="960" loading="lazy" decoding="async">
+          <span class="hp-veil" aria-hidden="true"></span>
+          <span class="hp-top"><span class="hp-rank">TOP 2</span><span class="hp-cat">연애</span></span>
+          <span class="hp-copy">
+            <span class="hp-kicker">끌림의 정체, 지금 밝힘</span>
+            <strong class="hp-title">도화살·치명적 매력 사주</strong>
+            <span class="hp-line">네가 끌리는 데는 다 이유가 적혀 있어.</span>
+            <span class="hp-cta">내 사주 바로 확인하기 <i aria-hidden="true">✦</i></span>
+          </span>
+        </button>
+
+        <button type="button" class="hp-card" data-theme="money-main" data-tone="jade">
+          <img class="hp-art" src="assets/poster-money.webp?v=1" alt="은발이 섞인 흑발 역술가 손 위로 금화가 떠 있는 재물 사주 포스터" width="720" height="960" loading="lazy" decoding="async">
+          <span class="hp-veil" aria-hidden="true"></span>
+          <span class="hp-top"><span class="hp-rank">TOP 3</span><span class="hp-cat">재물</span></span>
+          <span class="hp-copy">
+            <span class="hp-kicker">돈이 트이는 순간</span>
+            <strong class="hp-title">재물 폭발 사주</strong>
+            <span class="hp-line">벌기 전에 막는 법부터. 그게 순서야.</span>
+            <span class="hp-cta">내 사주 바로 확인하기 <i aria-hidden="true">✦</i></span>
+          </span>
+        </button>
+
       </div>
-      <canvas class="hero-fx" data-fx="ember" data-fx-count="12" aria-hidden="true"></canvas>
-      <div class="hero-shade" aria-hidden="true"></div>
-      <canvas class="hero-fx-front" data-fx-front="ember" aria-hidden="true"></canvas>
-      <div class="hero-copy">
-        <span class="eyebrow">무료 · 로그인 없음 · 3초</span>
-        <h1>생일 하나로<br><span class="gold">팔자 끝까지</span></h1>
-        <p class="lead">도화살, 재물 그릇, 2027년 판까지. 여덟 글자에 이미 다 적혀 있어.</p>
-        <div class="hero-say">
-          <span class="hs-ava"><img src="assets/char-doryeong-face.webp?v=3" alt="" width="40" height="40"></span>
-          <p id="hero-bubble-text">생일만 던져봐. 3초면 네 팔자 읽어줄게.</p>
-        </div>
-        <a class="hero-cta" href="#form-section">내 팔자 확인하기 <span aria-hidden="true">✦</span></a>
-        <div class="hero-tags"><span>도화살</span><span>재물 그릇</span><span>2027 대운</span><span>마라맛 팩폭</span></div>
-      </div>
+      <p class="hp-swipe" aria-hidden="true"><span></span> 옆으로 넘겨</p>
     </section>
 
     <!-- ===== 입력 ===== -->
     <section id="form-section" class="quick">
       <form id="saju-form" autocomplete="off">
         <div class="quick-head">
-          <span class="qh-title">생일만 넣으면 끝</span>
+          <span class="qh-txt">
+            <span class="qh-kicker">STEP 1</span>
+            <span class="qh-title">생일만 넣으면 3초</span>
+          </span>
           <span class="qh-sub" id="form-hint">입력값은 브라우저에만 남아</span>
         </div>
 
@@ -140,19 +168,9 @@
       <div id="result-body"></div>
     </section>
 
-    <!-- ===== 추천 테마 (가로 스크롤) ===== -->
-    <section class="feed-sec" id="featured-section">
-      <div class="sec-head">
-        <span class="sec-kicker">오늘의 인기</span>
-        <h2>지금 제일 많이 보는 사주</h2>
-        <p>카드 누르면 그 테마로 바로 풀어줄게.</p>
-      </div>
-      <div class="feat-track" id="featured-track"></div>
-    </section>
-
-    <!-- ===== 카테고리별 테마 피드 ===== -->
+    <!-- ===== 테마 섹션 (js/home.js + js/ui.js 가 렌더) ===== -->
     <div id="feed" class="feed">
-      <!-- js/themes.js + js/ui.js 가 렌더 -->
+      <!-- 지금 가장 많이 보는 사주 / 총운·리셋 / 연애·도화 / 재물·역전 / 궁합·재회 / 2027 · 대운 / 팩폭·마라맛 -->
     </div>
 
     <!-- 애드센스 인피드 광고 슬롯: 승인 후 실제 광고 단위 코드(슬롯 ID 포함)를 이 자리에 넣습니다.
@@ -231,9 +249,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
       <span>홈</span>
     </a>
-    <a href="#feed" data-tab="saju">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a4.1 4.1 0 0 1 0 8.2 4.1 4.1 0 0 0 0 8.2"/></svg>
-      <span>총운</span>
+    <a href="#form-section" data-tab="saju">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3.5V6M16 3.5V6M8 13h3M8 16.5h6"/></svg>
+      <span>사주입력</span>
     </a>
     <a href="compatibility.html" data-tab="compat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3C19.5 15.4 12 20 12 20z"/></svg>
@@ -241,7 +259,7 @@
     </a>
     <a href="newyear-2027.html" data-tab="newyear">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6v2.2M12 18.2v2.2M4.3 12H2.1M21.9 12h-2.2M6.5 6.5 5 5M19 19l-1.5-1.5M17.5 6.5 19 5M5 19l1.5-1.5"/><circle cx="12" cy="12" r="4"/></svg>
-      <span>2027운세</span>
+      <span>2027</span>
     </a>
     <a href="guide.html" data-tab="guide">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5A1.5 1.5 0 0 0 20 18.5z"/></svg>
@@ -250,12 +268,41 @@
   </nav>
 </div>
 
+<!-- ===== 테마 인트로 (블러 3줄 티저) ===== -->
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
+  <div class="intro-art" aria-hidden="true"><img id="intro-img" src="assets/poster-total.webp?v=1" alt="" width="720" height="960" decoding="async"></div>
+  <div class="intro-veil" aria-hidden="true"></div>
+
+  <header class="intro-bar">
+    <button type="button" class="intro-back" id="intro-close" aria-label="미리보기 닫기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+    </button>
+    <span class="intro-cat" id="intro-cat">총운</span>
+    <span class="intro-free">평생 무료</span>
+  </header>
+
+  <div class="intro-body">
+    <span class="intro-rank" id="intro-rank">TOP 1</span>
+    <h2 class="intro-title" id="intro-title">인생 총정리 사주</h2>
+    <p class="intro-sub" id="intro-sub">일주 · 세력 · 용신 · 인생 키워드</p>
+    <ol class="intro-lines" id="intro-lines">
+      <li><i>01</i><span>지금 네가 버티는 이유, <b class="blur">사주에 다 적혀</b> 있어</span></li>
+      <li><i>02</i><span>3년 안에 <b class="blur">판이 갈아엎히는 해</b>가 온다</span></li>
+      <li><i>03</i><span>자꾸 <b class="blur">같은 자리에서 넘어지는</b> 데는 이유가 있다</span></li>
+    </ol>
+    <p class="intro-note">세 줄은 맛보기야. 네 사주 넣으면 <b>전체 풀이가 다 열려.</b></p>
+    <button type="button" class="intro-cta" id="intro-cta">내 사주 바로 확인하기 <span aria-hidden="true">✦</span></button>
+    <p class="intro-foot"><span>로그인 없음</span><span aria-hidden="true">·</span><span>3초</span><span aria-hidden="true">·</span><span>입력값은 브라우저에만</span></p>
+  </div>
+</div>
+
 <script src="js/lunar-data.js?v=4"></script>
 <script src="js/saju.js?v=4"></script>
 <script src="js/fortune.js?v=6"></script>
 <script src="js/themes.js?v=6"></script>
+<script src="js/home.js?v=1"></script>
 <script src="js/fx.js?v=5"></script>
 <script src="js/story.js?v=7"></script>
-<script src="js/ui.js?v=6"></script>
+<script src="js/ui.js?v=7"></script>
 </body>
 </html>

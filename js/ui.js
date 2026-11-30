@@ -543,64 +543,68 @@
     return '<span class="badge ' + cls + '">' + label + '</span>';
   }
 
-  function fcardHTML(t) {
-    return '<button type="button" class="fcard" data-tone="' + t.tone + '" data-theme="' + t.key + '" aria-label="' + esc(t.name) + ' 무료로 보기">' +
-      '<span class="fcard-art">' +
-      '<span class="fcard-glyph" aria-hidden="true">' + t.glyph + '</span>' +
-      '<span class="fcard-top">' + badgeHTML(t) + '</span>' +
-      '<span class="fcard-hook">' + t.hook + '</span>' +
-      '<span class="fcard-quote">“' + esc(t.quote) + '”</span>' +
-      '<span class="fcard-cta">무료로 보기 →</span>' +
+  /* ---------- OTT형 홈 : 포스터 카드 · 탭 · 섹션 ---------- */
+  function pcardHTML(t, big) {
+    var H = global.Home;
+    var art = H ? H.posterOf(t) : '';
+    var line = H ? H.lineOf(t) : (t.quote || '');
+    return '<button type="button" class="pcard' + (big ? ' pcard--big' : '') + '" data-tone="' + t.tone + '" data-theme="' + t.key + '" aria-label="' + esc(t.name) + ' — 무료로 보기">' +
+      '<img class="pcard-art" src="' + art + '" alt="" width="360" height="480" loading="lazy" decoding="async">' +
+      '<span class="pcard-veil" aria-hidden="true"></span>' +
+      (t.badge ? '<span class="pcard-badge">' + badgeHTML(t) + '</span>' : '') +
+      '<span class="pcard-glyph" aria-hidden="true">' + (t.glyph || '') + '</span>' +
+      '<span class="pcard-txt">' +
+      '<span class="pcard-name">' + esc(t.name) + '</span>' +
+      '<span class="pcard-line">' + esc(line) + '</span>' +
       '</span>' +
-      '<img class="fcard-char" src="' + charFile(charOfCat(t.cat)) + '" alt="" width="240" height="300" loading="lazy" decoding="async">' +
       '</button>';
   }
 
-  function tcardHTML(t) {
-    return '<button type="button" class="tcard" data-tone="' + t.tone + '" data-theme="' + t.key + '">' +
-      '<span class="tcard-art">' +
-      '<span class="tcard-glyph" aria-hidden="true">' + t.glyph + '</span>' +
-      (t.badge ? '<span class="tcard-badge">' + badgeHTML(t) + '</span>' : '') +
-      '<span class="tcard-hook">' + t.hook + '</span>' +
-      '<img class="tcard-char" src="' + charFile(charOfCat(t.cat)) + '" alt="" width="160" height="200" loading="lazy" decoding="async">' +
-      '</span>' +
-      '<span class="tcard-body"><span class="tcard-name">' + esc(t.name) + '</span>' +
-      '<span class="tcard-cta">무료로 보기 →</span>' +
-      '<span class="tcard-sub">' + esc(t.sub) + '</span></span>' +
-      '</button>';
+  function sectionHTML(sec) {
+    var items = sec.items
+      ? sec.items.map(function (k) { return T.map[k]; }).filter(Boolean)
+      : T.list.filter(function (t) { return t.cat === sec.key; });
+    if (!items.length) return '';
+    return '<section class="row-sec" data-tab="' + sec.tab + '" data-sec="' + sec.key + '" id="cat-' + sec.key + '">' +
+      '<div class="row-head">' +
+      '<div class="row-title"><span class="row-kicker">' + esc(sec.kicker) + '</span>' +
+      '<h2>' + esc(sec.title) + '</h2></div>' +
+      '<span class="row-count">' + items.length + '</span>' +
+      '</div>' +
+      '<p class="row-sub">' + esc(sec.sub) + '</p>' +
+      '<div class="row-track">' + items.map(function (t) { return pcardHTML(t); }).join('') + '</div>' +
+      '</section>';
   }
 
   function renderFeed() {
     var chipRow = qs('#chip-row');
     var host = qs('#feed');
     if (!chipRow || !host || !T) return;
+    var H = global.Home;
 
+    var tabs = (H && H.tabs) || [{ key: 'all', label: '전체' }];
     chipRow.className = 'chips-row';
-    chipRow.innerHTML = T.cats.map(function (c) {
-      return '<button type="button" class="chip-btn' + (c.key === 'all' ? ' on' : '') + '" data-cat="' + c.key + '" role="tab" aria-selected="' + (c.key === 'all') + '">' + c.label + '</button>';
+    chipRow.innerHTML = tabs.map(function (c) {
+      return '<button type="button" class="chip-btn' + (c.key === 'all' ? ' on' : '') + '" data-tab="' + c.key + '" role="tab" aria-selected="' + (c.key === 'all') + '">' + c.label + '</button>';
     }).join('');
 
-    host.innerHTML = T.cats.filter(function (c) { return c.key !== 'all'; }).map(function (c) {
-      var items = T.list.filter(function (t) { return t.cat === c.key; });
-      return '<section class="feed-sec" data-cat="' + c.key + '" id="cat-' + c.key + '">' +
-        '<div class="sec-head"><span class="sec-kicker">' + c.label + '</span>' +
-        '<h2>' + c.title + '<span class="sec-count">' + items.length + '가지</span></h2>' +
-        '<p>' + c.sub + '</p></div>' +
-        '<div class="tgrid">' + items.map(tcardHTML).join('') + '</div></section>';
-    }).join('');
+    var popular = T.list.filter(function (t) { return t.featured; });
+    var popularHTML = '<section class="row-sec row-sec--popular" data-tab="all" data-sec="popular" id="row-popular">' +
+      '<div class="row-head">' +
+      '<div class="row-title"><span class="row-kicker">이번 주 인기</span>' +
+      '<h2>지금 가장 많이 보는 사주</h2></div>' +
+      '<span class="row-free">평생 무료</span>' +
+      '</div>' +
+      '<p class="row-sub">카드를 누르면 세 줄 미리보기부터 보여줄게.</p>' +
+      '<div class="row-track row-track--big">' + popular.map(function (t) { return pcardHTML(t, true); }).join('') + '</div>' +
+      '</section>';
 
-    var ft = qs('#featured-track');
-    if (ft) {
-      ft.innerHTML = T.list.filter(function (t) { return t.featured && t.focus.length; }).map(fcardHTML).join('');
-      ft.addEventListener('click', function (e) {
-        var b = e.target.closest ? e.target.closest('[data-theme]') : null;
-        if (b) openTheme(b.getAttribute('data-theme'));
-      });
-    }
+    var secs = (H && H.sections ? H.sections : []).map(sectionHTML).join('');
+    host.innerHTML = popularHTML + secs;
 
     chipRow.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('[data-cat]') : null;
-      if (b) filterFeed(b.getAttribute('data-cat'));
+      var b = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (b) filterFeed(b.getAttribute('data-tab'));
     });
     host.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-theme]') : null;
@@ -608,18 +612,22 @@
     });
   }
 
-  function filterFeed(cat) {
-    qsa('#chip-row [data-cat]').forEach(function (b) {
-      var on = b.getAttribute('data-cat') === cat;
+  function filterFeed(tab) {
+    var H = global.Home;
+    var conf = null;
+    ((H && H.tabs) || []).forEach(function (c) { if (c.key === tab) conf = c; });
+    var keys = (conf && conf.sections) || null;
+    qsa('#chip-row [data-tab]').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === tab;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    var feat = qs('#featured-section');
-    if (feat) feat.classList.toggle('is-hidden', cat !== 'all');
-    qsa('#feed .feed-sec').forEach(function (s) {
-      s.classList.toggle('is-hidden', cat !== 'all' && s.getAttribute('data-cat') !== cat);
+    qsa('#feed .row-sec').forEach(function (s) {
+      var show = tab === 'all' || (keys && keys.indexOf(s.getAttribute('data-sec')) > -1);
+      s.classList.toggle('is-hidden', !show);
     });
-    var target = cat === 'all' ? qs('#featured-section') : qs('#cat-' + cat);
+    var target = tab === 'all' ? qs('#row-popular') : null;
+    if (!target && keys && keys.length) target = qs('#cat-' + keys[0]);
     if (target) scrollPastBars(target);
   }
 
@@ -635,18 +643,106 @@
 
   function scrollResult() {
     var r = qs('#result');
-    if (r) scrollPastBars(r, false);
+    if (!r) return;
+    scrollPastBars(r, false);
+    /* 결과를 보는 동안 카테고리 칩 바가 접히므로, 접힌 뒤 제목이 상단 바에 가리지 않게 한 번 더 맞춘다 */
+    setTimeout(function () {
+      var appbar = qs('.appbar');
+      var top = r.getBoundingClientRect().top + global.pageYOffset - (appbar ? appbar.offsetHeight : 0) - 8;
+      global.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    }, 320);
   }
 
-  /* 테마 열기: 저장된 생년월일이 있으면 원클릭, 없으면 입력으로 안내 */
-  function openTheme(key, chart) {
+  /* 테마 열기: 생일이 저장돼 있으면 바로 결과, 없으면 블러 3줄 티저 → 입력 */
+  function openTheme(key, chart, opts) {
     var t = T && T.map[key];
     if (!t) return;
-    if (t.href) { location.href = t.href; return; }
+    if (t.href) { showIntro(key); return; }
     var c = chart || lastChart || buildFromProfile();
-    if (!c) { pendingTheme = key; askProfile(t); return; }
+    if ((opts && opts.intro) || !c) { showIntro(key); return; }
     renderResult(c, key);
     setHash(key);
+  }
+
+  /* ---------- 테마 인트로 : 블러 3줄 티저 ---------- */
+  var introKey = null;
+
+  function teaserHTML(t) {
+    var H = global.Home;
+    var lines = (H ? H.teaserOf(t) : []);
+    return lines.map(function (s, i) {
+      var safe = esc(s).replace(/\[\[([^\]]+)\]\]/g, '<b class="blur">$1</b>');
+      return '<li><i>' + ('0' + (i + 1)).slice(-2) + '</i><span>' + safe + '</span></li>';
+    }).join('');
+  }
+
+  function introFromHash() {
+    var m = /^#intro-([a-z-]+)$/.exec(location.hash || '');
+    return m && T.map[m[1]] ? m[1] : null;
+  }
+
+  function showIntro(key) {
+    var t = T && T.map[key];
+    var box = qs('#intro');
+    if (!t) return;
+    if (!box) { pendingTheme = key; askProfile(t); return; }
+    introKey = key;
+    var H = global.Home;
+    var img = qs('#intro-img');
+    if (img) {
+      img.src = H ? H.posterOf(t) : '';
+      img.alt = t.name + ' 포스터';
+    }
+    qs('#intro-cat').textContent = t.catLabel || '사주';
+    qs('#intro-title').textContent = t.name;
+    qs('#intro-sub').textContent = t.sub;
+    var rank = qs('#intro-rank');
+    if (rank) {
+      rank.textContent = t.badge === 'BEST' ? 'TOP 1' : (t.badge || '추천');
+      rank.hidden = !t.badge;
+    }
+    var lines = qs('#intro-lines');
+    if (lines) lines.innerHTML = teaserHTML(t);
+    box.hidden = false;
+    doc.body.classList.add('intro-open');
+    box.scrollTop = 0;
+    try { history.replaceState(null, '', '#intro-' + key); } catch (e) { }
+  }
+
+  function hideIntro(keepHash) {
+    var box = qs('#intro');
+    if (!box) return;
+    box.hidden = true;
+    doc.body.classList.remove('intro-open');
+    if (!keepHash) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    }
+  }
+
+  function bindIntro() {
+    var box = qs('#intro');
+    if (!box) return;
+    var close = qs('#intro-close');
+    if (close) close.addEventListener('click', function () { hideIntro(); });
+    var cta = qs('#intro-cta');
+    if (cta) cta.addEventListener('click', function () {
+      var key = introKey;
+      var t = T && T.map[key];
+      if (t && t.href) { hideIntro(true); location.href = t.href; return; }
+      var c = lastChart || buildFromProfile();
+      if (c) {
+        hideIntro(true);
+        renderResult(c, key);
+        setHash(key);
+        return;
+      }
+      hideIntro();
+      pendingTheme = key;
+      if (t) askProfile(t);
+    });
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !box.hidden) hideIntro();
+    });
   }
 
   function askProfile(t) {
@@ -655,12 +751,12 @@
     var hint = qs('#form-hint');
     if (hint) hint.textContent = '‘' + t.name + '’ 볼 생일만 넣으면 돼';
     var cal = qs('#cal-hint');
-    if (cal) cal.textContent = '‘' + t.name + '’ 테마로 바로 풀어드리지. 생일과 태어난 시각만 알려주게.';
+    if (cal) cal.textContent = '‘' + t.name + '’ 테마로 바로 풀어줄게. 생일과 태어난 시각만 넣어줘.';
     form.classList.remove('attn');
     void form.offsetWidth;
     form.classList.add('attn');
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    toast('‘' + t.name + '’를 보려면 생년월일만 알려주게');
+    toast('‘' + t.name + '’는 생일만 넣으면 바로 풀려');
   }
 
   /* ---------- 공유 (카톡·메시지 바이럴) ---------- */
@@ -1507,9 +1603,21 @@
     if (PAGE === 'index') {
       renderFeed();
       initHome();
-      var k = themeFromHash();
-      if (k) setTimeout(function () { openTheme(k); }, 120);
+      bindIntro();
+      var heroEl = qs('#hero');
+      if (heroEl) heroEl.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-theme]') : null;
+        if (b) openTheme(b.getAttribute('data-theme'));
+      });
+      var ik = introFromHash();
+      if (ik) setTimeout(function () { showIntro(ik); }, 120);
+      else {
+        var k = themeFromHash();
+        if (k) setTimeout(function () { openTheme(k); }, 120);
+      }
       global.addEventListener('hashchange', function () {
+        var hi = introFromHash();
+        if (hi) { showIntro(hi); return; }
         var hk = themeFromHash();
         if (hk) openTheme(hk);
       });
