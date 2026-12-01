@@ -2638,7 +2638,7 @@
       nextEl.innerHTML = '다음 컷 <span aria-hidden="true">→</span>';
       /* 첫 컷에서는 돌아갈 곳이 없다 — 이전 버튼은 자리만 지키고 꺼둔다 */
       if (prevEl) prevEl.disabled = i === 0;
-      if (navEl) navEl.classList.toggle('is-solo', !nextId || hasActions);
+      if (navEl) navEl.classList.toggle('is-solo', !nextId || !!hasActions);
 
       var html = '';
       if (hasActions) {
