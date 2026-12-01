@@ -458,9 +458,10 @@
     /* 심층 리포트 */
     html += '<div class="report-head">' +
       '<div class="report-kicker">DEEP READING</div>' +
-      '<h3>' + (theme ? esc(theme.name) + ' · ' : '') + '심층 리포트 ' + deep.sections.length + '가지</h3>' +
+      '<h3>' + (theme ? esc(theme.name) + ' · ' : '') + '심층 리포트 ' + secs.length + '가지</h3>' +
       '<p>일간·일지·십신·신강신약·용신·대운·2027 세운을 겹쳐 읽은 풀이입니다. 약 ' +
-      deep.totalChars.toLocaleString('ko-KR') + '자, 읽는 시간 약 ' + readMin + '분.</p>' +
+      (deep.totalChars + (themeSec ? themeSec.chars : 0)).toLocaleString('ko-KR') + '자, 읽는 시간 약 ' +
+      Math.max(1, Math.round((deep.totalChars + (themeSec ? themeSec.chars : 0)) / 480)) + '분.</p>' +
       '<div class="report-tools">' +
       '<button type="button" class="btn btn-ghost btn-sm" id="deep-toggle-all">전체 펼치기</button>' +
       '<a class="btn btn-ghost btn-sm" href="#sec-summary">총평부터 읽기</a>' +
