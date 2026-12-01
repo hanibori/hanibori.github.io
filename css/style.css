@@ -4284,9 +4284,6 @@ body[data-page="result"] .digest {
 .card.deep-sec.theme-sec .deep-no { color: var(--gold-2); }
 .card.deep-sec.theme-sec .deep-titlewrap::after { content: none; }
 
-@media (min-width: 480px) {
-  .dg-grid { grid-template-columns: 1fr 1fr; }
-}
 @media (max-width: 380px) {
   .dg-evi li, .dg-tl-row { grid-template-columns: 54px minmax(0, 1fr); }
   .dg-title { font-size: 18px; }
