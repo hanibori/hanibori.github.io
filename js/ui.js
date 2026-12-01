@@ -258,6 +258,62 @@
       '<div class="deep-body">' + body + '</div></article>';
   }
 
+  /* ---------- 📋 내 사주 종합정리본 ----------
+     컷(웹툰 무대) 바로 아래에 펼쳐 두는 한 장 정리. 접지 않는다. */
+  function digestHTML(d, chart, deepCount) {
+    function eviList(list) {
+      return '<ul class="dg-evi">' + list.map(function (e) {
+        return '<li><b>' + esc(e[0]) + '</b><span>' + esc(e[1]) + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    function topBox(cls, title, list) {
+      return '<div class="dg-box ' + cls + '"><h4>' + title + '</h4><ol>' + list.map(function (x) {
+        return '<li><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></li>';
+      }).join('') + '</ol></div>';
+    }
+    function pillarMini(p) {
+      return '<div class="dg-p"><i>' + esc(p.role) + '</i>' +
+        '<em class="e-' + ELEM_CLASS[p.ganElem] + '">' + esc(p.gan) + '</em>' +
+        '<em class="e-' + ELEM_CLASS[p.jiElem] + '">' + esc(p.ji) + '</em>' +
+        '<small>' + esc(p.sipsin) + '</small></div>';
+    }
+    var h = '';
+    h += '<section class="digest" id="digest" aria-labelledby="digest-title">' +
+      '<div class="dg-head">' +
+        '<span class="dg-kicker">📋 내 사주 종합정리본</span>' +
+        '<h2 class="dg-title" id="digest-title">' + (chart.input.name ? esc(chart.input.name) + '님 사주, 한 장 정리' : '내 사주, 한 장 정리') + '</h2>' +
+        '<p class="dg-sub">컷에서 본 이야기를 사주 근거랑 같이 한 장에 접었어. 아래로 내리면 원국표와 심층 리포트 ' + deepCount + '장이 이어져.</p>' +
+      '</div>' +
+      '<div class="dg-hero">' +
+        '<span class="dg-hero-k">한 줄 결론</span>' +
+        '<p class="dg-hero-t">' + esc(d.oneLine) + '</p>' +
+        '<div class="chips">' + d.oneBasis.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>' +
+      '</div>' +
+      '<div class="dg-pillars">' + d.pillars.map(pillarMini).join('') + '</div>' +
+      '<div class="dg-block dg-theme">' +
+        '<div class="dg-bh"><h3>' + esc(d.themeName) + ' — 핵심 요약</h3><span class="dg-tag">이번 테마</span></div>' +
+        eviList(d.theme.evidence) +
+        '<p class="dg-concl">' + esc(d.theme.conclusion) + '</p>' +
+      '</div>' +
+      '<div class="dg-grid">' + topBox('dg-good', '강점 TOP 2', d.strong) + topBox('dg-warn', '조심할 패턴 TOP 2', d.careful) + '</div>' +
+      '<div class="dg-block dg-time">' +
+        '<div class="dg-bh"><h3>타이밍 &amp; 실전 행동</h3><span class="dg-tag">2026.12 → 2027</span></div>' +
+        '<div class="dg-tl">' +
+          '<div class="dg-tl-row"><b>지금</b><span>' + esc(d.timing.now) + '</span><p>' + esc(d.timing.nowText) + '</p></div>' +
+          '<div class="dg-tl-row"><b>2026.12</b><p>' + esc(d.timing.dec) + '</p></div>' +
+          '<div class="dg-tl-row"><b>2027</b><p>' + esc(d.timing.y2027) + '</p></div>' +
+        '</div>' +
+        '<p class="dg-months">' + esc(d.timing.months) + '</p>' +
+        '<div class="dg-dd">' +
+          '<div class="dg-do"><b>지금 할 것</b><ul>' + d.timing.do.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
+          '<div class="dg-dont"><b>피할 것</b><ul>' + d.timing.dont.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="dg-foot">여기까지가 요약이야. 같은 사주로 다른 테마를 보려면 아래 테마 칩을 누르면 돼.</p>' +
+      '</section>';
+    return h;
+  }
+
   function renderResult(chart, themeKey) {
     currentChar = charOfTheme(themeKey);
     lastChart = chart;
@@ -302,6 +358,11 @@
 
     /* 테마 초점 순서 */
     var secs = deep.sections.slice();
+    /* 테마 전용 심층 섹션 — 지금 고른 테마에서만 나오는 각도 */
+    var themeSec = F.themeSection ? F.themeSection(chart, themeKey) : null;
+    if (themeSec) {
+      themeSec.chars = themeSec.paras.reduce(function (a, p) { return a + String(p.t || '').replace(/\s/g, '').length; }, 0);
+    }
     if (theme && theme.focus && theme.focus.length) {
       var ordered = [], used = {};
       theme.focus.forEach(function (k) {
@@ -310,11 +371,23 @@
       secs.forEach(function (s) { if (!used[s.key]) ordered.push(s); });
       secs = ordered;
     }
+    /* 테마 전용 섹션은 총평 바로 뒤에 끼워 넣는다 */
+    if (themeSec) {
+      var insAt = 1;
+      for (var si = 0; si < secs.length; si++) {
+        if (secs[si].key === 'summary') { insAt = si + 1; break; }
+      }
+      secs.splice(Math.min(insAt, secs.length), 0, themeSec);
+    }
     /* 화면에 놓이는 순서대로 01, 02 … 번호를 다시 매긴다 (목차가 03 → 06 으로 건너뛰지 않게) */
     secs.forEach(function (s, i) { s.no = String(i + 1).padStart(2, '0'); });
 
     /* 웹툰 한 컷 스테이지 (도사가 컷 안에서 직접 말을 건다) */
     html += '<div id="vn-root"></div>';
+
+    /* 📋 내 사주 종합정리본 — 컷 바로 아래에 펼쳐서 보여준다 */
+    var digest = F.digest ? F.digest(chart, themeKey) : null;
+    if (digest) html += digestHTML(digest, chart, secs.length);
 
     /* 사주 원국 · 심층 리포트는 접이식 패널로 아래에 따로 보관한다 */
     var pillarPreview = [chart.pillars.year, chart.pillars.month, chart.pillars.day, chart.pillars.hour]
@@ -402,7 +475,8 @@
     html += '<div class="deep-list">' +
       secs.map(function (s, i) {
         var art = deepSectionHTML(s, i, secs.length, secs[i + 1] ? secs[i + 1].title : '');
-        if (theme && theme.focus && theme.focus.indexOf(s.key) >= 0) {
+        if (s.themeOnly) art = art.replace('class="card deep-sec', 'class="card deep-sec theme-sec');
+        else if (theme && theme.focus && theme.focus.indexOf(s.key) >= 0) {
           art = art.replace('class="card deep-sec', 'class="card deep-sec focus');
         }
         return art;

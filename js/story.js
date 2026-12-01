@@ -485,14 +485,14 @@
             : jae >= 3 ? '재성이 ' + jae + '개. 돈이 오가는 문이 여러 개야. 문제는 어디에 둘지야.'
               : '재성 ' + jae + '개. 한 우물을 깊게 파는 쪽이 맞아.'),
           (gwan === 0 ? '관성도 없어서 남 밑에 오래 있는 건 답답해. 내 이름 건 일에서 돈이 붙어.'
-            : '관성 ' + gwan + '개라 이름이 오르면 돈도 따라와. 직함을 먼저 세워.'),
+            : '관성 ' + gwan + '개 중 ' + clip(whereSipsin(chart, ['정관', '편관']).slice(0, 2).join('·'), 26) + ' — 여기서 이름이 오르면 돈도 따라와.'),
           ['재성']
         ),
         ask: '돈은 어떻게 들어와?'
       },
       {
         id: 'tt-time', shot: 'sky', face: 'r', mood: 'blue',
-        chips: [c.cur ? '대운 ' + c.cur.ganzi : '대운 전', '2027 ' + c.y27.ganSipsin, c.nxt ? '다음 ' + c.nxt.ganzi : '다음 판'],
+        chips: [c.cur ? '대운 ' + c.cur.ganzi : '대운 전', '2027 ' + c.y27.ganSipsin, pickMonthChip(chart) || (c.nxt ? '다음 ' + c.nxt.ganzi : '다음 판')],
         lines: L(
           c.cur ? '지금 ' + c.cur.ganzi + ' 대운 ' + chart.daeun.yearsIntoDaeun + '년째. ' + c.prof.daeunTalk[c.cur.ganSipsin]
             : '아직 대운 전. ' + c.d.startAge + '세에 ' + (c.nxt ? c.nxt.ganzi : '') + ' 대운이 열려.',
@@ -1201,6 +1201,29 @@
     return out;
   }
 
+  /* 십신이 앉은 자리 조각 — ‘월지 신(申)·시지 사(巳)’ (컷에 실제 배치를 넣기 위해) */
+  function whereSipsin(chart, names) {
+    var S = global.Saju, out = [];
+    ['year', 'month', 'day', 'hour'].forEach(function (k) {
+      var p = chart.pillars[k];
+      if (!p) return;
+      if (names.indexOf(p.ganSipsin) >= 0) out.push(S.POS_GAN[k] + ' ' + p.ganName + '(' + ganHanja(p.gan) + ')');
+      if (names.indexOf(p.jiSipsin) >= 0) out.push(S.POS_JI[k] + ' ' + p.jiName + '(' + jiHanja(p.ji) + ')');
+    });
+    return out;
+  }
+  /* 2027년에 원국과 부딪히는 달 — 종합정리본(digest.js)의 계산을 그대로 빌려 쓴다 */
+  function pickMonths(chart) {
+    var F = global.Fortune;
+    if (!F || !F.monthPicks || !F.digestCtx) return null;
+    return F.monthPicks(F.digestCtx(chart));
+  }
+  function pickMonthChip(chart) {
+    var p = pickMonths(chart);
+    if (!p || !p.hard.length) return '';
+    return '센 달 ' + p.hard.slice(0, 2).map(function (h) { return h.m.label.replace('월', ''); }).join('·') + '월';
+  }
+
   function cutsMoneyMain(chart) {
     var c = set(chart), GT = c.gt, JT = c.jt, prof = c.prof, y = c.y, C = prof.count;
     var jae = prof.jae, siksang = prof.siksang, bigo = prof.bigo;
@@ -1865,8 +1888,7 @@
         lines: L(
           '상반기 1~3월은 준비, 4~6월은 실행이야. 입춘(2/4) 지나면서 판이 바뀌어.',
           '하반기 7~9월에 결과가 드러나. 입동(11/7)부터 결산이고, 미(未)는 6~8월에 힘이 실려.',
-          ['하반기']
-          ['입춘']
+          ['하반기', '입춘']
         ),
         ask: '상·하반기 흐름은?'
       },
@@ -2449,14 +2471,17 @@
         '</div>' +
         '<div class="wt-said" id="wt-said" aria-hidden="true"></div>' +
         '<div class="wt-acts">' +
-          '<button type="button" class="wt-next" id="wt-next">다음 컷 <span aria-hidden="true">→</span></button>' +
+          '<div class="wt-nav" id="wt-nav">' +
+            '<button type="button" class="wt-prev" id="wt-prev"><span aria-hidden="true">←</span> 이전 컷</button>' +
+            '<button type="button" class="wt-next" id="wt-next">다음 컷 <span aria-hidden="true">→</span></button>' +
+          '</div>' +
           '<div class="wt-jumps" id="wt-jumps"></div>' +
         '</div>' +
       '</div>';
 
     var $ = function (s) { return host.querySelector(s); };
     var cutEl = $('#wt-cut'), linesEl = $('#wt-lines'), dlgEl = $('#wt-dlg');
-    var saidEl = $('#wt-said'), cueEl = $('#wt-cue'), nextEl = $('#wt-next'), jumpsEl = $('#wt-jumps');
+    var saidEl = $('#wt-said'), cueEl = $('#wt-cue'), nextEl = $('#wt-next'), jumpsEl = $('#wt-jumps'), prevEl = $('#wt-prev'), navEl = $('#wt-nav');
 
     /* 사용자 말 — 자리를 늘 잡아두고 투명도만 바꿔서 컷 높이가 흔들리지 않게 */
     function setSaid(text) {
@@ -2611,6 +2636,9 @@
       }
       nextEl.hidden = !nextId || hasActions;
       nextEl.innerHTML = '다음 컷 <span aria-hidden="true">→</span>';
+      /* 첫 컷에서는 돌아갈 곳이 없다 — 이전 버튼은 자리만 지키고 꺼둔다 */
+      if (prevEl) prevEl.disabled = i === 0;
+      if (navEl) navEl.classList.toggle('is-solo', !nextId || hasActions);
 
       var html = '';
       if (hasActions) {
@@ -2693,6 +2721,7 @@
     });
 
     nextEl.addEventListener('click', advance);
+    if (prevEl) prevEl.addEventListener('click', function (e) { e.stopPropagation(); back(); });
     cutEl.addEventListener('click', function (e) {
       if (swipedAt && Date.now() - swipedAt < 500) return;   /* 스와이프 뒤 따라오는 클릭은 한 번으로 친다 */
       if (e.target.closest && e.target.closest('#wt-back')) return;
@@ -2717,6 +2746,12 @@
     global.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(fitLines, 180);
+    });
+    /* 키보드 좌우 화살표로도 앞뒤 컷 이동 */
+    doc.addEventListener('keydown', function (e) {
+      if (!host.isConnected) return;
+      if (e.key === 'ArrowLeft') back();
+      else if (e.key === 'ArrowRight') advance();
     });
     /* 결과 화면이 처음엔 숨어 있어 컷 높이가 0일 수 있다 — 보이게 되면 다시 맞춘다 */
     if (global.ResizeObserver) {

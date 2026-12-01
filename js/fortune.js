@@ -1257,6 +1257,14 @@
     };
   };
 
+  /* 대본·종합정리본(digest.js)이 같은 해석 데이터를 그대로 쓸 수 있게 열어 둔다 */
+  FORTUNE.DAEUN_TALK = DAEUN_TALK;
+  FORTUNE.DEEP_GAN = DEEP_GAN;
+  FORTUNE.DEEP_JI = DEEP_JI;
+  FORTUNE.DEEP_SIPSIN = DEEP_SIPSIN;
+  FORTUNE.DEEP_ELEM = DEEP_ELEM;
+  FORTUNE.ELEM_ANIMALS = ELEM_ANIMALS;
+
   global.Fortune = FORTUNE;
   if (typeof module !== 'undefined' && module.exports) module.exports = FORTUNE;
 })(typeof window !== 'undefined' ? window : globalThis);
