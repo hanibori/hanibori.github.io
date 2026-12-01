@@ -667,6 +667,244 @@
       chips: DG.words.concat([top + ' 우세', strength])
     });
 
+
+    /* ================= 3. 원국 구조 — 합·충·형·파·해 ================= */
+    var gch = chart.gicho || { list: [], sals: [], counts: {}, has: {}, unsung: {}, gongmang: { jis: [], posKo: [] }, daySeat: 'same' };
+    var DOM_LIFE = {
+      year: '집안과 초년(0~15세) 자리', month: '부모·직장·사회(16~30세) 자리',
+      day: '나와 배우자(31~45세) 자리', hour: '자식·말년(46세 이후) 자리'
+    };
+    var REL_NAME_LOCAL = {
+      '천간합': '천간합(合)', '육합': '육합(六合)', '삼합': '삼합(三合)', '방합': '방합(方合)',
+      '천간충': '충(沖)', '충': '충(沖)', '형': '형(刑)', '자형': '자형(自刑)',
+      '파': '파(破)', '해': '해(害)', '원진': '원진(怨嗔)'
+    };
+    var REL_SENSE = {
+      '충': '정면으로 부딪히는 충(沖)',
+      '천간충': '생각의 방향이 어긋나는 천간충(沖)',
+      '형': '서로를 갉아먹는 형(刑)',
+      '자형': '혼자 안으로 곪는 자형(自刑)',
+      '파': '중간에 약속이 깨지는 파(破)',
+      '해': '겉은 멀쩡한데 뒤에서 발목 잡히는 해(害)',
+      '원진': '이유 없이 서먹해지는 원진(怨嗔)',
+      '육합': '정이 깊게 붙는 육합(六合)',
+      '삼합': '기운이 한 국으로 뭉치는 삼합(三合)',
+      '방합': '같은 계절 기운이 뭉치는 방합(方合)',
+      '천간합': '생각이 묶이는 천간합(合)'
+    };
+    var REL_TALK = {
+      '충': '한쪽이 흔들릴 때 다른 쪽도 같이 흔들립니다. 이 사주의 갈등은 감정이 아니라 자리 싸움에서 생기고, 이사·이직·관계 정리처럼 판을 옮기는 일이 주기적으로 옵니다.',
+      '천간충': '겉으로 드러나는 생각과 판단이 자주 부딪힙니다. 말로는 정리되지 않으니, 결정을 문서로 남기는 습관이 이 사주에는 특히 중요합니다.',
+      '형': '가까운 사이일수록 서로를 조입니다. 앙금이 오래 남고, 같은 실수를 반복하면 관계가 법적·제도적 문제로 번지기도 합니다.',
+      '자형': '밖으로 못 푼 것이 안에서 곪습니다. 혼자 결론 내리고 혼자 앓는 시간이 길어지면 몸이 먼저 신호를 보냅니다.',
+      '파': '계획이 중간에 어긋나고 약속이 깨집니다. 구두 약속과 감언에 기대면 손해를 봅니다.',
+      '해': '표면은 좋은데 뒤에서 새는 자리입니다. 배신보다 오해로 손해를 보는 쪽이라, 확인하지 않은 이야기를 믿으면 다칩니다.',
+      '원진': '설명하기 어려운 서먹함이 남습니다. 싸운 적 없는데 멀어지는 관계가 이 자리에서 생깁니다.',
+      '육합': '붙으면 정이 깊고 헤어지기 어렵습니다. 좋은 인연이지만, 안 맞는 사람과도 오래 끌려 다니는 쪽으로도 작동합니다.',
+      '삼합': '세 글자가 모여 기운이 국으로 뭉칩니다. 그 오행이 인생의 주력이 되고, 그 분야에서 사람이 모입니다.',
+      '방합': '같은 계절 기운이 뭉쳐 판이 커집니다. 가족·동업처럼 같은 방향의 사람과 손잡을 때 힘이 납니다.',
+      '천간합': '생각이 묶여 쉽게 못 놓습니다. 미련과 집착이 생기는 자리이고, 그만큼 한 우물을 오래 팝니다.'
+    };
+
+    var relParas = [];
+    if (gch.list.length) {
+      var lines = gch.list.map(function (r) {
+        var a = r.aPos + ' ' + r.aChar + '(' + r.aHanja + ')';
+        var b = r.bPos + ' ' + r.bChar + '(' + r.bHanja + ')';
+        return josa(a, '과', '와') + ' ' + josa(b, '이', '가') + ' ' +
+          (REL_SENSE[r.kind] || r.kind) + (r.to ? '을 이루어 ' + r.to + ' 기운이 강해집니다' : '입니다');
+      });
+      relParas.push({ h: '여덟 글자가 만나는 자리', t: poss + ' 원국에서 글자끼리 직접 걸리는 자리는 모두 ' + gch.list.length + '곳입니다. ' + lines.join('. ') + '. 이 관계들은 따로 노는 게 아니라, 하나가 움직이면 옆자리를 같이 끌고 갑니다. 그래서 사주를 볼 때 글자 하나보다 "어느 자리와 어느 자리가 붙어 있느냐"를 먼저 봅니다.' });
+    } else {
+      relParas.push({ h: '여덟 글자가 만나는 자리', t: poss + ' 원국에는 합도 충도 형도 없습니다. 여덟 글자가 서로 간섭하지 않고 제 갈 길을 가는, 드문 편의 반듯한 구조입니다. 이 경우 인생의 변수는 사주 안이 아니라 밖에서 옵니다. 옮기는 사람, 옮기는 환경이 판을 바꿉니다. 그래서 이 사주는 "기다리면 바뀐다"가 아니라 "내가 안 움직이면 그대로 간다"가 정확합니다.' });
+    }
+    if (gch.strongest) {
+      var sr = gch.strongest;
+      relParas.push({
+        h: '가장 크게 작용하는 한 자리',
+        t: '이 사주에서 제일 세게 걸리는 것은 ' + (REL_SENSE[sr.kind] || sr.kind) + '입니다. ' + sr.aPos + ' ' + sr.aChar + '(' + sr.aHanja + ')와 ' + sr.bPos + ' ' + sr.bChar + '(' + sr.bHanja + '), 곧 ' + DOM_LIFE[sr.a] + '와 ' + DOM_LIFE[sr.b] + '가 직접 연결되어 있습니다. ' + (REL_TALK[sr.kind] || '') + ' 이 자리를 알면, 인생에서 반복되는 사건의 절반은 "왜 또 여기서"가 아니라 "또 이 자리였구나"로 바뀝니다.'
+      });
+    }
+    var good = gch.list.filter(function (r) { return ['육합', '삼합', '방합', '천간합'].indexOf(r.kind) >= 0; });
+    var hard = gch.list.filter(function (r) { return ['충', '천간충', '형', '자형'].indexOf(r.kind) >= 0; });
+    relParas.push({
+      h: '붙는 힘과 흔드는 힘',
+      t: (good.length
+        ? '붙는 힘은 ' + good.map(function (r) { return r.aPos + '·' + r.bPos; }).join(', ') + '에 있습니다. 이 자리에서 만난 사람과는 정이 빨리 붙고, 한 번 붙으면 오래갑니다. 인연을 만들 때 이 자리를 의식하면 훨씬 수월합니다. '
+        : '붙는 힘(합)이 원국에 없습니다. 사람이 쉽게 붙지 않는 대신, 한 번 붙은 관계는 내가 정한 기준으로 유지됩니다. 먼저 다가가는 쪽이 늘 이 사주입니다. ') +
+        (hard.length
+          ? '흔드는 힘은 ' + hard.map(function (r) { return r.aPos + '·' + r.bPos; }).join(', ') + '입니다. 이 자리에서 일이 터지면 감정보다 일정과 돈이 먼저 상합니다. 그래서 중요한 계약은 이 자리가 흔들리는 해에 잡지 않는 것이 안전합니다.'
+          : '흔드는 힘(충·형)이 없어 큰 사고는 적습니다. 대신 각이 서지 않아 인생이 정체되기 쉬우니, 스스로 판을 흔드는 결정을 해야 합니다.')
+    });
+    relParas.push({
+      h: '이 구조가 만드는 반복 패턴',
+      t: (hard.length ? '이 사주는 ' + DOM_LIFE[hard[0].a] + ' 쪽에서 문제가 생기면 반드시 ' + DOM_LIFE[hard[0].b] + ' 쪽으로 번집니다. 예를 들어 직장 문제가 집안 문제로, 집안 문제가 몸 문제로 옮겨 붙는 식입니다. ' : '구조가 반듯해서 큰 반복은 없습니다. 대신 결정을 미루는 습관이 반복되면 그게 곧 패턴이 됩니다. ') +
+        '그래서 이 사주의 숙제는 갈등을 없애는 것이 아니라, 갈등이 번지기 전에 한 자리에서 끊는 것입니다. 확인하지 않은 말을 사실로 믿지 않고, 서운한 것을 그날 한 번 말로 꺼내는 것만으로도 반복의 고리가 끊깁니다.'
+    });
+    relParas.push({
+      h: '실전 처방',
+      t: '첫째, 이 사주에서 중요한 결정(이사·이직·계약·결혼)은 ' + (hard.length ? hard[0].aPos + ' 쪽이 흔들리는 시기를 피해 ' : '서두르지 말고 ') + '두 번 확인하고 진행하세요. 둘째, ' + (good.length ? good[0].aPos + '·' + good[0].bPos + ' 자리에서 만난 사람을 인연의 통로로 쓰세요.' : '내가 먼저 사람을 부르는 자리를 일부러 만드세요.') + ' 셋째, 갈등이 생기면 "누가 맞나"보다 "어느 자리가 부딪혔나"로 보세요. 그 관점 하나로 같은 싸움이 반복되지 않습니다.'
+    });
+    add({
+      key: 'wonguk', title: '원국 구조 — 합·충·형·파·해',
+      tagline: '여덟 글자 사이에서 실제로 걸리는 관계 ' + gch.list.length + '곳',
+      lead: '합 ' + (gch.counts.hap || 0) + ' · 충 ' + (gch.counts.chung || 0) + ' · 형 ' + (gch.counts.hyung || 0) +
+        ' · 파 ' + (gch.counts.pa || 0) + ' · 해 ' + (gch.counts.hae || 0) + ' · 원진 ' + (gch.counts.wonjin || 0),
+      paras: relParas,
+      dosa: [
+        '글자 사이를 봐야 진짜가 나오지. ' + (gch.strongest ? (REL_SENSE[gch.strongest.kind] || gch.strongest.kind) + '이 ' + DOM_LIFE[gch.strongest.b] + '에서 먼저 터지네.' : '네 원국은 서로 안 부딪히는 반듯한 상이야.'),
+        '합은 붙이는 힘이고 충은 흔드는 힘이지. 둘 다 있어야 사람이 크네. 하나만 있으면 판이 안 커져.'
+      ],
+      say: [
+        gch.list.length ? '네 원국엔 ' + gch.list.length + '곳이 직접 걸려 있어. 제일 센 건 ' + (gch.strongest ? gch.strongest.aPos + ' ' + gch.strongest.aChar + '·' + gch.strongest.bPos + ' ' + gch.strongest.bChar + '의 ' + (REL_NAME_LOCAL[gch.strongest.kind] || gch.strongest.kind) : '없음') + '.' : '네 원국은 여덟 글자가 서로 안 걸려. 반듯한 대신 판이 안 바뀌어.',
+        '충은 나쁜 게 아니라 흔드는 힘이야. 그 자리가 흔들릴 때 뭘 옮기느냐가 인생을 가른다.'
+      ],
+      chips: [ '합 ' + (gch.counts.hap || 0), '충 ' + (gch.counts.chung || 0), '형 ' + (gch.counts.hyung || 0),
+        '파 ' + (gch.counts.pa || 0), '해 ' + (gch.counts.hae || 0)]
+    });
+
+    /* ================= 4. 신살 지도 ================= */
+    var SAL_SENSE = {
+      dohwa: { name: '도화살', t: '사람을 끄는 힘입니다. 매력이 실제로 작동하는 자리이고, 이성이 먼저 다가오는 일이 생깁니다. 대신 인연이 많아 고르는 눈이 없으면 시간을 태웁니다.' },
+      yeokma: { name: '역마살', t: '한 곳에 머물지 않는 힘입니다. 이동·출장·이사·유학처럼 자리를 옮길 때 운이 트이고, 인연도 이동 중에 걸립니다.' },
+      hwagae: { name: '화개살', t: '혼자 파고드는 힘입니다. 취향·전문성·종교처럼 깊은 쪽에 재능이 있고, 사람보다 일에 오래 앉아 있습니다.' },
+      cheoneul: { name: '천을귀인', t: '막힐 때 사람이 먼저 오는 힘입니다. 위기에서 도와주는 사람이 나타나고, 이 자리가 있는 사람은 크게 다치지 않고 넘어갑니다.' },
+      munchang: { name: '문창귀인', t: '말과 글로 사람을 설득하는 힘입니다. 시험·문서·계약·콘텐츠에서 성과가 잘 나고, 글로 밥 벌이가 됩니다.' },
+      hongyeom: { name: '홍염살', t: '은근하게 끄는 힘입니다. 도화보다 조용한데, 아는 사람만 알아보는 매력으로 작동합니다.' },
+      yangin: { name: '양인살', t: '한 번 결심하면 뚫는 힘입니다. 결단이 빠르고 승부처에서 강하지만, 방향이 틀리면 크게 다칩니다.' },
+      goegang: { name: '괴강살', t: '압박에서 오히려 강해지는 힘입니다. 큰일이 터질 때 진짜 실력이 나오고, 대신 자존심이 세서 사람을 오래 못 품습니다.' }
+    };
+    var salParas = [];
+    if (gch.sals.length) {
+      salParas.push({
+        h: '신살 지도',
+        t: poss + ' 원국에 붙은 살은 모두 ' + gch.sals.length + '개입니다. ' + gch.sals.map(function (s) {
+          return s.name + '(' + s.hanja + ')이 ' + s.where + ' ' + s.char + '(' + s.charHanja + ')에 앉아 있습니다';
+        }).join(', ') + '. 신살은 길흉을 정하는 것이 아니라 "어느 자리에서 어떤 힘이 세게 작동하는지"를 알려주는 표시입니다. 같은 살도 년지에 있으면 초년과 집안에서, 일지에 있으면 배우자와 내 몸에서 먼저 나타납니다.'
+      });
+    } else {
+      salParas.push({
+        h: '신살 지도',
+        t: poss + ' 원국에는 도화·역마·화개·귀인 같은 신살이 뚜렷하게 붙어 있지 않습니다. 이건 힘이 없다는 뜻이 아니라, 특정 살에 기대지 않고 오행과 십신의 균형으로 사는 구조라는 뜻입니다. 이런 사주는 살보다 습관의 영향을 훨씬 크게 받습니다. 그래서 개운법이 다른 사주보다 잘 듣습니다.'
+      });
+    }
+    ['dohwa', 'yeokma', 'hwagae'].forEach(function (k) {
+      var arr = gch.sals.filter(function (s) { return s.kind === k; });
+      if (!arr.length) return;
+      var s0 = arr[0];
+      salParas.push({
+        h: SAL_SENSE[k].name + ' — ' + s0.where + ' ' + s0.char,
+        t: '이 사주는 ' + SAL_SENSE[k].name + '이 ' + arr.map(function (s) { return s.where; }).join('·') + '에 앉아 있습니다. ' + SAL_SENSE[k].t + ' ' +
+          (s0.pos === 'day' ? '특히 일지에 앉았으니 배우자 자리와 네 몸의 분위기에서 먼저 드러납니다. 가까운 사람이 이 힘에 가장 먼저 반응합니다.' :
+            s0.pos === 'month' ? '월지는 사회의 자리라, 직장과 모임에서 이 힘이 먼저 눈에 띕니다.' :
+              s0.pos === 'year' ? '년지는 초년과 집안의 자리라, 어릴 때부터 이 힘이 먼저 작동했습니다.' :
+                '시지는 말년과 결과의 자리라, 나이 들수록 이 힘이 진해집니다.')
+      });
+    });
+    var gui = gch.sals.filter(function (s) { return s.kind === 'cheoneul' || s.kind === 'munchang'; });
+    salParas.push({
+      h: '귀인 — 도움은 어디서 오는가',
+      t: (gui.length
+        ? '귀인은 ' + gui.map(function (s) { return s.name + ' ' + s.where + ' ' + s.char; }).join(', ') + '에 있습니다. 이 자리의 사람, 이 자리에서 만나는 인연이 막힌 일을 풀어줍니다. 특히 중요한 결정을 앞두고는 이 자리의 사람에게 먼저 말해보세요. 말의 순서가 바뀌는 것만으로 결과가 달라집니다. '
+        : '천을귀인·문창귀인이 원국에 없습니다. 이 경우 귀인은 타고나는 것이 아니라 만들어야 합니다. 도움을 잘 받는 사람은 대개 먼저 도움을 주는 사람이고, 이 사주는 그 방식을 익혀야 할 뿐입니다. ') +
+        '귀인은 좋은 사람을 만나는 문제가 아니라, 도움을 요청하는 타이밍을 아는 문제입니다. 이 사주는 그 타이밍을 ' + (y.group === '인성' ? '배움과 문서' : '현실의 이익') + ' 쪽에서 잡습니다.'
+    });
+    var strongSal = gch.sals.filter(function (s) { return s.kind === 'yangin' || s.kind === 'goegang' || s.kind === 'hongyeom'; });
+    salParas.push({
+      h: '주의해서 써야 하는 살',
+      t: (strongSal.length
+        ? strongSal.map(function (s) { return s.name + '(' + s.where + ')'; }).join(', ') + '이 있습니다. ' + SAL_SENSE[strongSal[0].kind].t + ' 이 힘은 방향이 맞으면 무기가 되고, 방향이 틀리면 사람과 돈을 한 번에 잃습니다. 결심하기 전에 "이걸로 누가 다치나"를 한 번만 물어보세요.'
+        : '강하게 부딪히는 살은 없습니다. 대신 강한 살이 없는 사주는 승부보다 누적에서 이깁니다. 하루의 반복을 이기는 사람이 결국 이 사주에서 이깁니다.')
+    });
+    salParas.push({
+      h: '공망 — 비어 있는 자리',
+      t: '공망은 ' + (gch.gongmang.jis.length ? gch.gongmang.jis.join('·') + '(' + gch.gongmang.jis.map(function (x) { return Saju.JI_HANJA[Saju.JI.indexOf(x)]; }).join('') + ')' : '') + '입니다. ' +
+        (gch.gongmang.pos.length
+          ? gch.gongmang.posKo.join('·') + '에 앉아 있어 ' + DOM_LIFE[gch.gongmang.pos[0]] + ' 쪽에서 "애써도 손에 안 남는" 느낌이 생깁니다. 비었다고 다 나쁜 것은 아니고, 그 자리는 남의 기준을 따르지 말고 내 방식으로 다시 세워야 한다는 표시입니다.'
+          : '이 사주에는 공망이 원국 자리에 앉지 않았습니다. 해야 할 일이 손에 잡히는 구조이고, 노력이 그대로 남는 편입니다. 그래서 한 자리에 오래 앉는 쪽이 유리하고, 자주 옮기면 그만큼 손해를 봅니다.')
+    });
+    add({
+      key: 'sinsal', title: '신살 지도 — 타고난 힘의 표시',
+      tagline: '도화·역마·화개·귀인·양인이 앉은 자리',
+      lead: gch.sals.length ? gch.sals.map(function (s) { return s.name + ' ' + s.where; }).join(' · ') : '신살 없이 오행으로 사는 구조',
+      paras: salParas,
+      dosa: [
+        gch.sals.length ? '살은 나쁜 게 아니라 표시일 뿐이네. ' + gch.sals[0].name + '이 어디 앉았는지가 중요하지.' : '살이 없는 사주는 습관이 다 하네. 그래서 개운법이 잘 듣지.',
+        '귀인은 기다리는 게 아니라 알아보는 것이네. 누가 네 편인지 아는 것부터 시작하게.'
+      ],
+      say: [
+        gch.sals.length ? '네 살은 ' + gch.sals.map(function (s) { return s.name; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('·') + '. 어디 앉았냐가 더 중요해.' : '네 원국엔 도화·역마 같은 살이 없어. 오행 균형으로 사는 구조야.',
+        '살은 그 자리에서 먼저 작동해. 년지면 초년, 일지면 배우자 자리부터.'
+      ],
+      chips: gch.sals.length ? gch.sals.map(function (s) { return s.name + ' ' + s.where; }).slice(0, 5) : ['신살 없음', '오행형', chart.strength]
+    });
+
+    /* ================= 5. 12운성과 에너지 리듬 ================= */
+    var UNS_MEAN = {
+      '장생': '새로 시작하는 힘. 배우고 다시 트는 자리라, 첫발을 떼면 그 뒤가 따라옵니다.',
+      '목욕': '감정이 먼저 움직이는 자리. 매력은 있지만 흔들림도 커서, 관계에서 앞서 나가다 다칩니다.',
+      '관대': '자신감이 붙는 자리. 사람 앞에 나설 때 힘이 나고, 발표와 영업에서 성과가 납니다.',
+      '건록': '내 몫을 스스로 버는 자리. 실력이 곧 밥이 되고, 남에게 기대는 쪽이 오히려 손해입니다.',
+      '제왕': '기세가 꼭대기인 자리. 세게 미는 만큼 부러지기도 쉬워, 속도를 조절해야 오래 갑니다.',
+      '쇠': '한 번 꺾인 뒤의 노련함. 요령이 생기고, 같은 일을 두 번 실패하지 않습니다.',
+      '병': '몸과 마음이 예민해지는 자리. 챙기지 않으면 먼저 무너지고, 챙기면 누구보다 섬세하게 봅니다.',
+      '사': '기운이 안으로 들어가는 자리. 혼자 있어야 충전되고, 사람 많은 자리에서 특히 피곤해집니다.',
+      '묘': '감정을 안에 두는 자리. 겉은 조용한데 속은 깊어서, 오래 봐야 진심이 보입니다.',
+      '절': '끊어야 새로 서는 자리. 미련을 놓는 순간 판이 열리고, 놓지 못하면 오래 정체됩니다.',
+      '태': '아직 배 속에 있는 힘. 시작은 느리지만 한 번 자라면 크게 됩니다.',
+      '양': '길러지는 자리. 누군가의 도움이 곧 내 실력이 되고, 배운 것을 남에게 넘길 때 완성됩니다.'
+    };
+    var uKeys = ['year', 'month', 'day', 'hour'].filter(function (k) { return gch.unsung[k]; });
+    var unsParas = [];
+    unsParas.push({
+      h: '12운성 — 기운이 도는 방식',
+      t: '12운성은 일간이 각 자리에서 어느 단계에 있는지를 보는 표입니다. ' + poss + ' 여덟 글자는 ' +
+        uKeys.map(function (k) { return Saju.POS_JI[k] + ' ' + gch.unsung[k]; }).join(', ') + '입니다. 사람은 이 단계를 오가며 에너지를 씁니다. 같은 일도 어느 자리에서 하느냐에 따라 피로가 두 배가 되기도 하고 절반이 되기도 합니다.'
+    });
+    unsParas.push({
+      h: '일지 ' + gch.unsung.day + ' — 배우자 자리이자 내 몸의 리듬',
+      t: UNS_MEAN[gch.unsung.day] + ' 이 자리가 배우자 자리이기도 하니, 결혼 생활의 온도도 여기서 나옵니다. ' +
+        (gch.unsung.day === '제왕' || gch.unsung.day === '건록' || gch.unsung.day === '관대' ? '기운이 센 자리라 내가 관계를 끌고 가려는 힘이 강합니다. 상대의 속도를 한 번씩 확인하세요.' :
+          gch.unsung.day === '병' || gch.unsung.day === '사' || gch.unsung.day === '묘' ? '기운이 안으로 도는 자리라, 표현이 적은 대신 오래 기억합니다. 말을 아끼면 상대는 모릅니다.' :
+            '기운이 크게 치우치지 않은 자리라, 관계의 온도를 내가 정할 수 있습니다.')
+    });
+    unsParas.push({
+      h: '월지 ' + gch.unsung.month + ' — 사회에서 쓰는 힘',
+      t: UNS_MEAN[gch.unsung.month] + ' 월지는 직장과 사회의 자리라, 이 단계가 곧 "일할 때의 나"입니다. ' +
+        (gch.unsung.month === '장생' || gch.unsung.month === '관대' ? '새로 시작하는 일에서 성과가 나니, 새 프로젝트를 먼저 잡으세요.' :
+          gch.unsung.month === '건록' || gch.unsung.month === '제왕' ? '실력으로 평가받는 자리에서 강합니다. 직함보다 성과를 쌓으세요.' :
+            gch.unsung.month === '사' || gch.unsung.month === '병' ? '사람 많은 조직보다 혼자 집중하는 일이 맞습니다. 회의보다 산출물로 말하세요.' :
+              '한 번 꺾인 경험이 곧 자산입니다. 그 경험을 문서로 남기면 다음 자리에서 값이 됩니다.')
+    });
+    if (gch.unsung.hour) {
+      unsParas.push({
+        h: '시지 ' + gch.unsung.hour + ' — 말년과 결과물',
+        t: UNS_MEAN[gch.unsung.hour] + ' 시지는 결과와 말년의 자리라, 이 단계가 나이 들수록 진해집니다. 지금 만드는 습관이 그대로 그 자리에 남습니다.'
+      });
+    }
+    unsParas.push({
+      h: '에너지 관리 — 언제 밀고 언제 쉬나',
+      t: '이 사주는 ' + (gch.unsung.day === '병' || gch.unsung.day === '사' || gch.unsung.day === '묘' || gch.unsung.day === '절'
+        ? '기운이 안으로 도는 자리라, 사람을 만나는 날과 혼자 있는 날을 나눠야 오래 갑니다. 중요한 결정은 혼자 정리한 다음 날 오전에 하세요.'
+        : '기운이 밖으로 도는 자리라, 결정을 오래 미루면 오히려 지칩니다. 생각이 3일을 넘기면 그냥 움직이세요.') +
+        ' 여기에 ' + y.elem + ' 기운을 매일 조금씩 채우면 같은 일에도 피로가 절반으로 줄어듭니다. 12운성은 좋고 나쁨이 아니라 순서의 문제입니다. 지금 어느 단계인지 알면, 쉬어야 할 때와 밀어야 할 때가 구분됩니다.'
+    });
+    add({
+      key: 'unsung', title: '12운성과 에너지 리듬',
+      tagline: '자리마다 기운이 도는 단계 — 언제 밀고 언제 쉬나',
+      lead: uKeys.map(function (k) { return Saju.POS_JI[k] + ' ' + gch.unsung[k]; }).join(' · '),
+      paras: unsParas,
+      dosa: [
+        '기운에도 때가 있네. ' + Saju.POS_JI.day + ' ' + gch.unsung.day + '이라 ' + (gch.unsung.day === '사' || gch.unsung.day === '묘' ? '혼자 있어야 충전되는 사람이야.' : '밖으로 움직여야 풀리는 사람이야.'),
+        '쉴 때 쉬고 밀 때 미는 것, 그게 사주를 쓰는 법이지.'
+      ],
+      say: [
+        '네 일지는 ' + gch.unsung.day + ' 자리. ' + UNS_MEAN[gch.unsung.day],
+        '에너지는 순서야. 어느 자리에서 쓰느냐가 피로를 갈라.'
+      ],
+      chips: uKeys.map(function (k) { return Saju.POS_JI[k] + ' ' + gch.unsung[k]; })
+    });
+
     /* ================= 3. 재물운 ================= */
     add({
       key: 'money', no: '03', title: '재물운과 돈 모으는 전략',
@@ -829,6 +1067,8 @@
       chips: [y.elem + ' 용신', YE.color, YE.place, YE.food, y.gisin + ' 기신 회피']
     });
 
+    sections.forEach(function (sec2, i) { sec2.no = String(i + 1).padStart(2, '0'); });
+
     var total = 0;
     sections.forEach(function (s) {
       s.chars = s.paras.reduce(function (a, p) { return a + p.t.replace(/\s/g, '').length; }, 0);
@@ -968,6 +1208,56 @@
     return list;
   };
 
+  /* ---------- 결과 상단 ‘한눈에 보는 핵심’ 카드 ----------
+     근거(원국·관계·신살) / 피할 패턴 / 실전 액션을 한 화면에 모은다. */
+  FORTUNE.blueprint = function (chart) {
+    var Saju = global.Saju;
+    var gch = chart.gicho || { list: [], sals: [], counts: {}, unsung: {}, gongmang: { posKo: [] }, strongest: null };
+    var g = GAN[chart.dayMaster.gan], j = JI[chart.pillars.day.ji];
+    var y = chart.yongsin, C = chart.sipsinCount;
+    var top = ORDER10.slice().sort(function (a, b) { return (C[b] || 0) - (C[a] || 0); })[0];
+    var jae = C['편재'] + C['정재'], gwan = C['편관'] + C['정관'];
+    var DOM_LIFE = {
+      year: '집안·초년', month: '부모·직장', day: '나·배우자', hour: '자식·말년'
+    };
+    var rel = gch.strongest;
+    var sal = (gch.sals || [])[0];
+    var salNames = {};
+    (gch.sals || []).forEach(function (s) { salNames[s.name] = s.where; });
+    var salChips = Object.keys(salNames).map(function (n) { return n + ' ' + salNames[n]; });
+
+    var evidence = [
+      { k: '일주', v: chart.dayMaster.ilju + '(' + chart.dayMaster.iljuHanja + ') · ' + g.short + ' · ' + chart.strength + ' ' + Math.round(chart.supportRatio * 100) + '%' },
+      { k: '오행', v: '가장 많은 ' + chart.maxElem + ' ' + chart.elements[chart.maxElem] + '개 / 가장 적은 ' + chart.minElem + ' ' + chart.elements[chart.minElem] + '개 · 약은 ' + y.elem },
+      { k: '원국', v: rel ? rel.aPos + ' ' + rel.aChar + '·' + rel.bPos + ' ' + rel.bChar + ' ' + rel.kind + ' — ' + josa(DOM_LIFE[rel.a], '과', '와') + ' ' + josa(DOM_LIFE[rel.b], '이', '가') + ' 연결' : '합·충·형 없이 반듯한 원국 — 변수는 밖에서 옴' },
+      { k: '신살', v: sal ? (gch.sals || []).map(function (s) { return s.name + ' ' + s.where; }).slice(0, 3).join(' · ') : '신살 없이 오행 균형으로 사는 구조' },
+      { k: '운성', v: '일지 ' + gch.unsung.day + ' · 월지 ' + gch.unsung.month + (gch.gongmang.posKo.length ? ' · 공망 ' + gch.gongmang.posKo.join('·') : '') }
+    ];
+
+    var avoid = [
+      top + ' 과다 — ' + DEEP_SIPSIN[top].weak,
+      y.gisin + ' 기운이 강한 자리·사람·습관',
+      DEEP_ELEM[y.gisin].avoidPattern.replace(/하는 습관$/, '하지 않기').replace(/는 것$/, '기')
+    ];
+    var actions = [
+      DEEP_ELEM[y.elem].habit + ' (매일 같은 시간)',
+      jae === 0 ? '생활비·비상금·투자 통장을 나누고 자동이체' : '수입의 절반은 ' + y.elem + ' 기운 자기계발·기반에 먼저 배분',
+      rel && ['충', '천간충', '형', '파'].indexOf(rel.kind) >= 0
+        ? '중요한 결정은 ' + rel.aPos + ' 쪽이 흔들리는 해를 피해 두 번 확인'
+        : '결정을 3일 넘기지 않기 (이 사주는 미루면 더 지칩니다)'
+    ];
+
+    return {
+      keywords: [chart.dayMaster.ilju + ' 일주', chart.strength + ' ' + Math.round(chart.supportRatio * 100) + '%',
+        '용신 ' + y.elem, '기신 ' + y.gisin, top + ' 우세'].concat(salChips.slice(0, 1)),
+      evidence: evidence,
+      avoid: avoid,
+      actions: actions,
+      oneLine: g.short + '의 힘으로 ' + GROUP_WORD[y.group] + '을 쓰고, ' + DEEP_SIPSIN[top].weak + '을 피하는 사주'
+    };
+  };
+
   global.Fortune = FORTUNE;
   if (typeof module !== 'undefined' && module.exports) module.exports = FORTUNE;
 })(typeof window !== 'undefined' ? window : globalThis);
+

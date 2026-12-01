@@ -3909,3 +3909,57 @@ body.is-reading #newyear-result > .compat-score { margin-top: 14px; }
 
 /* 읽기 모드: 2027 상단 배너 섹션은 접는다 (무대가 첫 화면을 차지하게) */
 body.is-reading #newyear-banner { display: none; }
+
+/* ============================================================
+   한눈에 보는 핵심 카드 (근거 · 피할 패턴 · 실전 액션)
+   ============================================================ */
+.bp { margin-top: 2px; }
+.bp-head { display: flex; flex-direction: column; gap: 6px; }
+.bp-head h3 { margin: 0; }
+.bp-line {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--gold-2);
+  word-break: keep-all;
+}
+.bp-grid { display: grid; gap: 10px; margin-top: 14px; }
+@media (min-width: 720px) { .bp-grid { grid-template-columns: 1.35fr 1fr 1fr; } }
+.bp-row {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  padding: 11px 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.bp-k {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--gold-2);
+  margin-bottom: 7px;
+}
+.bp-evi .bp-k { color: var(--gold-2); }
+.bp-warn .bp-k { color: #e9a08f; }
+.bp-act .bp-k { color: #8fd0b6; }
+.bp-v { display: flex; flex-direction: column; gap: 6px; }
+.bp-item { display: flex; gap: 6px; align-items: baseline; font-size: 12.4px; line-height: 1.55; color: var(--muted); word-break: keep-all; }
+.bp-item b {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.5);
+  min-width: 22px;
+}
+.bp-item span { flex: 1 1 auto; }
+.bp-evi .bp-item b { color: rgba(216, 178, 106, 0.9); }
+.bp-act .bp-item b {
+  width: 16px; height: 16px; min-width: 16px;
+  border-radius: 999px;
+  background: rgba(143, 208, 182, 0.16);
+  color: #8fd0b6;
+  font-size: 10px;
+  text-align: center;
+  line-height: 16px;
+}

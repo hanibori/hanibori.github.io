@@ -90,9 +90,11 @@
     }
     return false;
   }
+  function josa(word, withJong, withoutJong) { return String(word || '') + (hasJong(word) ? withJong : withoutJong); }
   function iga(word) { return String(word || '') + (hasJong(word) ? '이' : '가'); }
   function eul(word) { return String(word || '') + (hasJong(word) ? '을' : '를'); }
   function wa(word) { return String(word || '') + (hasJong(word) ? '과' : '와'); }
+  function euro(word) { return String(word || '') + (hasJong(word) ? '으로' : '로'); }
   function neun(word) { return String(word || '') + (hasJong(word) ? '은' : '는'); }
 
   /* **강조** 표시를 말풍선 마크업으로 */
@@ -109,7 +111,17 @@
     (words || []).forEach(function (w) {
       if (!w) return;
       if (out.indexOf('**' + w + '**') >= 0) return;
-      var i = out.indexOf(w);
+      var one = /^[가-힣]$/.test(w);   /* 한 글자는 낱말 안에 박히지 않게 경계만 잡는다 */
+      var i = -1;
+      if (!one) i = out.indexOf(w);
+      else {
+        for (var k = 0; k < out.length; k++) {
+          if (out.charAt(k) !== w) continue;
+          var prev = out.charAt(k - 1), next = out.charAt(k + 1);
+          var pOk = !/[가-힣A-Za-z0-9]/.test(prev), nOk = !/[가-힣A-Za-z0-9]/.test(next);
+          if (pOk && nOk) { i = k; break; }
+        }
+      }
       if (i < 0) return;
       out = out.slice(0, i) + '**' + w + '**' + out.slice(i + w.length);
     });
@@ -190,235 +202,1859 @@
     return out.length ? out : [t];
   }
 
-  /* ---------- 대화 대본 만들기 : 메인 사주 ---------- */
-  /* 테마별 무대 캐릭터 — 정통·총운은 도령, 연애·궁합은 선녀, 재물·팩폭·신년은 역술가 */
-  var CAST_OF_CAT = { jeontong: 'doryeong', love: 'seonnyeo', money: 'chic', packpok: 'chic', newyear: 'chic' };
-  /* 테마 색(tone) → 컷 분위기 */
-  var MOOD_OF_TONE = { gold: 'gold', rose: 'rose', jade: 'jade', violet: 'violet', ember: 'crimson', sky: 'blue' };
+  /* ============================================================
+     테마별 전용 대본 (2026-12 개편)
+     - 컷마다 그 테마에만 있는 훅·근거·팩폭·처방을 쓴다
+     - 근거는 chart.gicho(합·충·형·파·해·원진, 신살, 12운성, 공망)에서 꺼낸다
+     - 다른 테마와 같은 문장이 나오지 않게, 테마마다 문장을 따로 쓴다
+     ============================================================ */
 
-  var ASK_LABEL = {
-    summary: '전체 운세부터 볼래',
-    personality: '내 성격 더 파줘',
-    elem: '오행은 어떻게 돼?',
-    money: '돈 얘기부터 해줘',
-    job: '돈 되는 일은 뭐야?',
-    love: '연애운도 궁금해',
-    daeun: '대운 흐름 보여줘',
-    year2027: '2027년은 어때?',
-    remedy: '개운법 알려줘'
+  /* 글자 하나하나를 문장에 넣을 때 쓰는 이름표 */
+  function jiHanja(ji) {
+    var S = global.Saju;
+    return S && S.JI_HANJA ? S.JI_HANJA[ji] : '';
+  }
+  function ganHanja(gan) {
+    var S = global.Saju;
+    return S && S.CHEON_HANJA ? S.CHEON_HANJA[gan] : '';
+  }
+  /* 일간·일지의 결을 반말로 짧게 — 리포트의 격식체 문장을 컷에 그대로 쓰지 않는다 */
+  var GAN_CONFLICT = [
+    '상대를 가르치려 드는 순간 관계가 상해',
+    '하고 싶은 말을 삼켜서 상대가 영문을 몰라',
+    '말이 앞서서 상대가 숨을 곳이 없어',
+    '서운함을 쌓아두다 한 번에 쏟아',
+    '무뚝뚝한 한마디가 정을 끊어',
+    '챙기는 게 간섭으로 읽혀',
+    '칼 같은 말로 이겨도 사람을 잃어',
+    '기준을 들이대서 상대가 지쳐',
+    '쿨한 척하다 속을 안 보여줘',
+    '상처를 오래 기억해서 같은 말을 반복해'
+  ];
+  var GAN_TALK = [
+    { look: '곧게 뻗은 나무 같은 인상. 말에 기준이 묻어나', inside: '속은 생각보다 겁이 많아. 큰 그림 그리고 밤새 되묻지', weapon: '여러 말을 하나로 묶고 몇 년이고 끌고 가는 힘', stress: '통제권을 뺏겼다고 느끼면 혼자 일을 더 떠안아', fix: '맞는 말도 상대 체면을 세워서 꺼내기' },
+    { look: '부드럽고 눈치 빠른 인상. 누구랑도 무난하게 붙어', inside: '속은 계산이 아주 빨라. 손해 볼 자리는 조용히 피해', weapon: '사람 사이를 잇고 분위기를 살리는 감각', stress: '싫은 말을 삼키다가 어느 날 조용히 사라져', fix: '싫다는 말을 그날 한 번은 하기' },
+    { look: '밝고 열정적인 인상. 어디서든 분위기 중심이야', inside: '기복이 있어. 흥분해서 정한 게 나중에 후회로 와', weapon: '사람 마음을 움직이는 말과 에너지', stress: '화가 나면 그 자리에서 다 쏟아버려', fix: '큰 결정은 하루 묵혔다가 하기' },
+    { look: '조용한데 필요한 순간에 빛나는 인상', inside: '생각이 많아 혼자 앓고, 정작 할 말을 놓쳐', weapon: '디테일을 잡는 관찰력과 한 우물 집중', stress: '서운함을 쌓아두다 한 번에 터져', fix: '서운한 건 그날 말로 꺼내기' },
+    { look: '묵직하고 쉽게 안 흔들리는 인상. 사람이 기대', inside: '변화가 무겁고, 마음에 없는 말을 잘 못 해', weapon: '어려울 때 중심을 잡아주는 안정감', stress: '혼자 다 짊어지다 몸이 먼저 굳어', fix: '계획 없이 움직이는 날을 일부러 만들기' },
+    { look: '묵묵히 챙기는 인상. 눈에 안 띄어도 없으면 안 굴러가', inside: '걱정이 앞서서 준비만 하다 시작을 미뤄', weapon: '살림과 관리, 끝까지 챙기는 책임감', stress: '걱정을 키우며 밤을 새워', fix: '완벽한 준비를 기다리지 말고 일단 심기' },
+    { look: '단단하고 결단이 빠른 인상. 옳고 그름이 분명해', inside: '속은 의리로 끝까지 가는데 말이 퉁명스러워', weapon: '결정적인 순간에 판을 정리하는 실행력', stress: '못 참고 앞장섰다가 관계를 태워', fix: '맞는 말도 한 번 다듬어서 하기' },
+    { look: '세련되고 기준이 높은 인상. 어설픈 걸 못 견뎌', inside: '자존심이 세고 예민해서 사소한 말에 오래 상처받아', weapon: '디테일을 잡아내는 감각과 품질 고집', stress: '혼자 상처받고 혼자 결론 내려', fix: '완벽하지 않아도 값은 안 떨어진다고 말해주기' },
+    { look: '넓게 담고 멀리 보는 인상. 스케일이 커', inside: '생각이 많아 결론이 늦고 일이 여러 개로 벌어져', weapon: '큰 흐름을 읽고 사람을 품는 통찰', stress: '생각만 쌓다가 결정을 미뤄', fix: '하나를 정해 깊이 파는 연습' },
+    { look: '스며드는 인상. 남이 지나치는 걸 먼저 알아채', inside: '생각이 많아 스스로를 소모하고 결정을 미뤄', weapon: '섬세한 기획과 공감 능력', stress: '기분이 가라앉으면 몸부터 멈춰', fix: '기분이 안 좋으면 몸을 먼저 움직이기' }
+  ];
+  var JI_TALK = [
+    { look: '밤에 머리가 맑아지는 쪽. 정보를 모으고 움직이며 기회를 잡아', caution: '잔머리로 넘기려다 신뢰를 잃어' },
+    { look: '느리지만 멈추지 않는 쪽. 끝까지 가서 제일 큰 걸 남겨', caution: '속으로 삭히다가 단단히 굳어버려' },
+    { look: '새 판을 여는 쪽. 첫발이 빠르고 위험을 감수해', caution: '벌여놓고 마무리를 남에게 넘겨' },
+    { look: '분위기를 읽고 사람을 편하게 해. 취향이 곧 돈이 돼', caution: '갈등을 피하려다 문제를 미뤄' },
+    { look: '큰 흐름을 읽고 판을 바꾸는 쪽. 이상과 현실을 같이 봐', caution: '마음이 넓은 만큼 사람에게 휘둘려' },
+    { look: '재주가 많고 끝까지 끌고 가. 계산도 빨라', caution: '확인 안 한 걸 혼자 상상하고 서운해해' },
+    { look: '몸이 먼저 움직이는 쪽. 사람 속에서 에너지가 나와', caution: '감정이 앞서 벌인 일이 오래 남아' },
+    { look: '부드럽고 정이 많아 사람이 모여. 감수성이 좋아', caution: '결정을 미루다 기회를 놓쳐' },
+    { look: '머리가 빠르고 손재주가 좋아. 효율을 따져', caution: '재빠른 만큼 깊이가 얕아 보여' },
+    { look: '깔끔하고 기준이 분명해. 마무리가 정확해', caution: '잔소리가 늘면 좋은 사람도 멀어져' },
+    { look: '한번 정한 사람은 끝까지 책임져. 정의감이 세', caution: '책임을 혼자 지려다 몸이 상해' },
+    { look: '마음이 넓고 낭만이 있어. 사람을 편견 없이 받아', caution: '편안함이 늘어짐이 되면 리듬이 무너져' }
+  ];
+  /* 딱딱한 문장을 반말 어미로 (리포트 문장을 컷에 인용할 때만) */
+  /* 낱말 중간에서 잘리지 않게 자르기 (칩·짧은 문장용) */
+  function clip(t, n) {
+    var s = String(t || '');
+    if (s.length <= n) return s;
+    var cut = s.slice(0, n);
+    var m = Math.max(cut.lastIndexOf(' '), cut.lastIndexOf('·'), cut.lastIndexOf(','));
+    if (m > n * 0.5) cut = cut.slice(0, m);
+    return cut.replace(/[\s·,]+$/, '');
+  }
+  function habitWord(s) {
+    var t = String(s || '');
+    t = t.replace(/하는 습관$/, '하기').replace(/는 습관$/, '기').replace(/는 것$/, '기').replace(/것$/, '기');
+    return t;
+  }
+
+  /* 2027 세운 십신별 한 줄 (반말) — 리포트의 격식체를 컷에 그대로 쓰지 않는다 */
+  var Y27_TALK = {
+    '비견': '내 힘으로 밀고 나가는 해야. 내 이름 건 일이 힘을 받아',
+    '겁재': '경쟁과 변동이 큰 해야. 큰 지출은 한 박자 늦춰',
+    '식신': '만들어 온 게 결과로 나오는 해야. 다듬을수록 커져',
+    '상관': '재능이 드러나는 해야. 대신 말과 서류에서 실수해',
+    '편재': '기회가 크게 열리는 해야. 크게 한 번보다 작게 여러 번',
+    '정재': '차곡차곡 쌓이는 해야. 월급과 계약이 단단해져',
+    '정관': '이름과 자리가 올라. 준비한 걸 내놓을 때야',
+    '편관': '압박과 도전이 와. 버티면 실력이 인정받아',
+    '정인': '배움과 문서의 해야. 공부·자격·계약이 풀려',
+    '편인': '전문성과 직관이 빛나. 결정만 미루지 마'
+  };
+  var GROUP_KO = { '비겁': '내 힘', '식상': '표현과 생산', '재성': '재물', '관성': '명예와 책임', '인성': '배움과 지원' };
+
+  var REL_NAME = {
+    '천간합': '천간합(合)', '육합': '육합(六合)', '삼합': '삼합(三合)', '방합': '방합(方合)',
+    '천간충': '충(沖)', '충': '충(沖)', '형': '형(刑)', '자형': '자형(自刑)',
+    '파': '파(破)', '해': '해(害)', '원진': '원진(怨嗔)'
+  };
+  var DOM = { year: '집안·초년', month: '부모·직장', day: '나·배우자', hour: '자식·말년' };
+  var UNS_DESC = {
+    '장생': '새로 시작하는 힘. 배우고 다시 트는 자리',
+    '목욕': '감정이 먼저 움직이는 자리. 매력은 있는데 흔들림도 커',
+    '관대': '자신감이 붙는 자리. 사람 앞에 나설 때 힘이 나',
+    '건록': '내 몫을 스스로 버는 자리. 실력이 곧 밥',
+    '제왕': '기세가 꼭대기인 자리. 세게 미는 만큼 부러지기도 쉬워',
+    '쇠': '한 번 꺾인 뒤의 노련함. 요령이 생기는 자리',
+    '병': '몸과 마음이 예민해지는 자리. 챙기지 않으면 먼저 무너져',
+    '사': '기운이 안으로 들어가는 자리. 혼자 있어야 충전돼',
+    '묘': '감정을 안에 두는 자리. 겉은 조용한데 속은 깊어',
+    '절': '끊어야 새로 서는 자리. 미련을 놓아야 트여',
+    '태': '아직 배 속에 있는 힘. 시작은 느린데 크게 자라',
+    '양': '길러지는 자리. 누군가의 도움이 곧 내 실력'
+  };
+  var SAL_SHORT = {
+    dohwa: '도화살', yeokma: '역마살', hwagae: '화개살', cheoneul: '천을귀인',
+    munchang: '문창귀인', hongyeom: '홍염살', yangin: '양인살', goegang: '괴강살'
   };
 
-  /* 테마별 무대 캐릭터 — 총운은 도령, 연애·궁합은 선녀, 재물·팩폭·2027은 역술가 */
-  var CAST_OF_CAT = { jeontong: 'doryeong', love: 'seonnyeo', money: 'chic', packpok: 'chic', newyear: 'chic' };
-  /* 테마 색(tone) → 컷 분위기 */
-  var MOOD_OF_TONE = { gold: 'gold', rose: 'rose', jade: 'jade', violet: 'violet', ember: 'crimson', sky: 'blue' };
+  function seasonOfJi(ji) {
+    if (ji === 2 || ji === 3) return '봄';
+    if (ji === 5 || ji === 6) return '여름';
+    if (ji === 8 || ji === 9) return '가을';
+    if (ji === 11 || ji === 0) return '겨울';
+    return '환절기';
+  }
+  function monthElemOfJi(ji) {
+    var S = global.Saju;
+    return S.JI_ELEM[ji];
+  }
 
-  function indexBeatsJeontong(chart, themeKey) {
-    var F = global.Fortune, T = global.Themes;
-    var deep = F.deep(chart);
-    var g = F.GAN[chart.dayMaster.gan];
-    var theme = themeKey && T && T.map[themeKey] ? T.map[themeKey] : null;
-    /* 테마로 들어왔으면 그 테마의 첫마디부터 들려준다 */
-    var themeIntro = theme && T.intro ? T.intro(theme, chart) : '';
-    var y27 = chart.years[1];
-    var P = chart.pillars;
-    var who = chart.input.name ? chart.input.name + '님' : '너';
-    var ilju = chart.dayMaster.ilju + (chart.dayMaster.iljuHanja ? '(' + chart.dayMaster.iljuHanja + ')' : '');
-    function sec(k) { return deep.byKey[k] || { say: [], dosa: [], chips: [] }; }
-    function say(k) {
-      var s = sec(k);
-      return (s.say && s.say.length ? s.say : (s.dosa || [])).slice();
-    }
+  /* 대본 상자 — 사주·심층 리포트·원국 관계를 한 번에 들고 다닌다 */
+  function set(chart) {
+    var F = global.Fortune, S = global.Saju;
+    var gch = chart.gicho || { list: [], sals: [], has: {}, counts: {}, unsung: {}, gongmang: { jis: [], posKo: [] }, daySeat: 'same' };
+    var d = chart.daeun;
+    var c = {
+      ch: chart, F: F, S: S, g: F.GAN[chart.dayMaster.gan], j: F.JI[chart.pillars.day.ji],
+      prof: F.profile(chart), gch: gch, P: chart.pillars,
+      il: chart.dayMaster.ilju, y: chart.yongsin,
+      y27: chart.years[1], cur: d.current, nxt: d.next, d: d,
+      gt: GAN_TALK[chart.dayMaster.gan], jt: JI_TALK[chart.pillars.day.ji],
+      conflict: GAN_CONFLICT[chart.dayMaster.gan],
+      who: chart.input.name ? chart.input.name + '님' : '너',
+      gender: chart.input.gender
+    };
+    c.season = seasonOfJi(c.P.month.ji);
+    c.mElems = monthElemOfJi(c.P.month.ji);
+    c.cnt = gch.counts || {};
+    c.rel = function (kinds) {
+      var arr = kinds ? gch.list.filter(function (r) { return kinds.indexOf(r.kind) >= 0; }) : gch.list;
+      return arr;
+    };
+    c.one = function (kinds) { return c.rel(kinds)[0] || null; };
+    c.sal = function (kind) {
+      var a = (gch.sals || []).filter(function (s) { return s.kind === kind; });
+      return a;
+    };
+    c.sal1 = function (kind) { return c.sal(kind)[0] || null; };
+    c.gong = gch.gongmang || { jis: [] };
+    return c;
+  }
 
-    /* 오행 균형 한 줄 */
-    var el5 = ['목', '화', '토', '금', '수'];
-    var maxV = chart.elements[chart.maxElem], minV = chart.elements[chart.minElem];
-    var maxNames = el5.filter(function (e) { return chart.elements[e] === maxV; });
-    var minNames = el5.filter(function (e) { return chart.elements[e] === minV; });
-    var elemLine = maxV === minV
-      ? '오행 다섯 개가 고르게 섞였어. 어디 하나 안 치우친, 은근 드문 사주야.'
-      : '오행은 ' + maxNames.join('·') + '가 제일 많고 ' + minNames.join('·') + '가 제일 적어. ' +
-        (maxV - minV >= 2 ? '넘치는 건 나눠 쓰고, 모자란 건 채우면 돼.' : '크게 기울진 않았으니까 균형만 지키면 돼.');
+  /* 근거 한 조각 — “월지 묘(卯)·일지 유(酉)의 충(沖)” */
+  function relFact(r) {
+    if (!r) return '';
+    return r.aPos + ' ' + r.aChar + (r.aHanja ? '(' + r.aHanja + ')' : '') + '·' +
+      r.bPos + ' ' + r.bChar + (r.bHanja ? '(' + r.bHanja + ')' : '') + '의 ' + (REL_NAME[r.kind] || r.kind);
+  }
+  function salFact(s) {
+    if (!s) return '';
+    return s.name + (s.hanja ? '(' + s.hanja + ')' : '') + '이 ' + s.where + ' ' + s.char + '(' + (s.charHanja || '') + ')에';
+  }
+  /* 두 줄짜리 대사 — 각 줄 46자 이내로 직접 쓴다 (말풍선에서 잘리지 않게) */
+  function L(a, b, marks) {
+    return [mark(a || '', marks), mark(b || '', marks)];
+  }
 
-    /* 2027 세운 한 줄 */
-    var y27line1 = '2027년은 **정미(丁未)**년. **' + y27.ganSipsin + '** 운이 들어오는 해야.';
-    var y27line2 = (y27.ganSipsin === '정관' || y27.ganSipsin === '편관' ? '이름이랑 자리가 오르니까 준비한 걸 내놔.'
-      : y27.ganSipsin === '정재' || y27.ganSipsin === '편재' ? '돈 물길이 트이니까 둑부터 쌓아.'
-        : '벌이기보다 다지기에 좋은 해야.') + ' 지지 **' + y27.jiSipsin + '** 기운도 같이 와.';
+  function seatLine(c) {
+    var s = c.gch.daySeat;
+    if (s === 'saengIn') return '일지 ' + c.j.name + '가 일간을 생해. 배우자 자리가 나를 살리는 자리야.';
+    if (s === 'geukIn') return '일지 ' + c.j.name + '가 일간을 누르는 자리. 곁에 있는 사람이 나를 조이는 쪽이야.';
+    if (s === 'same') return '일지가 일간과 같은 기운. 배우자는 나를 닮은 사람, 편한 만큼 부대끼기도 해.';
+    if (s === 'saengOut') return '일지가 일간의 기운을 빼가는 자리. 내가 챙겨주는 쪽에 힘이 쏠려.';
+    return '일지가 일간의 기운을 극하는 자리. 나를 다루는 쪽, 내가 눌리는 쪽이 갈려.';
+  }
+  /* 대운·세운 지지가 원국 어느 자리와 부딪히는지 */
+  function transitHits(c, ji, label) {
+    var out = [];
+    ['year', 'month', 'day', 'hour'].forEach(function (k) {
+      if (!c.P[k]) return;
+      var rels = c.S.jiRel(ji, c.P[k].ji);
+      if (!rels) return;
+      rels.forEach(function (r) {
+        if (['충', '형', '파', '해'].indexOf(r.kind) >= 0) {
+          out.push({ k: k, kind: r.kind, where: c.S.POS_JI[k] + ' ' + c.S.JI[c.P[k].ji] + '(' + jiHanja(c.P[k].ji) + ')' });
+        }
+      });
+    });
+    return out;
+  }
+  function transitLine(c, ji, label) {
+    var hits = transitHits(c, ji, label);
+    if (!hits.length) return label + '이 원국과 부딪히는 자리 없이 지나가. 크게 흔들릴 일은 없어';
+    var h = hits[0];
+    return label + '이 ' + h.where + '와 ' + h.kind + '으로 부딪혀. 그 자리가 먼저 흔들려';
+  }
+  function closestJi(ji) {
+    var map = { 0: '쥐', 1: '소', 2: '호랑이', 3: '토끼', 4: '용', 5: '뱀', 6: '말', 7: '양', 8: '원숭이', 9: '닭', 10: '개', 11: '돼지' };
+    return map[ji];
+  }
 
-    var themeLine = theme ? '오늘은 ‘' + theme.name + '’부터 갈게.' : '궁금한 데부터 물어봐.';
+  /* ---------- 1. 인생 총정리 사주 ---------- */
+  function cutsTotal(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, G = c.g, J = c.j, y = c.y, ts = c.prof.sipsin;
+    var strong = c.gch.strongest;
+    var chung = c.one(['충', '천간충']);
+    var hap = c.one(['천간합', '육합', '삼합']);
+    var weakGroup = (function () {
+      var gw = chart.groupWeights, order = ['비겁', '식상', '재성', '관성', '인성'];
+      return order.slice().sort(function (a, b) { return gw[a] - gw[b]; })[0];
+    })();
+    var jae = c.prof.jae, gwan = c.prof.gwan;
 
-    var beats = [
+    return [
       {
-        id: 'hello', shot: 'mid', face: 'l', mood: 'night',
-        /* 기운이 약한 사주면 따뜻하게 맞이하고, 강한 사주면 여유 있게 */
-        expr: chart.strength === '신약' ? 'warm' : 'base',
-        chips: [chart.dayMaster.ilju + ' 일주', chart.dayMaster.animal + '띠', chart.strength],
-        lines: [
-          mark(theme ? who + ' 여덟 글자 세어보니까 **' + ilju + '** 일주네.'
-            : '어서 와, ' + who + '. 여덟 글자 세어보니까 **' + ilju + '** 일주야.', []),
-          '**' + g.short + '** 기운 타고났고. ' + themeLine
-        ]
+        id: 'tt-hook', shot: 'close', face: 'r', mood: 'gold', expr: 'base', impact: 1,
+        chips: [c.il + ' 일주', chart.strength, '세력 ' + Math.round(chart.supportRatio * 100) + '%'],
+        lines: L(
+          '여덟 글자 다 세웠어. ' + c.il + ' 일주, 세력은 ' + chart.strength + ' 쪽.',
+          strong ? '근데 네 사주엔 ' + iga(relFact(strong)) + ' 걸려 있어. 이 한 줄이 인생 패턴을 만든다.'
+            : '부딪히는 자리 없이 반듯한 원국이야. 크게 안 터지는데, 대신 판이 안 바뀌어.',
+          [c.il, chart.strength]
+        ),
+        ask: '내 사주 큰 그림부터'
       },
       {
-        id: 'pillars', shot: 'sky', face: 'r', mood: 'indigo',
-        chips: [P.year.hangul, P.month.hangul, P.day.hangul].concat(P.hour ? [P.hour.hangul] : []),
-        lines: [
-          '년주 **' + P.year.hangul + '**, 월주 **' + P.month.hangul + '**, 일주 **' + P.day.hangul + '**' +
-            (P.hour ? ', 시주 **' + P.hour.hangul + '**' : '') + ' — 이렇게 섰어.',
-          '중심은 ' + g.name + '. 띠는 **' + chart.dayMaster.animal + '띠**야.' +
-            (P.hour ? '' : ' 시간 몰라서 시주는 빼고 여섯 글자로 볼게.')
-        ]
+        id: 'tt-wonguk', shot: 'sky', face: 'l', mood: 'indigo',
+        chips: ['년 ' + c.P.year.hangul, '월 ' + c.P.month.hangul, '일 ' + c.P.day.hangul, c.P.hour ? '시 ' + c.P.hour.hangul : '시 모름'],
+        lines: L(
+          '년 ' + c.P.year.hangul + ' · 월 ' + c.P.month.hangul + ' · 일 ' + c.P.day.hangul + (c.P.hour ? ' · 시 ' + c.P.hour.hangul : '') + '.',
+          '월지가 ' + c.P.month.jiName + '(' + jiHanja(c.P.month.ji) + ')월이라 ' + c.season + ' 태생. ' + c.mElems + ' 기운이 밥줄이고, 일간 ' + iga(G.short) + ' 주인공이야.',
+          [G.short, c.P.month.jiName + '월']
+        ),
+        ask: '원국은 어떻게 생겼어?'
       },
       {
-        id: 'summary', shot: 'mid', face: 'l', mood: 'dawn',
-        chips: sec('summary').chips.slice(0, 4),
-        lines: bub(say('summary'), [g.short, '재료'])
+        id: 'tt-clash', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: strong ? [REL_NAME[strong.kind], strong.aPos + strong.aChar, strong.bPos + strong.bChar] : ['충 없음', '안정형', chart.strength],
+        lines: strong ? L(
+          relFact(strong) + '. ' + DOM[strong.a] + ' 자리와 ' + DOM[strong.b] + ' 자리가 서로 당겨.',
+          strong.kind === '천간합' || strong.kind === '육합' || strong.kind === '삼합'
+            ? '붙어서 정이 깊어지는 자리야. 대신 한 번 엮이면 끊기 어려워.'
+            : '그래서 ' + DOM[strong.b] + ' 쪽 일이 터질 때 ' + DOM[strong.a] + ' 쪽도 같이 흔들려. 이게 반복 패턴이야.',
+          [strong.aPos + ' ' + strong.aChar, strong.bPos + ' ' + strong.bChar]
+        ) : L(
+          '여덟 글자가 서로 안 부딪혀. 이건 장점이자 함정이야.',
+          '편한 대신 각이 안 서. 인생이 정체될 때는 네가 먼저 판을 흔들어야 해.',
+          ['각']
+        ),
+        ask: '내 사주에서 제일 센 자리는?'
       },
       {
-        id: 'personality', shot: 'close', face: 'r', mood: 'violet',
-        chips: sec('personality').chips.slice(0, 4),
-        lines: bub(say('personality'), [g.strength, '급소'])
+        id: 'tt-weak', shot: 'mid', face: 'l', mood: 'violet', expr: 'sharp',
+        chips: ['급소', ts.weak, c.prof.dominant + ' 과다'],
+        lines: L(
+          '급소는 ' + ts.weak + '. 이건 성격이 아니라 습관에서 나와.',
+          '기신 ' + y.gisin + ' 기운이 들어오는 자리에서 그게 터져. 사람도 돈도 그때 어긋나.',
+          [ts.weak, y.gisin]
+        ),
+        ask: '내 약점이 뭐야?'
       },
       {
-        id: 'elem', shot: 'sky', face: 'l', mood: 'jade',
-        /* 오행이 크게 기울었으면 짚어주는 눈빛, 고르면 흐듯한 눈빛 */
-        expr: (maxV - minV >= 2) ? 'sharp' : 'warm',
-        chips: ['목 ' + chart.elements['목'], '화 ' + chart.elements['화'], '토 ' + chart.elements['토'],
-          '금 ' + chart.elements['금'], '수 ' + chart.elements['수']],
-        lines: [
-          mark(firstSentence(elemLine), [maxNames.join('·'), minNames.join('·')]),
-          '모자란 ' + chart.minElem + ' 기운은 매일 하나씩 채우면 돼. 채우는 법은 개운법에서 알려줄게.'
-        ]
+        id: 'tt-weapon', shot: 'mid', face: 'r', mood: 'dawn', expr: 'warm',
+        chips: [clip(G.strength, 12), c.sal1('cheoneul') ? '천을귀인 ' + c.sal1('cheoneul').where : '무기', '용신 ' + y.elem],
+        lines: L(
+          '무기는 ' + G.strength + '. 이건 노력으로 만든 게 아니라 원래 손에 있던 도구야.',
+          c.sal1('cheoneul') ? salFact(c.sal1('cheoneul')) + ' 앉아 있어. 막힐 때 사람이 먼저 오는 사주야.'
+            : '막힐 때 이걸 안 꺼내서 손해 봐. 위기에서 먼저 꺼내 쓰는 연습을 해.',
+          [G.short]
+        ),
+        ask: '내 무기는 뭐야?'
       },
       {
-        id: 'money', shot: 'mid', face: 'r', mood: 'gold',
-        chips: sec('money').chips.slice(0, 4),
-        lines: bub(say('money'), ['막는 힘', '구멍'])
+        id: 'tt-money', shot: 'mid', face: 'l', mood: 'jade',
+        chips: ['재성 ' + jae + '개', '관성 ' + gwan + '개', '보완 ' + c.prof.dominant + ''],
+        lines: L(
+          (jae === 0 ? '재성이 원국에 안 드러났어. 이 사주 돈은 버는 힘보다 시스템에서 모여.'
+            : jae >= 3 ? '재성이 ' + jae + '개. 돈이 오가는 문이 여러 개야. 문제는 어디에 둘지야.'
+              : '재성 ' + jae + '개. 한 우물을 깊게 파는 쪽이 맞아.'),
+          (gwan === 0 ? '관성도 없어서 남 밑에 오래 있는 건 답답해. 내 이름 건 일에서 돈이 붙어.'
+            : '관성 ' + gwan + '개라 이름이 오르면 돈도 따라와. 직함을 먼저 세워.'),
+          ['재성']
+        ),
+        ask: '돈은 어떻게 들어와?'
       },
       {
-        id: 'job', shot: 'close', face: 'l', mood: 'crimson',
-        chips: sec('job').chips.slice(0, 4),
-        lines: bub(say('job'), [sec('job').chips[0], '독립'])
+        id: 'tt-time', shot: 'sky', face: 'r', mood: 'blue',
+        chips: [c.cur ? '대운 ' + c.cur.ganzi : '대운 전', '2027 ' + c.y27.ganSipsin, c.nxt ? '다음 ' + c.nxt.ganzi : '다음 판'],
+        lines: L(
+          c.cur ? '지금 ' + c.cur.ganzi + ' 대운 ' + chart.daeun.yearsIntoDaeun + '년째. ' + c.prof.daeunTalk[c.cur.ganSipsin]
+            : '아직 대운 전. ' + c.d.startAge + '세에 ' + (c.nxt ? c.nxt.ganzi : '') + ' 대운이 열려.',
+          '2027 정미년은 ' + c.y27.ganSipsin + ' 운. ' + (Y27_TALK[c.y27.ganSipsin] + '.'),
+          [c.y27.ganSipsin]
+        ),
+        ask: '언제 판이 바뀌어?'
       },
       {
-        id: 'love', shot: 'mid', face: 'r', mood: 'rose',
-        chips: sec('love').chips.slice(0, 4),
-        lines: bub(say('love'), ['배우자 자리', '인연'])
-      },
-      {
-        id: 'daeun', shot: 'sky', face: 'l', mood: 'blue',
-        chips: sec('daeun').chips.slice(0, 4),
-        lines: bub(say('daeun'), ['대운', '2027'])
-      },
-      {
-        id: 'year2027', shot: 'close', face: 'r', mood: 'night',
-        chips: ['2027 ' + y27.ganzi, y27.ganSipsin + ' 운', y27.jiSipsin + ' 운', '용신 ' + chart.yongsin.elem],
-        lines: [y27line1, y27line2]
-      },
-      {
-        id: 'remedy', shot: 'mid', face: 'l', mood: 'sand',
-        chips: sec('remedy').chips.slice(0, 4),
-        lines: bub(say('remedy'), [chart.yongsin.elem + ' 기운', '매일 하나'])
-      },
-      {
-        id: 'closing', shot: 'sky', face: 'r', mood: 'dawn', impact: 1,
-        chips: ['심층 리포트 ' + deep.totalChars.toLocaleString('ko-KR') + '자',
-          '읽는 시간 약 ' + Math.max(1, Math.round(deep.totalChars / 480)) + '분'],
-        lines: [
-          mark('사주는 정해진 운명이 아니라 재료야. 어떻게 쓰느냐는 ' + who + ' 몫이고.', ['재료']),
-          '더 깊은 풀이는 아래 **전체 리포트**에 다 담아뒀어. 결과 카드로 저장하거나 친구한테 던져봐.'
-        ],
-        actions: [
-          { label: '결과 카드로 저장', run: 'card' },
-          { label: '친구한테 공유', run: 'share' },
-          { label: '다른 테마 보기', run: 'theme' }
-        ]
+        id: 'tt-end', shot: 'sky', face: 'l', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', chart.strength, '용신 ' + y.elem],
+        lines: L(
+          '정리하면 ' + G.short + '의 힘으로 ' + GROUP_KO[c.prof.dominant] + ' 쪽을 키우고, ' + eul(ts.weak) + ' 피하는 사주야.',
+          '여덟 글자는 재료야. 어디에 쓰느냐는 네 몫이고.',
+          [G.short]
+        ),
+        ask: '한 줄로 정리해줘'
       }
     ];
+  }
 
-    /* 테마 첫 컷 — 고른 테마의 첫마디로 시작한다 */
-    if (theme && themeIntro) {
-      beats.unshift({
-        id: 'theme-open', shot: 'mid', face: 'l', mood: MOOD_OF_TONE[theme.tone] || 'night',
-        chips: [theme.name, chart.dayMaster.ilju + ' 일주', '용신 ' + chart.yongsin.elem],
-        lines: packBubbles(sentences(themeIntro), 46)
-      });
-    }
+  /* ---------- 2. 일주로 보는 내 정체 ---------- */
+  function cutsIlju(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, G = c.g, J = c.j, dg = c.prof.deepGan, dj = c.prof.deepJi;
+    var uns = c.gch.unsung.day;
+    var seatRel = c.gch.daySeat;
+    var daySals = (c.gch.sals || []).filter(function (s) { return s.pos === 'day'; });
 
-    /* 테마별 초점 순서에 맞춰 중간 이야기 순서를 바꾼다 */
-    var fixedHead = theme && themeIntro ? ['theme-open', 'hello', 'pillars'] : ['hello', 'pillars'];
-    var middle = ['summary', 'personality', 'elem', 'money', 'job', 'love', 'daeun', 'year2027', 'remedy'];
-    if (theme && theme.focus && theme.focus.length) {
-      var first = [], rest = [];
-      theme.focus.forEach(function (k) {
-        if (middle.indexOf(k) >= 0 && first.indexOf(k) < 0) first.push(k);
-      });
-      middle.forEach(function (k) { if (first.indexOf(k) < 0) rest.push(k); });
-      middle = first.concat(rest);
-    }
-    var orderIds = fixedHead.concat(middle).concat(['closing']);
-    var byId = {};
-    beats.forEach(function (b) { byId[b.id] = b; });
-    var ordered = orderIds.map(function (id) { return byId[id]; });
+    return [
+      {
+        id: 'ij-hook', shot: 'close', face: 'r', mood: 'violet', expr: 'base', impact: 1,
+        chips: [c.il, G.short, J.keyword],
+        lines: L(
+          c.il + ' 일주. 같은 날 태어나도 시 하나로 사람이 갈리는데, ' +
+            (c.P.hour ? '넌 ' + c.P.hour.hangul + ' 시야.' : '넌 시를 모르니 여섯 글자로 볼게.'),
+          G.short + ' 위에 ' + J.name + '가 앉았어. 이 두 글자가 네 기본값이야.',
+          [c.il, G.short]
+        ),
+        ask: '내 일주부터 봐줘'
+      },
+      {
+        id: 'ij-outer', shot: 'mid', face: 'l', mood: 'dawn', expr: 'warm',
+        chips: [G.short, G.keywords[0], G.keywords[1]],
+        lines: L(
+          '처음 보는 사람은 너를 ' + G.short + '로 읽어. ' + G.keywords[0] + ', ' + G.keywords[1] + ' 쪽으로.',
+          GT.look + '. 이 인상이 첫 3초를 결정해.',
+          [G.short]
+        ),
+        ask: '남들이 보는 나는?'
+      },
+      {
+        id: 'ij-inner', shot: 'close', face: 'r', mood: 'indigo', expr: 'sharp',
+        chips: ['속마음', dg.words[0], dg.words[2]],
+        lines: L(
+          '속은 달라. ' + GT.inside + '.',
+          '말 안 하고 혼자 계산하는 쪽이야. 그래서 가까워지기까지 시간이 걸려.',
+          [dg.words[0]]
+        ),
+        ask: '내 속은 어때?'
+      },
+      {
+        id: 'ij-seat', shot: 'mid', face: 'l', mood: 'rose',
+        chips: ['일지 ' + J.name, '12운성 ' + uns, J.keyword],
+        lines: L(
+          '일지는 ' + J.name + '. 12운성으로 ' + uns + ' 자리야.',
+          seatLine(c),
+          [J.name, uns]
+        ),
+        ask: '일지가 뭘 뜻해?'
+      },
+      {
+        id: 'ij-unsung', shot: 'sky', face: 'r', mood: 'sand',
+        chips: ['일지 운성 ' + uns, c.season + ' 태생', '월지 ' + c.P.month.jiName],
+        lines: L(
+          uns + ' — ' + UNS_DESC[uns] + '.',
+          '이 결이 배우자 자리랑 네 몸의 리듬에 그대로 묻어. ' + (c.P.hour ? '시지 ' + neun(c.P.hour.jiName) + ' ' + c.gch.unsung.hour + ' 자리야.' : '시를 몰라서 그 위는 못 봐.'),
+          [uns]
+        ),
+        ask: '12운성은 무슨 뜻이야?'
+      },
+      {
+        id: 'ij-sal', shot: 'close', face: 'l', mood: 'gold',
+        chips: daySals.length ? [SAL_SHORT[daySals[0].kind], daySals[0].where + ' ' + daySals[0].char, J.keyword] : ['일지 신살 없음', J.keyword, '합 ' + (c.cnt.hap || 0)],
+        lines: daySals.length ? L(
+          salFact(daySals[0]) + ' 앉아 있어. 배우자 자리에 그 기운이 붙은 거야.',
+          daySals[0].kind === 'dohwa' ? '사람이 먼저 다가오는 자리. 대신 인연이 많아서 고르는 눈이 필요해.'
+            : daySals[0].kind === 'yeokma' ? '한 곳에 머무는 관계보다 이동이 있는 만남. 멀리서 오는 인연이 있어.'
+              : daySals[0].kind === 'hwagae' ? '혼자만의 세계가 깊은 자리. 취향이 맞아야 오래가.'
+                : daySals[0].kind === 'cheoneul' ? '막힐 때 배우자·귀인이 먼저 손을 내미는 자리.'
+                  : daySals[0].kind === 'hongyeom' ? '분위기로 끄는 자리. 말보다 눈빛이 먼저 가.'
+                    : '이 기운이 배우자 자리에 붙어 있어. 힘으로 밀 때 관계가 상해.',
+          [daySals[0].name]
+        ) : L(
+          '일지에 신살이 붙어 있진 않아. 이건 오히려 관계가 담백하다는 뜻이야.',
+          '대신 ' + J.keyword + ' 결이 그대로 나와. 화려함보다 생활의 리듬이 맞는 사람이 답.',
+          [J.keyword]
+        ),
+        ask: '일지에 뭐가 붙어 있어?'
+      },
+      {
+        id: 'ij-shadow', shot: 'mid', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['모순', dg.words[0], dg.words[1]],
+        lines: L(
+          '이 일주의 모순은 ' + wa(dg.words[0]) + ' ' + iga(dg.words[1]) + ' 동시에 세다는 거야.',
+          '둘 다 만족시키려다 한쪽을 늘 미뤄. 그게 네가 반복하는 자기 배신이야.',
+          [dg.words[0], dg.words[1]]
+        ),
+        ask: '내 모순은 뭐야?'
+      },
+      {
+        id: 'ij-end', shot: 'sky', face: 'l', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', G.short, J.keyword],
+        lines: L(
+          '한 줄로 말하면 ' + G.short + '의 사람인데, ' + J.keyword + ' 쪽으로 삶이 기울어.',
+          '이 둘이 안 맞을 때가 네가 제일 피곤한 순간이야.',
+          [G.short, J.keyword]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
 
-    /* 선택지에 쓸 사용자 말투 */
-    ordered.forEach(function (b) {
-      if (ASK_LABEL[b.id]) b.ask = ASK_LABEL[b.id];
+  /* ---------- 3. 내 사주 전투력 진단 ---------- */
+  function cutsStrength(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, g = c.g, y = c.y, prof = c.prof;
+    var ratio = Math.round(chart.supportRatio * 100);
+    var grade = ratio >= 60 ? '특급' : ratio >= 50 ? '1급' : ratio >= 42 ? '2급' : ratio >= 34 ? '3급' : '4급';
+    var deuk = (function () {
+      var grp = global.Saju.elemGroup(chart.dayMaster.elem, c.mElems);
+      return grp === '비겁' || grp === '인성';
+    })();
+    var weakest = ['비겁', '식상', '재성', '관성', '인성'].slice().sort(function (a, b) {
+      return chart.groupWeights[a] - chart.groupWeights[b];
+    })[0];
+
+    return [
+      {
+        id: 'st-hook', shot: 'close', face: 'r', mood: 'crimson', expr: 'base', impact: 1,
+        chips: ['전투력 ' + grade, '세력 ' + ratio + '%', chart.strength],
+        lines: L(
+          '네 사주 전투력은 ' + grade + '. 세력 ' + ratio + '%.',
+          chart.strength === '신강' ? '센 쪽이야. 밀어붙이는 힘은 최상인데, 그 힘으로 사람까지 밀어내면 손해.'
+            : chart.strength === '신약' ? '여린 쪽이야. 대신 밖에서 오는 힘을 잘 빨아들여. 누구를 곁에 두는지가 곧 전투력.'
+              : '중간이야. 어디든 붙지만 기준이 없으면 남의 판에 끌려다녀.',
+          [grade, chart.strength]
+        ),
+        ask: '내 전투력은 몇 급이야?'
+      },
+      {
+        id: 'st-why', shot: 'sky', face: 'l', mood: 'indigo',
+        chips: ['월지 ' + c.P.month.jiName, deuk ? '득령' : '실령', '인성 ' + prof.inGroup + '개'],
+        lines: L(
+          '왜 그 급이냐. 월지가 ' + c.P.month.jiName + '(' + c.season + ')라 ' + (deuk ? '계절 힘을 받았어(득령).' : '계절 힘을 못 받았어(실령).'),
+          '여기에 인성 ' + prof.inGroup + '개, 비겁 ' + prof.bigo + '개가 붙어 ' + ratio + '%가 나온 거야.',
+          [deuk ? '득령' : '실령']
+        ),
+        ask: '왜 그렇게 나와?'
+      },
+      {
+        id: 'st-grade', shot: 'mid', face: 'l', mood: 'violet',
+        chips: [g.short, clip(g.strength, 10), '용신 ' + y.elem],
+        lines: L(
+          '이 세력의 장점은 ' + g.strength + '.',
+          chart.strength === '신강' ? '단독 플레이가 강해. 남이 못 버티는 압박을 네가 버텨.'
+            : chart.strength === '신약' ? '눈치와 조율이 강해. 판을 읽고 남의 힘을 쓰는 재주가 있어.'
+              : '적응력이 강해. 어디에 넣어도 굴러가.',
+          [g.short]
+        ),
+        ask: '내 강점은 뭐야?'
+      },
+      {
+        id: 'st-hole', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['급소 ' + weakest, '기신 ' + y.gisin, '약점 ' + prof.sipsin.weak],
+        lines: L(
+          '급소는 ' + weakest + ' 쪽. 여기가 비면 판이 무너져.',
+          iga(prof.sipsin.weak) + ' 그 구멍으로 새. 기신 ' + y.gisin + ' 기운이 오는 날에 특히.',
+          [weakest, y.gisin]
+        ),
+        ask: '내 급소가 어디야?'
+      },
+      {
+        id: 'st-yong', shot: 'mid', face: 'l', mood: 'jade',
+        chips: ['용신 ' + y.elem, '희신 ' + y.huisin, '기신 ' + y.gisin],
+        lines: L(
+          '약은 ' + y.elem + ' 기운. 이걸 쓰면 같은 힘으로 두 배가 나.',
+          (y.johuWhy === 'winter' ? '겨울 사주라 따뜻한 화가 약이야. 사람과 온도가 곧 운.' : y.johuWhy === 'summer' ? '여름 사주라 서늘한 수가 약이야. 물과 잠이 곧 운.' : '계절이 치우치지 않아서 생활 리듬만 잡으면 돼.'),
+          [y.elem]
+        ),
+        ask: '내 약은 뭐야?'
+      },
+      {
+        id: 'st-fight', shot: 'mid', face: 'r', mood: 'gold',
+        chips: [chart.strength, '싸움 방식', c.prof.dominant],
+        lines: L(
+          chart.strength === '신강' ? '싸움은 정면이 맞아. 대신 이기는 것보다 이긴 뒤를 봐.'
+            : chart.strength === '신약' ? '정면은 안 맞아. 사람을 붙이고 편을 만드는 쪽이 네 방식.'
+              : '세를 보다가 결정해. 미루는 게 아니라 때를 보는 거야.',
+          '단, ' + prof.sipsin.weak + '이 나오는 순간에는 어떤 방식도 안 통해. 그 자리를 피해.',
+          ['싸움']
+        ),
+        ask: '싸울 때 어떻게 해?'
+      },
+      {
+        id: 'st-end', shot: 'sky', face: 'l', mood: 'dawn', expr: 'warm',
+        chips: ['한 줄 정리', grade, '용신 ' + y.elem],
+        lines: L(
+          '정리하면 ' + grade + ' 전투력. 강점은 ' + GT.weapon + '.',
+          '세게 미는 것보다 ' + y.elem + ' 기운을 채워서 약한 자리를 막는 쪽이 이기는 길이야.',
+          [y.elem]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 4. 운 빨아들이는 개운 루틴 ---------- */
+  function cutsRemedy(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, y = c.y, EI = c.prof.elementInfo, DI = c.prof.deepElem;
+    var GE = c.prof.gisinInfo, GD = c.prof.gisinDeep;
+    var johu = y.johuWhy;
+
+    return [
+      {
+        id: 'rm-hook', shot: 'mid', face: 'r', mood: 'sand', expr: 'base',
+        chips: ['용신 ' + y.elem, '기신 ' + y.gisin, c.season + ' 태생'],
+        lines: L(
+          '운은 결심이 아니라 루틴에서 갈려.',
+          '네 사주는 ' + eul(y.elem) + ' 채우고 ' + eul(y.gisin) + ' 덜어내는 쪽으로 살면 두 배가 돼.',
+          [y.elem, y.gisin]
+        ),
+        ask: '개운법 알려줘'
+      },
+      {
+        id: 'rm-why', shot: 'sky', face: 'l', mood: 'jade',
+        chips: ['왜 ' + y.elem + '?', c.season, '세력 ' + chart.strength],
+        lines: L(
+          '왜 ' + y.elem + '이냐. 네 사주는 ' + c.season + '생에 ' + chart.strength + '이라 ' + y.elem + '이 힘을 돌려.',
+          johu === 'winter' ? '특히 겨울 사주라 차가운 기운을 데워야 해. 온도가 곧 운이야.'
+            : johu === 'summer' ? '여름 사주라 뜨거운 걸 식혀야 해. 물과 잠이 곧 운이야.'
+              : '계절이 한쪽으로 안 치우쳐서 색과 리듬만 잡아도 충분해.',
+          [y.elem]
+        ),
+        ask: '왜 그 기운이 약이야?'
+      },
+      {
+        id: 'rm-color', shot: 'mid', face: 'r', mood: 'gold',
+        chips: [EI.color, EI.place, EI.time],
+        lines: L(
+          '색은 ' + EI.color + ', 방향은 ' + EI.place + '. 중요한 자리엔 이 방향을 등져.',
+          '시간은 ' + EI.time + '. 결정이 큰 날은 이때로 잡아.',
+          [EI.color, EI.place]
+        ),
+        ask: '색·방향은 어떻게 써?'
+      },
+      {
+        id: 'rm-body', shot: 'mid', face: 'l', mood: 'dawn',
+        chips: [EI.food.split('·')[0], EI.activity.split('·')[0], EI.body.split(',')[0]],
+        lines: L(
+          '먹는 건 ' + EI.food + '. 몸은 ' + EI.body + ' 쪽이 약해지기 쉬워.',
+          '움직임은 ' + EI.activity + '. ' + DI.habit + ' 하나만 고정해.',
+          [EI.activity]
+        ),
+        ask: '몸은 어떻게 챙겨?'
+      },
+      {
+        id: 'rm-avoid', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['기신 ' + y.gisin, clip(habitWord(GD.avoidPattern), 12), GE.place],
+        lines: L(
+          '제일 먼저 끊을 건 ' + habitWord(GD.avoidPattern) + '야.',
+          '이게 ' + GE.nature + ' 기운을 키워서 운을 막아. ' + GE.place + ' 자리도 오래 안 앉는 게 좋아.',
+          [y.gisin]
+        ),
+        ask: '뭘 피해야 해?'
+      },
+      {
+        id: 'rm-routine', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['아침 하나', '저녁 하나', '3주'],
+        lines: L(
+          '루틴은 두 개만. 아침엔 ' + DI.habit + '.',
+          '저녁엔 그날 쓴 돈과 한 약속만 10분 적어. 3주만 해봐, 판단이 달라져.',
+          ['3주']
+        ),
+        ask: '매일 뭘 하면 돼?'
+      },
+      {
+        id: 'rm-end', shot: 'sky', face: 'r', mood: 'gold', expr: 'warm',
+        chips: ['한 줄 정리', y.elem + ' 기운', y.gisin + ' 줄이기'],
+        lines: L(
+          '정리하면 ' + y.elem + '을 더하고 ' + y.gisin + '을 빼는 것. 이게 전부야.',
+          '큰 결심 말고 매일 하나. 그게 10년 대운을 버티는 장치야.',
+          [y.elem]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 5. 도화살·치명적 매력 사주 ---------- */
+  var DOHWA_FLAVOR = {
+    '목': '부드럽게 스며드는 끌림. 처음엔 평범한데 자꾸 생각나는 쪽이야',
+    '화': '화려하게 터지는 끌림. 눈에 먼저 들어오고 말이 빨리 붙어',
+    '금': '세련되고 서늘한 끌림. 가까이 하면 긴장되는 쪽이야',
+    '수': '눈빛과 분위기로 끄는 끌림. 말 없이도 남이 먼저 알아'
+  };
+  var DOHWA_WHERE = {
+    year: '초년부터 눈에 띄었을 거야. 집안이나 학교에서 이미 소문났던 자리',
+    month: '직장·모임에서 먼저 눈에 띄는 자리. 사회생활에서 매력이 터져',
+    day: '배우자 자리에 앉았어. 가까운 사람이 먼저 흔들리는 자리야',
+    hour: '말년까지 가는 매력. 나이 들수록 진해지고, 은근한 쪽으로 작용해'
+  };
+
+  function cutsLoveMain(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, J = c.j, G = c.g, y = c.y, prof = c.prof;
+    var dh = c.sal1('dohwa'), hy = c.sal1('hongyeom');
+    var dhElem = dh ? global.Saju.JI_ELEM[c.P[dh.pos].ji] : null;
+    var hap = c.one(['육합', '삼합', '천간합']);
+    var chung = c.one(['충', '천간충']);
+    var partnerStar = c.gender === 'm' ? ['정재', '편재'] : ['정관', '편관'];
+    var nowHit = partnerStar.indexOf(c.y27.ganSipsin) >= 0 || partnerStar.indexOf(c.y27.jiSipsin) >= 0;
+    var nxtHit = !!(c.nxt && (partnerStar.indexOf(c.nxt.ganSipsin) >= 0 || partnerStar.indexOf(c.nxt.jiSipsin) >= 0));
+
+    return [
+      {
+        id: 'lm-hook', shot: 'close', face: 'r', mood: 'rose', expr: 'base', impact: 1,
+        chips: dh ? ['도화살 ' + dh.where + dh.char, DOHWA_FLAVOR[dhElem].split('.')[0], J.keyword] : (hy ? ['홍염살 ' + hy.where, J.keyword, '매력형'] : ['도화 없음', J.keyword, '담백형']),
+        lines: dh ? L(
+          '도화는 ' + salFact(dh) + ' 앉아 있어. ' + dh.where + ' 기준이야.',
+          DOHWA_FLAVOR[dhElem] + '. 이게 네 매력의 정체야.',
+          [dh.name, dh.where]
+        ) : (hy ? L(
+          '정통 도화살은 없어. 근데 ' + salFact(hy) + ' 박혀 있어.',
+          '도화보다 은근한 쪽. 말과 분위기로 끄는 매력이고, 아는 사람만 알아.',
+          [hy.name]
+        ) : L(
+          '정통 도화살은 없어. 이건 매력이 없다는 뜻이 아니야.',
+          J.name + ' 일지의 ' + J.keyword + ' 결로 승부하는 사주야. 오래 봐야 매력이 보이는 쪽.',
+          [J.keyword]
+        )),
+        ask: '내 도화살 어디 있어?'
+      },
+      {
+        id: 'lm-body', shot: 'mid', face: 'l', mood: 'violet',
+        chips: [G.short, J.keyword, '일간 ' + G.keywords[0]],
+        lines: L(
+          '겉으로 나오는 매력은 ' + G.short + '. ' + G.keywords[0] + '이 먼저 보여.',
+          '근데 사람이 오래 붙는 이유는 ' + J.keyword + ' 쪽이야. 첫인상과 잔상이 달라.',
+          [G.short, J.keyword]
+        ),
+        ask: '내 매력은 어떤 타입이야?'
+      },
+      {
+        id: 'lm-pull', shot: 'sky', face: 'r', mood: 'gold',
+        chips: [hap ? REL_NAME[hap.kind] : '합 없음', '음양 ' + (chart.dayMaster.yang ? '양' : '음'), c.prof.dominant + ' 과다'],
+        lines: hap ? L(
+          iga(relFact(hap)) + ' 걸려 있어. 한 번 엮이면 정이 깊게 붙는 자리야.',
+          '대신 끊기도 어려워. 안 맞는 사람한테도 시간을 오래 쓰게 돼.',
+          [hap.aPos + ' ' + hap.aChar]
+        ) : L(
+          '원국에 합이 없어. 이건 사람이 쉽게 안 붙는다는 뜻이야.',
+          '그래서 ' + G.short + ' 기운이 강하게 남아. 취향이 확실한 사람만 오래 남아.',
+          [G.short]
+        ),
+        ask: '왜 사람이 끌리는 거야?'
+      },
+      {
+        id: 'lm-mis', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['오해', prof.sipsin.weak, chung ? '충 ' + chung.aPos : '충 없음'],
+        lines: L(
+          '매력 때문에 손해 보는 지점이 있어. ' + prof.sipsin.weak + '.',
+          chung ? relFact(chung) + '까지 겹쳐서, 가까워질수록 말이 세져. 그게 사람을 떠나게 해.'
+            : '가까워질수록 표현이 줄어서, 상대는 식었다고 오해해. 그 오해가 제일 억울해.',
+          [prof.sipsin.weak]
+        ),
+        ask: '매력이 왜 손해가 돼?'
+      },
+      {
+        id: 'lm-real', shot: 'mid', face: 'l', mood: 'dawn', expr: 'warm',
+        chips: [clip(G.strength, 12), c.sal1('cheoneul') ? '천을귀인' : '귀인 없음', '용신 ' + y.elem],
+        lines: L(
+          '진짜 무기는 얼굴이 아니라 ' + G.strength + '.',
+          c.sal1('cheoneul') ? '게다가 ' + salFact(c.sal1('cheoneul')) + ' 있어. 막힐 때 사람이 먼저 와.' : '이걸 꺼내면 상대가 못 떠나. 매력보다 이게 오래가.',
+          [G.short]
+        ),
+        ask: '내 진짜 무기는?'
+      },
+      {
+        id: 'lm-when', shot: 'sky', face: 'r', mood: 'blue',
+        chips: ['2027 ' + c.y27.ganSipsin, c.nxt ? '다음 ' + c.nxt.ganzi : '대운 전', '배우자성 ' + (c.gender === 'm' ? '재성' : '관성')],
+        lines: nowHit ? L(
+          '2027 정미년에 ' + (partnerStar.indexOf(c.y27.ganSipsin) >= 0 ? c.y27.ganSipsin : c.y27.jiSipsin) + ' 운이 들어와. 인연의 문이 열리는 해야.',
+          '문이 열린 해엔 나가는 자리를 만들어. 집에 있으면 문만 열리고 사람은 안 와.',
+          ['2027 정미년']
+        ) : (nxtHit ? L(
+          c.nxt.ganzi + ' 대운(' + c.nxt.startAge + '세부터)에 인연의 문이 열려.',
+          '그 전까지 생활을 정돈해둬. 만남의 질은 네 그릇에서 갈려.',
+          [c.nxt.ganzi + ' 대운']
+        ) : L(
+          '지금 흐름엔 인연의 별이 크게 안 보여. 억지로 찾을 때가 아니야.',
+          '대신 생활 반경을 넓혀. ' + cloJ(c) + ' 쪽에서 사람이 와.',
+          ['생활 반경']
+        )),
+        ask: '인연은 언제 와?'
+      },
+      {
+        id: 'lm-end', shot: 'sky', face: 'l', mood: 'rose', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', dh ? '도화 ' + dh.where : '담백형', J.keyword],
+        lines: L(
+          '정리하면 ' + (dh ? '도화 ' + dh.where + '의 ' + DOHWA_FLAVOR[dhElem].split('.')[0] : J.keyword + ' 결의 매력') + '이야.',
+          '매력은 이미 있어. 문제는 누구에게 쓸지 고르는 눈이야.',
+          [J.keyword]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+  function cloJ(c) {
+    var s = c.sal1('cheoneul') || c.sal1('yeokma') || c.sal1('dohwa');
+    return s ? s.where + ' ' + s.char : c.j.name;
+  }
+
+  /* ---------- 6. 결혼 상대 미리보기 ---------- */
+  function cutsLoveSpouse(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, J = c.j, prof = c.prof, y = c.y;
+    var jiSip = c.P.day.jiSipsin;
+    var uns = c.gch.unsung.day;
+    var dayRel = c.rel().filter(function (r) { return r.side === 'ji' && (r.a === 'day' || r.b === 'day'); });
+    var hap = dayRel.filter(function (r) { return ['육합', '삼합', '방합'].indexOf(r.kind) >= 0; })[0];
+    var clash = dayRel.filter(function (r) { return ['충', '형', '파', '해', '원진'].indexOf(r.kind) >= 0; })[0];
+    var partnerStar = c.gender === 'm' ? ['정재', '편재'] : ['정관', '편관'];
+    var nowStar = partnerStar.indexOf(c.y27.ganSipsin) >= 0 ? c.y27.ganSipsin : (partnerStar.indexOf(c.y27.jiSipsin) >= 0 ? c.y27.jiSipsin : '');
+    var ym = c.sal1('yeokma');
+
+    return [
+      {
+        id: 'ls-hook', shot: 'close', face: 'r', mood: 'gold', expr: 'base', impact: 1,
+        chips: ['일지 ' + J.name, '배우자성 ' + jiSip, '운성 ' + uns],
+        lines: L(
+          '결혼 상대는 일지에서 봐. ' + J.name + ', 십신으로 ' + jiSip + '.',
+          '12운성 ' + uns + '. ' + UNS_DESC[uns].split('.')[0] + ' — 이게 배우자 자리의 온도야.',
+          [J.name, jiSip]
+        ),
+        ask: '배우자 자리부터 볼래'
+      },
+      {
+        id: 'ls-face', shot: 'mid', face: 'l', mood: 'rose',
+        chips: ['일지 ' + J.name, clip(JT.look, 12), '외모보다 리듬'],
+        lines: L(
+          J.keyword + ' 결의 사람. ' + JT.look + '.',
+          '네가 원하는 상은 ' + prof.deepGan.spouseWant + '. 얼굴보다 그쪽이 오래가.',
+          [J.keyword]
+        ),
+        ask: '어떤 사람이야?'
+      },
+      {
+        id: 'ls-meet', shot: 'sky', face: 'r', mood: 'jade',
+        chips: ym ? ['역마 ' + ym.where, '이동 중 만남', '소개'] : ['소개·직장', J.keyword, '귀인 ' + c.prof.elemAnimals[0]],
+        lines: ym ? L(
+          salFact(ym) + ' 있어. 인연이 이동 중에 걸리는 사주야.',
+          '여행·출장·이사처럼 자리를 옮길 때 만나. 집 앞에서는 안 와.',
+          [ym.where]
+        ) : L(
+          '역마가 없어서 먼 데서 오는 인연은 적어. 소개나 직장처럼 가까운 경로가 답.',
+          '귀인은 ' + c.prof.elemAnimals.join('·') + '. 이 띠가 소개한 사람이 잘 풀려.',
+          [c.prof.elemAnimals[0]]
+        ),
+        ask: '어디서 만나?'
+      },
+      {
+        id: 'ls-life', shot: 'mid', face: 'l', mood: 'sand',
+        chips: [hap ? REL_NAME[hap.kind] : '합 없음', clash ? REL_NAME[clash.kind] : '무난', '살림 규칙'],
+        lines: hap ? L(
+          relFact(hap) + ' — 살림에서 힘이 되는 자리야.',
+          '대신 붙어 있는 만큼 각자의 시간을 안 주면 답답해져. 문 닫는 시간을 정해둬.',
+          [hap.aChar]
+        ) : L(
+          '일지에 합이 없어. 살림은 둘이 만드는 거야, 원래 정해진 게 아니야.',
+          '같이 사는 규칙을 첫 달에 정해. 밥 시간, 돈 통장, 집안일 순서부터.',
+          ['규칙']
+        ),
+        ask: '같이 살면 어떨까?'
+      },
+      {
+        id: 'ls-clash', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: [clash ? REL_NAME[clash.kind] + ' ' + clash.aPos : '충돌 없음', clip(JT.caution, 12), '갈등 포인트'],
+        lines: L(
+          clash ? relFact(clash) + '. 이 자리가 결혼 뒤에 먼저 부딪혀.' : '일지에 부딪히는 자리가 없어. 갈등은 사주가 아니라 말에서 와.',
+          c.conflict + '. 이게 결혼 뒤에 터지는 지점이야.',
+          [clash ? clash.aPos : '말']
+        ),
+        ask: '부딪히는 지점은?'
+      },
+      {
+        id: 'ls-time', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['2027 ' + (nowStar || c.y27.ganSipsin), '배우자성 ' + (c.gender === 'm' ? '재성' : '관성'), c.nxt ? '다음 ' + c.nxt.ganzi : '대운 전'],
+        lines: nowStar ? L(
+          '2027년에 ' + nowStar + ' 운이 들어와. 배우자성이 움직이는 해야.',
+          '이 해에 만난 사람은 결혼까지 가는 힘이 있어. 나가는 자리를 만들어.',
+          ['2027년']
+        ) : L(
+          c.nxt ? c.nxt.ganzi + ' 대운(' + c.nxt.startAge + '세부터)이 결혼 쪽 문에 가까워.' : '아직 인연의 문이 크게 안 열렸어.',
+          '그 전에 네 생활을 정돈해둬. 상대는 네 그릇을 보고 와.',
+          [c.nxt ? c.nxt.ganzi : '생활']
+        ),
+        ask: '언제 결혼하게 돼?'
+      },
+      {
+        id: 'ls-end', shot: 'sky', face: 'r', mood: 'gold', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', J.keyword, jiSip],
+        lines: L(
+          '정리하면 ' + J.keyword + ' 결에 ' + jiSip + ' 성향 사람. 화려함보다 생활이 맞는 쪽이야.',
+          '찾지 말고, 네 하루를 같이 보낼 수 있는 사람인지부터 봐.',
+          [J.keyword]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 7. 플러팅·연애 텐션 사주 ---------- */
+  function cutsLoveSom(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, G = c.g, J = c.j, prof = c.prof, y = c.y;
+    var siksang = prof.siksang, bigo = prof.bigo;
+    var dh = c.sal1('dohwa'), hy = c.sal1('hongyeom');
+    var uns = c.gch.unsung.day;
+
+    return [
+      {
+        id: 'lso-hook', shot: 'mid', face: 'r', mood: 'rose', expr: 'base',
+        chips: ['내 방식', G.short, '식상 ' + siksang + '개'],
+        lines: L(
+          '그 사람 마음은 사주로 못 읽어. 근데 네가 어떻게 다가가는지는 다 나와 있어.',
+          '식상 ' + siksang + '개. ' + (siksang >= 2 ? '표현이 먼저 나가는 쪽이야. 좋아하면 티가 바로 나.' : '표현이 늦는 쪽이야. 속으로 다 계산하고 말은 마지막에 꺼내.'),
+          ['식상 ' + siksang + '개']
+        ),
+        ask: '내 연애 텐션은?'
+      },
+      {
+        id: 'lso-style', shot: 'close', face: 'l', mood: 'dawn',
+        chips: [G.keywords[0], '12운성 ' + uns, J.keyword],
+        lines: L(
+          '다가갈 때 너는 ' + G.short + ' 기운으로 움직여. ' + G.keywords[0] + ' 쪽으로.',
+          '일지가 ' + uns + ' 자리라 ' + (uns === '목욕' || uns === '관대' ? '첫 반응이 빠르고 표정이 먼저 움직여.' : uns === '사' || uns === '묘' ? '겉은 조용한데 속에서 오래 끓어.' : '한 번 정하면 오래 가는 쪽이야.'),
+          [G.short]
+        ),
+        ask: '내 플러팅 스타일은?'
+      },
+      {
+        id: 'lso-signal', shot: 'mid', face: 'r', mood: 'violet',
+        chips: dh ? ['도화 ' + dh.where, '신호 강함', J.keyword] : (hy ? ['홍염 ' + hy.where, '은근한 신호', J.keyword] : ['도화 없음', '담백한 신호', J.keyword]),
+        lines: dh ? L(
+          '상대가 읽는 신호는 ' + dh.where + ' ' + dh.char + '의 도화야. 네가 말 안 해도 전달돼.',
+          '문제는 그 신호가 너무 세서, 원하지 않는 사람도 붙는다는 거야.',
+          [dh.name]
+        ) : L(
+          '도화가 없어서 신호가 약해. 상대는 네가 관심 없다고 오해하기 쉬워.',
+          '그래서 말로 한 번 더 확인해. 두 번 말하는 게 이 사주엔 손해가 아니야.',
+          ['신호']
+        ),
+        ask: '상대는 내 마음을 알아?'
+      },
+      {
+        id: 'lso-mis', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['밀당', bigo + ' 비겁', prof.sipsin.weak],
+        lines: L(
+          '이 사주는 밀당하면 져. ' + (bigo >= 2 ? '비겁이 ' + bigo + '개라 자존심이 먼저 나와서, 밀면 그냥 끝내.' : '기다리는 동안 혼자 결론 내려서, 상대가 오기 전에 마음을 닫아.'),
+          '그리고 ' + prof.sipsin.weak + '. 이게 나오면 좋아하는 마음도 같이 꺼져.',
+          ['밀당']
+        ),
+        ask: '밀당해도 될까?'
+      },
+      {
+        id: 'lso-timing', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['2027 ' + c.y27.ganSipsin, '상반기', '하반기'],
+        lines: L(
+          '타이밍은 세운에서 봐. 2027년 ' + c.y27.ganSipsin + ' 운은 ' + (c.y27.ganElem === y.elem ? '네가 필요한 기운이라 먼저 움직여도 돼.' : '네 기운을 누르는 쪽이라 서두르면 지쳐.'),
+          '실제로는 상반기(4~6월)에 말 꺼내고, 하반기(9월)에 자리 잡는 순서가 맞아.',
+          ['타이밍']
+        ),
+        ask: '언제 고백하는 게 좋아?'
+      },
+      {
+        id: 'lso-how', shot: 'mid', face: 'r', mood: 'sand', expr: 'warm',
+        chips: ['3단계', '말로 확인', '한 번에 하나'],
+        lines: L(
+          '방법은 셋. 첫째, 마음을 말로 한 번 더 확인해. 둘째, 약속은 짧게 잡아.',
+          '셋째, ' + prof.deepElem.habit + ' 같은 걸 같이 해. 손이 먼저 움직이면 마음이 따라와.',
+          ['한 번 더']
+        ),
+        ask: '어떻게 다가가?'
+      },
+      {
+        id: 'lso-end', shot: 'sky', face: 'l', mood: 'rose', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', G.short, '식상 ' + siksang],
+        lines: L(
+          '정리하면 ' + G.short + '의 직진, 대신 말이 늦어. 그 한 박자가 네 손해야.',
+          '마음 있으면 두 번 말해. 그게 이 사주의 연애법이야.',
+          ['두 번']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 8. 미련·재회 타이밍 ---------- */
+  function cutsLoveReunion(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, J = c.j, prof = c.prof, y = c.y;
+    var dayRel = c.rel().filter(function (r) { return r.side === 'ji' && (r.a === 'day' || r.b === 'day'); });
+    var hap = dayRel.filter(function (r) { return r.kind === '육합' || r.kind === '삼합'; })[0];
+    var clash = dayRel.filter(function (r) { return ['충', '형', '파', '해'].indexOf(r.kind) >= 0; })[0];
+    var partnerStar = c.gender === 'm' ? ['정재', '편재'] : ['정관', '편관'];
+    var nowHit = partnerStar.indexOf(c.y27.ganSipsin) >= 0 || partnerStar.indexOf(c.y27.jiSipsin) >= 0;
+
+    return [
+      {
+        id: 'lr-hook', shot: 'close', face: 'r', mood: 'indigo', expr: 'base', impact: 1,
+        chips: [clash ? REL_NAME[clash.kind] + ' ' + clash.aPos : '부딪힘 없음', prof.sipsin.weak, '일지 ' + J.name],
+        lines: L(
+          '끝난 인연 다시 보겠다는 거지. 이별 원인부터 짚을게.',
+          clash ? relFact(clash) + '. 이 자리가 흔들릴 때 관계가 끊겼어.' : '원국에 끊는 자리가 없어. 이별은 사주가 아니라 말에서 온 거야.',
+          [clash ? clash.aPos : '말']
+        ),
+        ask: '왜 헤어졌는지 볼래'
+      },
+      {
+        id: 'lr-cause', shot: 'mid', face: 'l', mood: 'violet', expr: 'sharp',
+        chips: [prof.sipsin.weak, clip(c.conflict, 12), '상관 ' + (prof.count['상관'] || 0)],
+        lines: L(
+          '이별의 진짜 원인은 ' + prof.sipsin.weak + ' 쪽이야.',
+          c.conflict + '. 상대는 그걸 못 견뎠을 거야.',
+          [prof.sipsin.weak]
+        ),
+        ask: '이별 원인이 뭐야?'
+      },
+      {
+        id: 'lr-left', shot: 'sky', face: 'r', mood: 'rose',
+        chips: hap ? [REL_NAME[hap.kind], hap.aPos + hap.aChar, '남은 인연'] : ['합 없음', '인연 자리 비었음', J.keyword],
+        lines: hap ? L(
+          iga(relFact(hap)) + ' 아직 남아 있어. 인연 자리가 안 비었어.',
+          '그래서 끊었는데도 기억이 자꾸 돌아와. 이건 미련이 아니라 자리가 남아서야.',
+          [hap.aPos + ' ' + hap.aChar]
+        ) : L(
+          '일지에 합이 없어. 인연 자리가 비어 있는 사주야.',
+          '그래서 옛 사람보다 새 사람이 먼저 올 수 있어. 붙잡는 시간이 길면 그 문이 안 열려.',
+          ['인연 자리']
+        ),
+        ask: '남은 인연이 있어?'
+      },
+      {
+        id: 'lr-new', shot: 'mid', face: 'l', mood: 'dawn',
+        chips: ['새 인연 ' + c.prof.elemAnimals[0], '2027 ' + c.y27.ganSipsin, prof.elemAnimals.join('·').slice(0, 16)],
+        lines: L(
+          '새 사람은 ' + c.prof.elemAnimals.join('·') + ' 쪽에서 와.',
+          nowHit ? '2027년이 그 해야. ' + c.y27.ganSipsin + ' 운이 배우자성을 건드려.' : '올해는 새 인연의 문이 약해. 대신 네 자리를 먼저 세워.',
+          [c.prof.elemAnimals[0]]
+        ),
+        ask: '새 사람은 언제 와?'
+      },
+      {
+        id: 'lr-fact', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['팩폭', '재회 확률', prof.sipsin.weak],
+        lines: L(
+          '팩폭할게. 재회는 상대가 아니라 네가 결정해.',
+          '같은 자리로 돌아가면 ' + prof.sipsin.weak + '이 또 나와. 그때 또 끊길 거야. 달라질 게 없으면 가지 마.',
+          ['재회']
+        ),
+        ask: '재회하면 잘 될까?'
+      },
+      {
+        id: 'lr-when', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['2027 ' + c.y27.ganSipsin, c.cur ? '대운 ' + c.cur.ganzi : '대운 전', '인연의 달'],
+        lines: L(
+          nowHit ? '2027년 상반기에 인연 쪽 움직임이 있어. 연락이 올 수 있는 해야.' : '2027년은 관계보다 내 자리 쪽에 힘이 실리는 해야.',
+          '기다리는 동안 네 생활을 바꿔. 그게 재회든 새 인연이든 확률을 올려.',
+          ['2027년']
+        ),
+        ask: '언제 연락이 와?'
+      },
+      {
+        id: 'lr-end', shot: 'sky', face: 'r', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', J.keyword, hap ? '남은 인연' : '새 인연'],
+        lines: L(
+          '한 줄로 말하면 ' + (hap ? '자리는 남았는데 이유가 남았냐가 문제야.' : '그 사람 자리는 이미 비었어. 네가 안 비웠을 뿐이야.'),
+          '붙잡는 게 아니라, 다시 만나도 안 끊길 사람이 되는 쪽으로 가.',
+          ['자리']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 9. 재물 폭발 사주 ---------- */
+  var JAE_POS_TALK = {
+    year: '년주 재성 — 집안이나 어릴 때부터 돈의 감각이 몸에 밴 자리',
+    month: '월주 재성 — 직장·사업 자리에서 돈이 나오는 구조',
+    day: '일지 재성 — 내 자리, 배우자 자리에 돈이 붙은 구조',
+    hour: '시주 재성 — 말년과 결과물에서 돈이 남는 구조'
+  };
+  function jaePositions(chart) {
+    var out = [];
+    ['year', 'month', 'day', 'hour'].forEach(function (k) {
+      var p = chart.pillars[k];
+      if (!p) return;
+      if (['정재', '편재'].indexOf(p.ganSipsin) >= 0) out.push({ pos: k, side: '간', sipsin: p.ganSipsin });
+      if (['정재', '편재'].indexOf(p.jiSipsin) >= 0) out.push({ pos: k, side: '지', sipsin: p.jiSipsin });
     });
-
-    return {
-      cast: theme ? (CAST_OF_CAT[theme.cat] || 'doryeong') : 'doryeong',
-      role: theme ? theme.catLabel : null,
-      beats: ordered
-    };
+    return out;
   }
 
-  /* ============================================================
-     테마별 맞춤 컷 흐름
-     - 정통·총운은 기존 종합 풀코스(indexBeatsJeontong) 그대로
-     - 연애·재물·팩폭·신년은 그 테마에만 있는 컷을 따로 세운다
-       (배우자 자리 → 원하는 상 → 갈등 → 인연 시기 …처럼 순서와 내용이 통째로 달라진다)
-     ============================================================ */
-  function firstSentence(t) { var s = sentences(t); return s[0] || clean(t); }
+  function cutsMoneyMain(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, prof = c.prof, y = c.y, C = prof.count;
+    var jae = prof.jae, siksang = prof.siksang, bigo = prof.bigo;
+    var pos = jaePositions(chart);
+    var jaeJi = pos.filter(function (p) { return p.side === '지'; })[0];
+    var leakGisin = y.gisin;
 
-  function themeCtx(chart, theme) {
-    var F = global.Fortune, T = global.Themes;
-    var deep = F.deep(chart);
-    var prof = F.profile(chart);
-    var d = chart.daeun;
-    return {
-      chart: chart, theme: theme, deep: deep, prof: prof, F: F, T: T,
-      g: F.GAN[chart.dayMaster.gan], m: F.mascotLines(chart),
-      P: chart.pillars, ji: F.JI[chart.pillars.day.ji], y: chart.yongsin,
-      y27: chart.years[1], cur: d.current, nxt: d.next,
-      who: chart.input.name ? chart.input.name + '님' : '너',
-      ilju: chart.dayMaster.ilju,
-      intro: T.intro ? T.intro(theme, chart) : ''
-    };
+    return [
+      {
+        id: 'mm-hook', shot: 'close', face: 'r', mood: 'jade', expr: 'base', impact: 1,
+        chips: ['재성 ' + jae + '개', '식상 ' + siksang + '개', '비겁 ' + bigo + '개'],
+        lines: L(
+          '돈 얘기부터 하자. 재성이 ' + jae + '개야.',
+          jae === 0 ? '원국에 안 드러났어. 이 사주 돈은 버는 힘보다 관리에서 모여.'
+            : jaeJi ? JAE_POS_TALK[jaeJi.pos] + '. 여기가 돈의 입구야.'
+              : '천간에만 떠 있어. 돈이 보이는데 손에 안 남는 자리야.',
+          ['재성 ' + jae + '개']
+        ),
+        ask: '내 돈 그릇부터'
+      },
+      {
+        id: 'mm-path', shot: 'mid', face: 'l', mood: 'gold',
+        chips: ['식상→재성 ' + (siksang >= 1 && jae >= 1 ? 'O' : 'X'), '용신 ' + y.elem, prof.dominant + ' 과다'],
+        lines: L(
+          siksang >= 1 && jae >= 1 ? '네 사주는 식상생재가 돼. 만든 걸 팔아서 돈으로 바꾸는 구조야.'
+            : siksang === 0 ? '식상이 없어. 만들어서 파는 구조가 아니라, 관리·중개·자격으로 버는 쪽이 맞아.'
+              : '재성이 없어서 식상이 밖으로만 나가. 만드는 건 잘하는데 돈으로 안 바뀌어.',
+          '그래서 돈의 통로는 ' + y.elem + ' 기운. ' + c.prof.deepElem.jobField + ' 쪽이 그 길이야.',
+          [y.elem]
+        ),
+        ask: '돈이 어디서 들어와?'
+      },
+      {
+        id: 'mm-leak', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['새는 구멍 ' + leakGisin, '비겁 ' + bigo + '개', '겁재 ' + (C['겁재'] || 0)],
+        lines: L(
+          '새는 구멍은 ' + leakGisin + ' 기운 쪽.',
+          bigo >= 2 ? '비겁이 ' + bigo + '개라 사람 문제로 나가는 돈이 제일 커. 보증·동업·지인 대출은 진짜 조심해.'
+            : '기분 따라 트는 지출이 구멍이야. 그건 사주가 아니라 습관이니까 고칠 수 있어.',
+          [leakGisin]
+        ),
+        ask: '돈은 어디서 새?'
+      },
+      {
+        id: 'mm-bowl', shot: 'sky', face: 'l', mood: 'sand',
+        chips: [C['편재'] > C['정재'] ? '편재 우세' : C['정재'] > C['편재'] ? '정재 우세' : '반반', chart.strength, '관성 ' + prof.gwan + '개'],
+        lines: L(
+          C['편재'] > C['정재'] ? '편재가 더 많아. 돈이 크게 돌아 들어오는 그릇이야. 대신 크게 나가기도 해.'
+            : C['정재'] > C['편재'] ? '정재가 더 많아. 차곡차곡 쌓이는 그릇이야. 급하게 크게 버는 건 안 맞아.'
+              : '정재랑 편재가 반반. 안정 수입 하나, 변동 수입 하나를 같이 가져가면 그릇이 커져.',
+          chart.strength === '신강' ? '세력이 세서 감당은 돼. 문제는 그 힘으로 사람을 밀어내는 거야.'
+            : chart.strength === '신약' ? '세력이 여려서 큰돈 혼자 감당은 무리야. 파트너와 자동화로 다뤄.'
+              : '감당하는 힘은 무난해. 결정만 미루지 마.',
+          [chart.strength]
+        ),
+        ask: '내 재물 그릇은?'
+      },
+      {
+        id: 'mm-mis', shot: 'mid', face: 'r', mood: 'violet', expr: 'sharp',
+        chips: ['팩폭', '재성 ' + jae + '개', '용신 ' + y.group],
+        lines: L(
+          jae === 0 ? '팩폭할게. 재성 없다고 돈 못 버는 거 아니야. 다만 저축이 안 되면 평생 월급만 남아.'
+            : jae >= 3 ? '팩폭할게. 재성 많다고 부자 아니야. 문이 여러 개면 관리가 안 돼서 다 새.'
+              : '팩폭할게. 재성 하나로 버는 건 좋은데, 그 하나가 끊기면 바로 무너져.',
+          y.group === '재성' ? '대신 용신이 재성이라 돈을 직접 만지는 일이 너를 살려.' : '용신이 ' + y.group + ' 쪽이라 남 따라 투자하면 새는 돈만 커져.',
+          ['팩폭']
+        ),
+        ask: '돈에 대한 팩폭 해줘'
+      },
+      {
+        id: 'mm-time', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['2027 ' + c.y27.ganSipsin, c.cur ? '대운 ' + c.cur.ganzi : '대운 전', '돈 달'],
+        lines: L(
+          c.cur ? '지금 ' + c.cur.ganzi + ' 대운은 ' + c.cur.ganSipsin + ' 흐름. ' + c.prof.daeunTalk[c.cur.ganSipsin] : '아직 대운 전이라 큰돈보다 씨앗을 심는 때야.',
+          '2027년은 ' + c.y27.ganSipsin + ' 운. ' + (['정재', '편재'].indexOf(c.y27.ganSipsin) >= 0 ? '돈 물길이 트이는 해니까 둑부터 쌓아.' : '버는 해가 아니라 지키는 해야. 지출 상한을 정해.'),
+          [c.y27.ganSipsin]
+        ),
+        ask: '돈은 언제 풀려?'
+      },
+      {
+        id: 'mm-do', shot: 'mid', face: 'r', mood: 'jade', expr: 'warm',
+        chips: ['통장 셋', '자동이체', leakGisin + ' 상한'],
+        lines: L(
+          '실행은 셋만. 생활비·비상금·투자 통장을 나눠.',
+          '월급일 다음 날 자동이체로 순서를 고정하고, ' + leakGisin + ' 기운 키우는 지출엔 상한을 걸어.',
+          ['통장 셋']
+        ),
+        ask: '돈 관리 어떻게 해?'
+      },
+      {
+        id: 'mm-end', shot: 'sky', face: 'l', mood: 'gold', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', jae === 0 ? '막는 힘' : '한 우물', y.elem + ' 기운'],
+        lines: L(
+          '정리하면 ' + (jae === 0 ? '막는 힘' : '한 우물') + '에서 돈이 모이는 사주야.',
+          '버는 법보다 안 새게 하는 법을 먼저 배워. 순서가 그거야.',
+          ['막는 힘']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
   }
 
-  /* 테마 첫 컷 — 고른 테마의 첫마디 */
-  function openCut(c) {
-    var intro = c.intro || '어서 와. 여덟 글자부터 볼게.';
-    return {
-      id: 'theme-open', shot: 'mid', face: 'l', mood: MOOD_OF_TONE[c.theme.tone] || 'night',
-      chips: [c.theme.name, c.ilju + ' 일주', '용신 ' + c.y.elem],
-      lines: packBubbles(sentences(intro), 46)
-    };
+  /* ---------- 10. 돈 되는 일 찾기 ---------- */
+  function cutsMoneyJob(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, prof = c.prof, y = c.y, G = c.g;
+    var jobs = prof.deepGan.jobs || [];
+    var gwan = prof.gwan, yangin = c.sal1('yangin'), ch = c.ch;
+    var goegang = c.sal1('goegang');
+
+    return [
+      {
+        id: 'mj-hook', shot: 'close', face: 'r', mood: 'sand', expr: 'base', impact: 1,
+        chips: [jobs[0], '용신 ' + y.elem, '식상 ' + prof.siksang + '개'],
+        lines: L(
+          '돈 되는 일 찾는 거지. 답은 이미 네 글자에 있어.',
+          G.short + '의 힘은 ' + jobs[0] + ' 쪽에서 터져. 기본 적성은 ' + jobs.slice(0, 2).join('·') + '야.',
+          [jobs[0]]
+        ),
+        ask: '내가 돈 되는 일은?'
+      },
+      {
+        id: 'mj-apt', shot: 'mid', face: 'l', mood: 'gold',
+        chips: jobs.slice(0, 3),
+        lines: L(
+          jobs.slice(0, 3).join(' · ') + '. 이 세 개가 네 자리야.',
+          '여기에 ' + y.elem + ' 기운이 붙어서 ' + prof.deepElem.jobField + ' 쪽에서 성과가 더 잘 나.',
+          [y.elem]
+        ),
+        ask: '구체적으로 무슨 일?'
+      },
+      {
+        id: 'mj-org', shot: 'close', face: 'r', mood: 'violet',
+        chips: ['관성 ' + gwan + '개', yangin ? '양인살' : '양인 없음', goegang ? '괴강살' : '조직형 여부'],
+        lines: L(
+          gwan >= 2 ? '관성이 ' + gwan + '개라 조직에서 자리 잡는 쪽이 편해. 규칙 안에서 힘이 나.'
+            : gwan === 0 ? '관성이 없어. 남 밑에 오래 있으면 답답해서 결국 나와. 독립형이야.'
+              : '관성이 하나. 조직에서 실력 쌓고 나가는 순서가 안전해.',
+          yangin || goegang ? '게다가 양인·괴강 계열이 있어서 한 번 결심하면 밀어붙여. 대신 사람 쓰는 법을 먼저 배워.' : '사람을 쓰기보다 혼자 책임지는 쪽이 편한 사주야.',
+          ['관성 ' + gwan + '개']
+        ),
+        ask: '직장과 사업 중 뭐가 맞아?'
+      },
+      {
+        id: 'mj-talent', shot: 'sky', face: 'l', mood: 'jade',
+        chips: ['식상 ' + prof.siksang + '개', '인성 ' + prof.inGroup + '개', '재성 ' + prof.jae + '개'],
+        lines: L(
+          prof.siksang >= 2 ? '식상이 ' + prof.siksang + '개. 만들고 말하는 게 곧 상품이야.' : '식상이 적어. 만드는 것보다 관리·중개·판단으로 돈을 벌어.',
+          prof.inGroup >= 2 ? '인성도 ' + prof.inGroup + '개라 배운 걸 문서로 남기면 그게 값이 돼.' : '배움을 오래 끌지 마. 몸으로 부딪혀 익히는 쪽이 빨라.',
+          ['식상 ' + prof.siksang + '개']
+        ),
+        ask: '내 재능이 돈이 돼?'
+      },
+      {
+        id: 'mj-avoid', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp',
+        chips: ['피할 자리', y.gisin, '권한 없는 자리'],
+        lines: L(
+          '연봉보다 환경부터 봐. 권한 없이 보고만 반복하는 자리에서 먼저 지쳐.',
+          y.gisin + ' 기운이 강한 조직은 나쁜 사람이 없어도 너만 소모돼. 이직할 때 이 조건부터 걸러.',
+          [y.gisin]
+        ),
+        ask: '어떤 자리를 피해야 해?'
+      },
+      {
+        id: 'mj-time', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['2027 ' + c.y27.ganSipsin, c.cur ? '대운 ' + c.cur.ganzi : '대운 전', c.nxt ? '다음 ' + c.nxt.ganzi : '다음 판'],
+        lines: L(
+          ['정관', '편관'].indexOf(c.y27.ganSipsin) >= 0 ? '2027년은 이름과 자리가 오르는 해. 옮길 명분이 생겨.'
+            : ['정인', '편인'].indexOf(c.y27.ganSipsin) >= 0 ? '2027년은 자격·공부로 실력을 증명하는 해. 그게 다음 자리를 열어.'
+              : '2027년은 새 판보다 지금 자리에서 실적을 굳히는 해야.',
+          c.nxt ? c.nxt.ganzi + ' 대운(' + c.nxt.startAge + '세)부터 판이 바뀌어. 그 전에 포트폴리오를 만들어둬.' : '대운이 아직이라 지금은 실력을 쌓는 때야.',
+          ['2027']
+        ),
+        ask: '언제 옮기는 게 좋아?'
+      },
+      {
+        id: 'mj-end', shot: 'sky', face: 'r', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', jobs[0], '관성 ' + gwan + '개'],
+        lines: L(
+          '정리하면 ' + jobs[0] + ' 쪽에서 ' + iga(GT.weapon) + ' 터지는 사주야.',
+          gwan >= 1 ? '조직에서 이름을 먼저 세우고, 그다음에 나가.' : '처음부터 내 이름 걸고 나가. 대신 동업은 피해.',
+          [jobs[0]]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
   }
 
-  /* 테마 마지막 컷 — 리포트·공유로 이어지는 자리 */
-  function closeCut(c, chips) {
-    var deep = c.deep;
+  /* ---------- 11. 인생역전 타이밍 ---------- */
+  function cutsMoneyMove(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, prof = c.prof, y = c.y;
+    var cur = c.cur, nxt = c.nxt;
+    var hitsCur = cur ? transitHits(c, cur.ji) : [];
+    var y27Hits = transitHits(c, c.y27.ji);
+
+    return [
+      {
+        id: 'mmv-hook', shot: 'close', face: 'r', mood: 'blue', expr: 'base', impact: 1,
+        chips: [cur ? '대운 ' + cur.ganzi : '대운 전', chart.daeun.age + '세', '2027 ' + c.y27.ganSipsin],
+        lines: L(
+          cur ? '지금 ' + cur.ganzi + ' 대운 ' + chart.daeun.yearsIntoDaeun + '년째야. ' + chart.daeun.age + '세.'
+            : '아직 대운 전이야. ' + c.d.startAge + '세에 첫 판이 열려.',
+          '지금 뛰어도 되는지는 이 대운이 원국에 뭘 하는지로 갈려.',
+          [cur ? cur.ganzi : '대운']
+        ),
+        ask: '지금 뛰어도 돼?'
+      },
+      {
+        id: 'mmv-now', shot: 'mid', face: 'l', mood: 'indigo',
+        chips: cur ? [cur.ganSipsin + ' 운', REL_NAME[hitsCur[0] ? hitsCur[0].kind : ''] || '무충돌', cur.startYear + '년 시작'] : ['대운 전', '기반 다지기'],
+        lines: cur ? L(
+          '이 대운은 ' + cur.ganSipsin + ' 흐름. ' + c.prof.daeunTalk[cur.ganSipsin],
+          hitsCur.length ? '게다가 대운 지지 ' + cur.ganzi.slice(1) + '(' + jiHanja(cur.ji) + ')이 ' + josa(hitsCur[0].where, '과', '와') + ' ' + josa(hitsCur[0].kind, '으로', '로') + ' 부딪혀. 그 자리가 먼저 흔들려.'
+            : '대운이 원국과 부딪히는 자리가 없어. 크게 흔들리진 않으니 준비한 만큼만 나가.',
+          [cur.ganSipsin]
+        ) : L(
+          '아직 대운 전이라 월주 ' + c.P.month.hangul + ' 기운이 바탕이야.',
+          '이때는 크게 벌이기보다 실력을 쌓는 게 이득이야. 첫 대운에 그게 다 쓰여.',
+          ['기반']
+        ),
+        ask: '지금 대운은 어때?'
+      },
+      {
+        id: 'mmv-next', shot: 'sky', face: 'r', mood: 'dawn',
+        chips: nxt ? [nxt.ganzi + ' 대운', nxt.startAge + '세', nxt.startYear + '년'] : ['다음 판', '10년 뒤', '준비'],
+        lines: nxt ? L(
+          '다음 판은 ' + nxt.startAge + '세, ' + nxt.startYear + '년에 열려. ' + nxt.ganzi + '(' + nxt.hanja + ') 대운이야.',
+          '그때 ' + nxt.ganSipsin + ' 운이 들어와. 남은 ' + Math.max(0, nxt.startAge - chart.daeun.age) + '년이 준비 기간이야.',
+          [nxt.ganzi + ' 대운']
+        ) : L(
+          '이미 대운이 거의 다 왔어. 지금 판에서 마무리해야 해.',
+          '10년마다 판이 바뀌니까, 다음 판은 지금 만든 것 위에 서.',
+          ['10년']
+        ),
+        ask: '다음 대운은 언제야?'
+      },
+      {
+        id: 'mmv-2027', shot: 'close', face: 'l', mood: 'gold', expr: 'sharp', impact: 1,
+        chips: ['2027 정미', c.y27.ganSipsin, y27Hits.length ? y27Hits[0].kind + ' ' + y27Hits[0].where : '무충돌'],
+        lines: L(
+          '2027년은 ' + c.y27.ganSipsin + ' 운. ' + Y27_TALK[c.y27.ganSipsin] + '.',
+          y27Hits.length ? '미(未)가 ' + josa(y27Hits[0].where, '과', '와') + ' ' + josa(y27Hits[0].kind, '으로', '로') + ' 부딪혀. 그 자리가 먼저 움직여.'
+            : '미(未)가 원국과 부딪히는 자리가 없어. 큰 변동 없이 익히는 해야.',
+          ['2027 정미']
+        ),
+        ask: '2027년에 뛰어도 돼?'
+      },
+      {
+        id: 'mmv-risk', shot: 'mid', face: 'r', mood: 'crimson',
+        chips: [(c.cnt.chung || 0) ? '충 ' + c.cnt.chung + '개' : '충 없음', '형 ' + (c.cnt.hyung || 0) + '개', prof.sipsin.weak],
+        lines: L(
+          (c.cnt.chung || 0) ? '원국에 충이 ' + c.cnt.chung + '개 있어. 이 사주는 변동이 곧 기회지만, 준비 없이 뛰면 그대로 깨져.' : '원국에 충이 없어. 큰 변동을 스스로 만들지 않으면 판이 그대로야.',
+          '그래서 뛸 때는 ' + prof.sipsin.weak + '을 먼저 막아. 그게 안 막히면 새 판에서도 같은 자리에서 넘어져.',
+          [prof.sipsin.weak]
+        ),
+        ask: '뛰면 뭐가 위험해?'
+      },
+      {
+        id: 'mmv-prep', shot: 'mid', face: 'l', mood: 'jade', expr: 'warm',
+        chips: ['준비물 셋', y.elem + ' 기운', '3개월'],
+        lines: L(
+          '준비물은 셋. 3개월치 생활비, 네 이름으로 된 결과물 하나, 그리고 ' + y.elem + ' 기운 사람 한 명.',
+          '이 셋이 없으면 뛰지 마. 대운은 준비된 사람한테만 판을 열어줘.',
+          ['준비물 셋']
+        ),
+        ask: '뭘 준비해야 해?'
+      },
+      {
+        id: 'mmv-end', shot: 'sky', face: 'r', mood: 'blue', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', cur ? cur.ganzi : '대운 전', nxt ? nxt.startYear + '년' : ''],
+        lines: L(
+          '정리하면 ' + (nxt ? nxt.startYear + '년 ' + nxt.ganzi + ' 대운이 진짜 문이야.' : '지금 판에서 매듭지어.'),
+          '그때까지 버티는 게 아니라 준비하는 거야. 그 차이가 결과를 갈라.',
+          [nxt ? nxt.startYear + '년' : '준비']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 12. 부수입·사업운 ---------- */
+  function cutsMoneySide(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, prof = c.prof, y = c.y, C = prof.count;
+    var gwan = prof.gwan, bigo = prof.bigo, ky = C['겁재'] || 0;
+    var hap = c.one(['육합', '천간합']);
+
+    return [
+      {
+        id: 'ms-hook', shot: 'close', face: 'r', mood: 'violet', expr: 'base', impact: 1,
+        chips: ['관성 ' + gwan + '개', '비겁 ' + bigo + '개', '식상 ' + prof.siksang + '개'],
+        lines: L(
+          '혼자 벌어볼 생각이지. 관성이 ' + gwan + '개야.',
+          gwan === 0 ? '관성이 없어서 남 밑에 오래 있기 답답한 팔자야. 혼자 하는 쪽이 맞아.'
+            : gwan >= 2 ? '관성이 ' + gwan + '개라 혼자 벌면 책임이 전부 네 몫이 돼. 각오는 돼 있어?'
+              : '관성이 하나. 조직에 몸은 두고 부수입으로 시작하는 게 안전해.',
+          ['관성 ' + gwan + '개']
+        ),
+        ask: '혼자 벌어도 될까?'
+      },
+      {
+        id: 'ms-alone', shot: 'mid', face: 'l', mood: 'sand',
+        chips: [chart.strength, '비겁 ' + bigo + '개', prof.sipsin.weak],
+        lines: L(
+          chart.strength === '신강' ? '세력이 세서 혼자 밀고 나가는 힘은 있어. 문제는 마감과 돈 관리야.' : '세력이 여려서 혼자 다 떠안으면 오래 못 가. 시스템을 먼저 만들어.',
+          '부수입은 ' + (prof.siksang >= 1 ? '네가 만든 걸 파는 형태가 제일 빨라.' : '남의 물건을 잇거나 중개하는 형태가 맞아.'),
+          [prof.dominant]
+        ),
+        ask: '나 독립형이야?'
+      },
+      {
+        id: 'ms-partner', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['겁재 ' + ky + '개', hap ? REL_NAME[hap.kind] : '합 없음', '동업 주의'],
+        lines: L(
+          ky >= 1 ? '겁재가 ' + ky + '개 있어. 동업하면 돈은 같이 벌고 결정은 못 해. 지분 문서 없이는 시작하지 마.' : '겁재가 없어서 동업 자체는 나쁘지 않아. 대신 역할을 문서로 나눠.',
+          hap ? iga(relFact(hap)) + ' 걸린 사주라 정이 먼저 붙어. 그 정에 돈 계산을 미루면 손해야.' : '합이 없어서 사람 사이 경계는 분명해. 대신 혼자 판단이 빨라.',
+          [ky >= 1 ? '겁재 ' + ky + '개' : '동업']
+        ),
+        ask: '동업해도 돼?'
+      },
+      {
+        id: 'ms-what', shot: 'sky', face: 'l', mood: 'jade',
+        chips: ['용신 ' + y.elem, clip(prof.deepElem.jobField, 16), '식상 ' + prof.siksang + '개'],
+        lines: L(
+          '맞는 부수입은 ' + prof.deepElem.jobField + ' 쪽이야. ' + y.elem + ' 기운이 도는 분야.',
+          '처음엔 한 달에 한 번 돈이 들어오는 형태로 시작해. 반복되는 구조가 붙으면 그게 사업이야.',
+          [y.elem]
+        ),
+        ask: '무슨 부수입이 맞아?'
+      },
+      {
+        id: 'ms-manage', shot: 'mid', face: 'r', mood: 'gold',
+        chips: ['생활비 통장', '사업 통장 분리', '비상금 3개월'],
+        lines: L(
+          '돈은 무조건 분리해. 사업 통장을 따로 파고, 생활비는 그 통장에서만 꺼내.',
+          '3개월 비상금이 없으면 첫 달 적자에 바로 흔들려. 그게 제일 흔한 실패야.',
+          ['분리']
+        ),
+        ask: '돈은 어떻게 관리해?'
+      },
+      {
+        id: 'ms-time', shot: 'sky', face: 'l', mood: 'blue',
+        chips: ['2027 ' + c.y27.ganSipsin, c.cur ? '대운 ' + c.cur.ganzi : '대운 전', '시작 시점'],
+        lines: L(
+          ['비견', '겁재'].indexOf(c.y27.ganSipsin) >= 0 ? '2027년은 내 힘이 세지는 해. 내 이름으로 시작하기 좋아. 대신 경쟁도 같이 와.'
+            : '2027년은 ' + c.y27.ganSipsin + ' 운. 시작보다 다지는 쪽에 힘이 실려.',
+          c.cur ? c.cur.ganSipsin + ' 대운이 ' + (c.cur.ganSipsin === '편재' ? '바로 시작해도 되는 흐름이야.' : '준비가 먼저야. 대운 끝물에 시작하면 힘이 빠져.') : '대운 전이면 지금은 씨앗만 심어.',
+          [c.y27.ganSipsin]
+        ),
+        ask: '언제 시작하는 게 좋아?'
+      },
+      {
+        id: 'ms-end', shot: 'sky', face: 'r', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', '관성 ' + gwan + '개', '겁재 ' + ky + '개'],
+        lines: L(
+          '정리하면 ' + (gwan === 0 ? '혼자 하는 사주' : '조직에 몸 두고 부수입') + '. 대신 동업은 문서부터.',
+          '혼자 벌수록 네 이름과 돈 통장이 분리돼 있어야 오래가.',
+          ['문서']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 13. 마라맛 팩폭 사주 ---------- */
+  function cutsPackpok(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, G = c.g, J = c.j, prof = c.prof, y = c.y;
+    var dg = prof.deepGan, ts = prof.sipsin;
+    var clash = c.one(['충', '천간충', '형', '원진']);
+    var wonjin = c.sal1('dohwa') || c.sal1('hongyeom');
+    var gwan = prof.gwan, jae = prof.jae;
+
+    return [
+      {
+        id: 'pm-hook', shot: 'close', face: 'r', mood: 'violet', expr: 'base', impact: 1,
+        chips: ['각오', G.short, ts.weak],
+        lines: L(
+          '팩폭이라 했으니까 각오해. 맞는 말만 할 거야.',
+          '네 사주에서 제일 자주 나오는 실수는 ' + ts.weak + '. 이거 하나로 인생이 두 번 꺾였어.',
+          [ts.weak]
+        ),
+        ask: '각오했어. 시작해'
+      },
+      {
+        id: 'pm-out', shot: 'mid', face: 'l', mood: 'indigo',
+        chips: [G.short, G.keywords[0], '첫인상'],
+        lines: L(
+          '사람들이 보는 너는 ' + G.short + '. ' + GT.look + '.',
+          '이 인상이 손해 볼 때가 있어. 너는 그냥 곧은 건데, 남은 차갑다고 느껴.',
+          [G.short]
+        ),
+        ask: '남들이 보는 나는 어때?'
+      },
+      {
+        id: 'pm-in', shot: 'close', face: 'r', mood: 'violet', expr: 'sharp',
+        chips: ['속마음', dg.words[0], dg.words[1]],
+        lines: L(
+          '속은 정반대야. ' + GT.inside + '.',
+          '이걸 아는 사람은 한 명도 없을걸. 너도 이걸 말 안 하니까 계속 혼자 앓아.',
+          [dg.words[0]]
+        ),
+        ask: '속은 또 어떻게 돼?'
+      },
+      {
+        id: 'pm-habit', shot: 'mid', face: 'l', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['습관', clip(habitWord(prof.deepElem.avoidPattern), 12), '기신 ' + y.gisin],
+        lines: L(
+          '실수 하나. ' + GT.stress + '.',
+          '그때 너는 일을 더 떠안고, 미루는 쪽으로 도망가. 그 순서가 제일 위험해.',
+          [y.gisin]
+        ),
+        ask: '내가 반복하는 실수는?'
+      },
+      {
+        id: 'pm-people', shot: 'close', face: 'r', mood: 'sand',
+        chips: [clash ? REL_NAME[clash.kind] + ' ' + clash.bPos : '부딪힘 없음', clip(JT.caution, 12), '가까운 사람'],
+        lines: L(
+          clash ? '실수 둘. ' + relFact(clash) + '. 이 자리 사람과 말이 자주 어긋나.' : '실수 둘. 원국이 순해서 갈등이 안 보이는데, 그게 쌓여.',
+          JT.caution + '. 그게 가까운 사람에게 특히 세게 나와.',
+          [clash ? clash.bPos : '쌓임']
+        ),
+        ask: '관계에서 뭘 실수해?'
+      },
+      {
+        id: 'pm-money', shot: 'mid', face: 'l', mood: 'jade',
+        chips: ['재성 ' + jae + '개', '관성 ' + gwan + '개', '새는 곳 ' + y.gisin],
+        lines: L(
+          jae === 0 ? '실수 셋. 돈이 안 모이는 게 아니라, 모이는 순간 어디론가 나가.' : '실수 셋. 돈이 들어올 때 네가 먼저 커진 소리를 내.',
+          gwan === 0 ? '관성이 없어서 상사 말을 못 참아. 그게 이직을 반복하게 만들어.' : '관성이 ' + gwan + '개라 남의 기대를 먼저 챙기다 네 몫을 놓쳐.',
+          [y.gisin]
+        ),
+        ask: '돈에서 뭘 실수해?'
+      },
+      {
+        id: 'pm-fix', shot: 'mid', face: 'r', mood: 'dawn', expr: 'warm',
+        chips: ['처방', ts.weak, '한 문장'],
+        lines: L(
+          '처방은 하나야. ' + ts.weak + '이 나올 상황을 아예 안 만드는 것.',
+          '성격 고치지 마. 대신 그 장면이 오면 3초 세고, 못 이기겠으면 자리를 떠. 그게 전부야.',
+          ['3초']
+        ),
+        ask: '그럼 어떻게 고쳐?'
+      },
+      {
+        id: 'pm-end', shot: 'sky', face: 'l', mood: 'violet', expr: 'base', impact: 1,
+        chips: ['한 줄 정리', ts.weak, dg.words[0]],
+        lines: L(
+          '정리하면 ' + ts.weak + '만 피하면 ' + iga(dg.words[0]) + ' 살아나.',
+          '맞는 말 하니까 기분 나쁘지? 그게 네가 아직 안 바뀐 증거야.',
+          [ts.weak]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 14. 겉과 속 다른 반전 매력 ---------- */
+  function cutsWeapon(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, G = c.g, J = c.j, prof = c.prof, y = c.y;
+    var dg = prof.deepGan;
+    var sals = (c.gch.sals || []).filter(function (s) {
+      return ['cheoneul', 'yangin', 'goegang', 'munchang', 'hwagae', 'yeokma'].indexOf(s.kind) >= 0;
+    });
+    var uniq = [];
+    sals.forEach(function (s) { if (!uniq.some(function (u) { return u.kind === s.kind; })) uniq.push(s); });
+
+    return [
+      {
+        id: 'pw-hook', shot: 'close', face: 'r', mood: 'dawn', expr: 'base', impact: 1,
+        chips: ['무기 ' + (2 + Math.min(uniq.length, 1)) + '개', G.short, J.keyword],
+        lines: L(
+          '네 무기 몇 개인지 세봤어. 최소 두 개는 확실해.',
+          '본인은 이게 무기인 줄 모르고 있어. 그래서 계속 남의 무기를 부러워해.',
+          ['무기']
+        ),
+        ask: '내 무기 뭐뭐야?'
+      },
+      {
+        id: 'pw-first', shot: 'mid', face: 'l', mood: 'gold',
+        chips: [clip(G.strength, 12), dg.words[0], G.keywords[1]],
+        lines: L(
+          '첫 번째 무기는 ' + G.strength + '.',
+          GT.weapon + ' — 이건 배운 게 아니라 원래 손에 있던 거야.',
+          [G.short]
+        ),
+        ask: '첫 번째 무기는?'
+      },
+      {
+        id: 'pw-second', shot: 'close', face: 'r', mood: 'violet',
+        chips: uniq.length ? [uniq[0].name, uniq[0].where + ' ' + uniq[0].char, '두 번째 무기'] : ['귀인 없음', '두 번째 무기', J.keyword],
+        lines: uniq.length ? L(
+          '두 번째는 ' + salFact(uniq[0]) + ' 있어. 이게 두 번째 무기야.',
+          uniq[0].kind === 'cheoneul' ? '막힐 때 사람이 먼저 오는 힘. 이건 돈으로 못 사.'
+            : uniq[0].kind === 'yangin' ? '한 번 결심하면 뚫는 힘. 대신 방향이 틀리면 더 크게 다쳐.'
+              : uniq[0].kind === 'goegang' ? '압박에서 오히려 강해지는 힘. 큰일이 터질 때 진짜 실력이 나와.'
+                : uniq[0].kind === 'munchang' ? '말과 글로 사람을 설득하는 힘. 문서 하나로 판을 바꿔.'
+                  : uniq[0].kind === 'hwagae' ? '혼자 파고드는 힘. 남이 싫어하는 깊이를 네가 버텨.'
+                    : '자리를 옮기면 운이 따라오는 힘. 한 곳에 오래 있으면 죽어.',
+          [uniq[0] ? uniq[0].name : '무기']
+        ) : L(
+          '두 번째는 일지 ' + J.name + '. ' + J.keyword + ' 결이 사람을 붙잡아.',
+          '화려한 무기는 없어. 대신 오래 가는 쪽. 이게 결국 이기는 타입이야.',
+          [J.keyword]
+        ),
+        ask: '두 번째 무기는?'
+      },
+      {
+        id: 'pw-off', shot: 'mid', face: 'l', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: ['안 터지는 이유', prof.sipsin.weak, '기신 ' + y.gisin],
+        lines: L(
+          '근데 왜 안 터지냐. 무기를 꺼내는 타이밍을 놓쳐서야.',
+          prof.sipsin.weak + '이 그 순간을 덮어. 그래서 이기는 자리에서도 한 발 물러나.',
+          [prof.sipsin.weak]
+        ),
+        ask: '왜 무기가 안 터져?'
+      },
+      {
+        id: 'pw-use', shot: 'mid', face: 'r', mood: 'jade', expr: 'warm',
+        chips: ['쓰는 법', y.elem + ' 기운', '3번'],
+        lines: L(
+          '쓰는 법은 간단해. 결정할 때 ' + eul(GT.weapon) + ' 먼저 꺼내.',
+          '그리고 ' + y.elem + ' 기운 자리에서 말해. 그 자리에서 네 무기가 두 배로 먹혀.',
+          [y.elem]
+        ),
+        ask: '어떻게 쓰면 돼?'
+      },
+      {
+        id: 'pw-end', shot: 'sky', face: 'l', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', dg.words[0], G.short],
+        lines: L(
+          '정리하면 ' + wa(dg.words[0]) + ' ' + (uniq[0] ? uniq[0].name : J.keyword) + '. 이 둘이 네 무기야.',
+          '남의 무기 부러워하지 마. 너는 다른 판에서 이기는 사주야.',
+          [dg.words[0]]
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 15. 집착·소유욕 테스트 ---------- */
+  function cutsRelation(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, J = c.j, G = c.g, prof = c.prof, y = c.y;
+    var inGroup = prof.inGroup, bigo = prof.bigo;
+    var won = c.one(['원진']), hyung = c.one(['형']), hae = c.one(['해']);
+    var gui = c.sal1('cheoneul');
+    var pct = Math.min(95, 40 + inGroup * 8 + bigo * 4 + (won ? 10 : 0) + (hyung ? 6 : 0));
+
+    return [
+      {
+        id: 'pr-hook', shot: 'close', face: 'r', mood: 'rose', expr: 'base', impact: 1,
+        chips: ['집착 ' + pct + '%', '인성 ' + inGroup + '개', '비겁 ' + bigo + '개'],
+        lines: L(
+          '집착 지수 ' + pct + '%. 인성 ' + inGroup + '개, 비겁 ' + bigo + '개' + (won ? ', 원진까지' : '') + '에서 나온 숫자야.',
+          '이건 사랑이 커서가 아니라, 내 자리를 뺏길까 봐 커지는 쪽이야.',
+          ['집착 ' + pct + '%']
+        ),
+        ask: '내 집착 몇 %야?'
+      },
+      {
+        id: 'pr-root', shot: 'mid', face: 'l', mood: 'violet',
+        chips: [J.keyword, '소유욕의 정체', G.short],
+        lines: L(
+          '소유욕의 정체는 일지 ' + J.name + '. ' + J.keyword + ' 결이야.',
+          c.conflict + '. 그래서 확인하고 싶어지고 더 불안해져.',
+          [J.keyword]
+        ),
+        ask: '왜 이렇게 집착해?'
+      },
+      {
+        id: 'pr-trigger', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: [won ? '원진 ' + won.aPos : hyung ? '형 ' + hyung.aPos : '트리거', hae ? '해 ' + hae.bPos : '말투', '확인 지점'],
+        lines: L(
+          won ? relFact(won) + '. 이 자리 사람한테 이유 없이 서먹한 감정이 올라와.' : hyung ? relFact(hyung) + '. 가까운 사이에서 서로를 갉는 자리야.' : '원국에 독한 자리가 없어서 트리거가 밖에서 와. 연락이 늦으면 바로 그쪽으로 가.',
+          '그 순간에 너는 확인부터 해. 그게 상대를 제일 지치게 해.',
+          [won ? '원진' : hyung ? '형' : '확인']
+        ),
+        ask: '언제 집착이 터져?'
+      },
+      {
+        id: 'pr-cost', shot: 'mid', face: 'l', mood: 'sand',
+        chips: ['반복', prof.sipsin.weak, '말의 온도'],
+        lines: L(
+          '이 패턴이 반복되면 결국 네가 먼저 지쳐서 끊어.',
+          '그리고 ' + iga(prof.sipsin.weak) + ' 나올 때 끊는 말이 너무 세. 상대는 그 말만 기억해.',
+          [prof.sipsin.weak]
+        ),
+        ask: '이러면 관계가 어떻게 돼?'
+      },
+      {
+        id: 'pr-gui', shot: 'sky', face: 'r', mood: 'jade', expr: 'warm',
+        chips: gui ? ['천을귀인 ' + gui.where, '귀인', c.prof.elemAnimals[0]] : ['귀인 ' + c.prof.elemAnimals[0], '편한 사람', J.keyword],
+        lines: L(
+          gui ? salFact(gui) + ' 있어. 불안할 때 그 자리에서 만난 사람에게 먼저 말해.' : '귀인은 ' + c.prof.elemAnimals.join('·') + '. 이 띠 사람 앞에서 네가 제일 편해져.',
+          '집착은 혼자 삭이면 커져. 말할 사람 한 명만 정해두면 절반은 줄어.',
+          [c.prof.elemAnimals[0]]
+        ),
+        ask: '누구한테 기대면 돼?'
+      },
+      {
+        id: 'pr-fix', shot: 'mid', face: 'r', mood: 'dawn',
+        chips: ['규칙 하나', '연락 규칙', '3일'],
+        lines: L(
+          '처방은 규칙 하나. 확인하고 싶을 때 3일을 기다려.',
+          '그 3일 동안 ' + eul(prof.deepElem.habit) + ' 해. 손이 먼저 움직이면 머리가 따라와.',
+          ['3일']
+        ),
+        ask: '어떻게 줄여?'
+      },
+      {
+        id: 'pr-end', shot: 'sky', face: 'l', mood: 'rose', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', J.keyword, '집착 ' + pct + '%'],
+        lines: L(
+          '정리하면 집착 ' + pct + '%. 높은 편인데, 이건 애정이 깊다는 뜻이기도 해.',
+          '문제는 확인하는 방식이야. 붙잡는 대신 물어봐. 그게 관계를 살려.',
+          ['물어봐']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 16. 2027 신년운세 ---------- */
+  function cutsNewyear(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, prof = c.prof, y = c.y, y27 = c.y27;
+    var hits = transitHits(c, y27.ji);
+    var loveHit = (c.gender === 'm' ? ['정재', '편재'] : ['정관', '편관']);
+    var loveNow = loveHit.indexOf(y27.ganSipsin) >= 0 || loveHit.indexOf(y27.jiSipsin) >= 0;
+    var ganRelY27 = c.S.ganRel(y27.gan, chart.dayMaster.gan) || [];
+    var chungMonths = (function () {
+      var out = [];
+      ['year', 'month', 'day', 'hour'].forEach(function (k) {
+        if (!c.P[k]) return;
+        if (c.S.jiRel(y27.ji, c.P[k].ji) && c.S.jiRel(y27.ji, c.P[k].ji).some(function (r) { return r.kind === '충'; })) {
+          out.push(c.S.POS_JI[k]);
+        }
+      });
+      return out;
+    })();
+
+    return [
+      {
+        id: 'ny-hook', shot: 'close', face: 'r', mood: 'gold', expr: 'base', impact: 1,
+        chips: ['2027 정미', y27.ganSipsin + ' 운', y27.jiSipsin + ' 운'],
+        lines: L(
+          '2027년은 정미(丁未)년. 네 일간 기준으로 ' + y27.ganSipsin + ' 운이야.',
+          '천간 정(丁)은 ' + y27.ganElem + ', 지지 미(未)는 ' + y27.jiElem + '. ' + (y27.ganElem === y.elem || y27.jiElem === y.elem ? '네 용신이 직접 들어오는 해야.' : '네 용신은 안 들어와. 그래서 익히는 해로 봐.'),
+          ['2027 정미']
+        ),
+        ask: '2027년 총운부터'
+      },
+      {
+        id: 'ny-struct', shot: 'sky', face: 'l', mood: 'indigo',
+        chips: [ganRelY27.length ? ganRelY27[0].kind : '천간 무관', hits.length ? hits[0].kind + ' ' + hits[0].where : '지지 무충돌', '입춘 2/4'],
+        lines: L(
+          ganRelY27.length ? '천간 정(丁)이 네 ' + chart.dayMaster.name + '와 ' + ganRelY27[0].kind + '이야. ' + (ganRelY27[0].kind === '천간합' ? '묶이는 해라 일이 붙어.' : '부딪히는 해라 말과 서류가 문제야.') : '천간 정(丁)은 네 일간과 직접 안 엮여. 큰 사건은 지지에서 와.',
+          hits.length ? '지지 미(未)가 ' + hits[0].where + '와 ' + hits[0].kind + '. 그 자리가 2027년의 사건 자리야.' : '지지 미(未)가 원국과 부딪히지 않아. 잔잔한 해야.',
+          ['미(未)']
+        ),
+        ask: '2027년 구조는?'
+      },
+      {
+        id: 'ny-half', shot: 'mid', face: 'r', mood: 'jade',
+        chips: ['상반기 실행', '하반기 결산', '입춘 2/4'],
+        lines: L(
+          '상반기 1~3월은 준비, 4~6월은 실행이야. 입춘(2/4) 지나면서 판이 바뀌어.',
+          '하반기 7~9월에 결과가 드러나. 입동(11/7)부터 결산이고, 미(未)는 6~8월에 힘이 실려.',
+          ['하반기']
+          ['입춘']
+        ),
+        ask: '상·하반기 흐름은?'
+      },
+      {
+        id: 'ny-money', shot: 'close', face: 'l', mood: 'sand',
+        chips: ['재물', y27.ganSipsin, y27.jiSipsin],
+        lines: L(
+          ['정재', '편재'].indexOf(y27.ganSipsin) >= 0 ? '2027년은 돈이 직접 들어오는 해. 둑을 먼저 쌓아.' : '2027년은 돈이 크게 트이는 해가 아니야. 지키는 쪽에 힘을 써.',
+          ['식신', '상관'].indexOf(y27.jiSipsin) >= 0 ? '지지에 식상이 와서 만든 게 팔려. 결과물을 밖으로 꺼내.'
+            : ['정재', '편재'].indexOf(y27.jiSipsin) >= 0 ? '지지에 재성이 와서 돈이 직접 오가. 장부를 꼭 남겨.'
+              : '지지 ' + y27.jiSipsin + ' 기운이라 돈은 사람을 통해 와. 인맥이 곧 매출이야.',
+          [y27.ganSipsin]
+        ),
+        ask: '2027년 돈은?'
+      },
+      {
+        id: 'ny-love', shot: 'mid', face: 'r', mood: 'rose',
+        chips: ['인연', loveNow ? '문 열림' : '문 닫힘', '배우자성 ' + (c.gender === 'm' ? '재성' : '관성')],
+        lines: loveNow ? L(
+          '2027년에 ' + (loveHit.indexOf(y27.ganSipsin) >= 0 ? y27.ganSipsin : y27.jiSipsin) + ' 운이 들어와. 인연의 문이 열리는 해야.',
+          '나가는 자리를 만들면 사람이 따라와. 집에 있으면 문만 열리고 끝나.',
+          ['인연의 문']
+        ) : L(
+          '2027년은 인연의 문이 크게 안 열려. 배우자성이 안 들어와.',
+          '대신 네 자리를 다지는 해야. 그게 다음 해 만남의 질을 올려.',
+          ['인연']
+        ),
+        ask: '2027년 인연은?'
+      },
+      {
+        id: 'ny-caution', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: chungMonths.length ? ['주의 ' + chungMonths.join('·'), '충', '큰 결정 미루기'] : ['큰 충돌 없음', '건강', '과로'],
+        lines: chungMonths.length ? L(
+          '주의할 자리는 ' + chungMonths.join('·') + '야. 미(未)와 충이 걸려.',
+          '그 자리에 해당하는 달(1월·7월)엔 계약과 큰 결정을 미뤄. 대신 점검과 정리에 써.',
+          [chungMonths.join('·')]
+        ) : L(
+          '원국과 크게 부딪히는 자리는 없어. 대신 ' + y27.jiSipsin + ' 운이 마음을 먼저 지치게 해.',
+          '2027년은 잠 7시간을 지키는 게 운 관리야. 몸이 버티면 판이 열려.',
+          ['잠']
+        ),
+        ask: '2027년 조심할 때는?'
+      },
+      {
+        id: 'ny-do', shot: 'mid', face: 'l', mood: 'jade', expr: 'warm',
+        chips: ['개운 ' + y.elem, c.prof.elementInfo.color, c.prof.elementInfo.place],
+        lines: L(
+          '2027년 개운은 ' + y.elem + ' 기운. 색은 ' + c.prof.elementInfo.color + ', 방향은 ' + c.prof.elementInfo.place + '.',
+          '그리고 상반기에 한 번, 하반기에 한 번. 큰 결정은 두 번 확인해.',
+          [y.elem]
+        ),
+        ask: '2027년 개운 팁은?'
+      },
+      {
+        id: 'ny-end', shot: 'sky', face: 'r', mood: 'dawn', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', '2027 정미', y27.ganSipsin],
+        lines: L(
+          '정리하면 2027년은 ' + (y27.ganElem === y.elem || y27.jiElem === y.elem ? '네가 채워지던 기운이 직접 들어오는 해' : '벌이기보다 익히는 해') + '.',
+          '상반기에 벌이고 하반기에 매듭지어. 그 순서만 지키면 크게 안 다쳐.',
+          ['2027']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 17. 10년 대운 리셋 타이밍 ---------- */
+  function cutsDaeun(chart) {
+    var c = set(chart), GT = c.gt, JT = c.jt, y = c.y, cur = c.cur, nxt = c.nxt, d = c.d;
+    var hitsCur = cur ? transitHits(c, cur.ji) : [];
+    var hitsNext = nxt ? transitHits(c, nxt.ji) : [];
+
+    return [
+      {
+        id: 'nd-hook', shot: 'close', face: 'r', mood: 'blue', expr: 'base', impact: 1,
+        chips: [cur ? cur.ganzi + ' 대운' : '대운 전', d.age + '세', d.yearsIntoDaeun ? d.yearsIntoDaeun + '년째' : '시작 전'],
+        lines: L(
+          cur ? '지금 ' + cur.ganzi + '(' + cur.hanja + ') 대운의 ' + d.yearsIntoDaeun + '년째야. ' + d.age + '세.'
+            : '아직 대운이 안 열렸어. ' + d.startAge + '세부터 첫 판이야.',
+          '10년마다 판이 갈아엎어. 지금 안 풀린다고 조급해할 일은 아니야.',
+          [cur ? cur.ganzi : '대운']
+        ),
+        ask: '내 대운 지금 어때?'
+      },
+      {
+        id: 'nd-now', shot: 'mid', face: 'l', mood: 'indigo',
+        chips: cur ? [cur.ganSipsin, cur.startAge + '~' + cur.endAge + '세', cur.startYear + '년'] : ['대운 전'],
+        lines: cur ? L(
+          '이 10년은 ' + cur.ganSipsin + ' 흐름. ' + c.prof.daeunTalk[cur.ganSipsin],
+          hitsCur.length ? '대운 지지가 ' + hitsCur[0].where + '와 ' + hitsCur[0].kind + '. 이 10년은 그 자리가 계속 흔들려.'
+            : '대운이 원국과 부딪히는 자리가 없어. 판은 조용하고, 실력이 쌓이는 10년이야.',
+          [cur.ganSipsin]
+        ) : L(
+          '아직 월주 ' + c.P.month.hangul + ' 기운이 바탕이야. 유년기 경험이 이후 대운을 쓰는 방식에 남아.',
+          '첫 대운이 ' + (nxt ? nxt.ganzi + '(' + nxt.ganSipsin + ')' : '') + '이라, 그때부터 판이 열려.',
+          ['월주']
+        ),
+        ask: '지금 대운이 뭘 해?'
+      },
+      {
+        id: 'nd-impact', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
+        chips: [hitsCur.length ? hitsCur[0].kind + ' ' + hitsCur[0].where : '충돌 없음', '일지 ' + c.j.name, '월지 ' + c.P.month.jiName],
+        lines: hitsCur.length ? L(
+          '가장 크게 흔들리는 건 ' + hitsCur[0].where + '. ' + hitsCur[0].kind + '이 걸려 있어.',
+          DOM[(hitsCur[0].k)] + ' 자리니까, ' + (hitsCur[0].k === 'day' ? '배우자·내 몸' : hitsCur[0].k === 'month' ? '직장·부모' : hitsCur[0].k === 'year' ? '집안·초년' : '자식·말년') + ' 쪽에 변화가 와.',
+          [hitsCur[0].where]
+        ) : L(
+          '이 대운은 원국을 크게 안 건드려. 그래서 네가 안 움직이면 10년이 그대로 가.',
+          '조용한 대운은 편하지만, 그 안에서 아무것도 안 하면 다음 판에 빈손이야.',
+          ['조용한 대운']
+        ),
+        ask: '대운이 어디를 흔들어?'
+      },
+      {
+        id: 'nd-next', shot: 'sky', face: 'l', mood: 'gold',
+        chips: nxt ? [nxt.ganzi + ' 대운', nxt.startAge + '세', nxt.startYear + '년'] : ['마지막 판'],
+        lines: nxt ? L(
+          '다음 판은 ' + nxt.startYear + '년, ' + nxt.startAge + '세에 열려. ' + nxt.ganzi + '(' + nxt.hanja + ') 대운, ' + nxt.ganSipsin + ' 흐름이야.',
+          '여기서 ' + c.prof.daeunTalk[nxt.ganSipsin] + (hitsNext.length ? ' ' + wa(hitsNext[0].where) + ' ' + euro(hitsNext[0].kind) + ' 그 자리가 먼저 움직여.' : ' 원국과 부딪히는 자리가 없어 안정적으로 열려.'),
+          [nxt.ganzi + ' 대운']
+        ) : L(
+          '이게 마지막으로 남은 판이야.',
+          '지금 만든 걸 정리해서 다음 세대에 넘기는 쪽으로 써. 그게 이 대운의 역할이야.',
+          ['마지막']
+        ),
+        ask: '다음 대운은?'
+      },
+      {
+        id: 'nd-prep', shot: 'mid', face: 'r', mood: 'jade', expr: 'warm',
+        chips: ['남은 ' + Math.max(0, nxt ? nxt.startAge - d.age : 0) + '년', '준비 셋', y.elem + ' 기운'],
+        lines: L(
+          nxt ? '대운이 바뀌기까지 ' + Math.max(0, nxt.startAge - d.age) + '년 남았어. 이때 세 개를 만들어.' : '지금 판을 매듭지을 세 개를 정해.',
+          '자격 하나, 사람 셋, 그리고 돈 3개월치. 대운은 준비된 사람한테만 문을 열어.',
+          ['준비']
+        ),
+        ask: '뭘 준비하면 돼?'
+      },
+      {
+        id: 'nd-2027', shot: 'sky', face: 'l', mood: 'sand',
+        chips: ['2027 ' + c.y27.ganSipsin, '대운과 겹침', '입춘'],
+        lines: L(
+          '2027년 ' + c.y27.ganSipsin + ' 운이 지금 대운 위에 얹혀.',
+          (nxt && nxt.startYear <= 2027 ? '대운이 바뀌는 해라 판이 두 번 움직여. 큰 결정은 그 뒤로 미뤄.' : '대운이 안 바뀌니까 2027년은 준비를 마무리하는 해로 써.'),
+          ['2027']
+        ),
+        ask: '2027년이랑 대운이 겹치면?'
+      },
+      {
+        id: 'nd-end', shot: 'sky', face: 'r', mood: 'blue', expr: 'warm', impact: 1,
+        chips: ['한 줄 정리', nxt ? nxt.startYear + '년' : '지금', y.elem + ' 기운'],
+        lines: L(
+          '정리하면 다음 판은 ' + (nxt ? nxt.startYear + '년 ' + nxt.ganzi + ' 대운' : '지금 이 판') + '.',
+          '그때까지 버티는 게 아니라 준비하는 거야. 10년은 그 차이로 갈려.',
+          [nxt ? nxt.startYear + '년' : '준비']
+        ),
+        ask: '한 줄로 정리해줘'
+      }
+    ];
+  }
+
+  /* ---------- 테마별 마지막 컷 — 리포트로 넘기는 말도 테마마다 다르게 ---------- */
+  var CLOSE_LINE = {
+    'jeontong-total': ['여덟 글자는 재료야. 오늘부터 그 재료를 어디에 쓸지가 진짜 사주야.', '원국 표랑 오행 비율까지 아래 리포트에 다 펼쳐놨어.'],
+    'jeontong-ilju': ['일주는 평생 안 바뀌어. 그래서 이 두 글자를 알면 사람을 고르는 눈이 생겨.', '일간·일지 해석 전문은 아래 리포트에 있어.'],
+    'jeontong-strength': ['세력은 타고나는 거야. 그런데 그 힘을 어디에 쓸지는 계속 바뀌어.', '용신·기신 계산 과정까지 아래 리포트에 담았어.'],
+    'jeontong-remedy': ['개운은 하루 하나야. 오늘 하나만 정해서 3주 해봐.', '색·방향·음식·루틴 전체는 아래 리포트에 정리해뒀어.'],
+    'love-main': ['매력은 이미 있어. 이제 누구에게 쓸지 고르는 일만 남았어.', '도화·홍염·귀인까지 아래 리포트에 자세히 있어.'],
+    'love-spouse': ['결혼은 사주가 정하는 게 아니라, 같이 사는 규칙이 정해.', '배우자 자리와 시기 풀이는 아래 리포트에 더 있어.'],
+    'love-som': ['마음은 말해야 전달돼. 이 사주는 특히 그게 중요해.', '연애 패턴과 시기별 조언은 아래 리포트에 있어.'],
+    'love-reunion': ['재회는 상대가 아니라 네가 결정하는 거야.', '이별의 원인과 인연의 시기는 아래 리포트에 더 있어.'],
+    'money-main': ['돈은 버는 힘보다 안 새게 하는 힘에서 모여.', '재물 그릇과 투자 성향은 아래 리포트에 더 있어.'],
+    'money-job': ['직함보다 하루를 뭘로 쓰는지가 먼저야.', '적성·성공 환경·이직 시기는 아래 리포트에 있어.'],
+    'money-move': ['때를 아는 사람은 안 서둘러도 앞서 가.', '대운 표와 다음 판은 아래 리포트에 있어.'],
+    'money-side': ['혼자 벌수록 문서와 통장이 먼저야.', '동업 주의와 돈 관리법은 아래 리포트에 있어.'],
+    'packpok-main': ['성격 고치라는 게 아니야. 그 장면을 피하라는 거야.', '급소와 스트레스 패턴은 아래 리포트에 더 있어.'],
+    'packpok-weapon': ['무기는 만드는 게 아니라 이미 손에 있어.', '반전 매력과 쓰는 법은 아래 리포트에 있어.'],
+    'packpok-relation': ['집착은 애정이 깊다는 뜻이야. 방식만 바꾸면 돼.', '관계 패턴과 귀인은 아래 리포트에 있어.'],
+    'newyear-main': ['2027년은 익히는 해야. 서두르면 체력이 먼저 나가.', '월별 흐름과 개운법은 아래 리포트에 있어.'],
+    'newyear-daeun': ['10년은 준비한 사람한테만 판을 열어.', '대운 표와 다음 판 준비는 아래 리포트에 있어.']
+  };
+
+  function closeCut(c, theme, key) {
+    var lines = CLOSE_LINE[key] || CLOSE_LINE['jeontong-total'];
     return {
-      id: 'closing', shot: 'sky', face: 'r', mood: 'dawn', impact: 1,
-      chips: chips || ['심층 리포트 ' + deep.totalChars.toLocaleString('ko-KR') + '자',
-        '읽는 시간 약 ' + Math.max(1, Math.round(deep.totalChars / 480)) + '분'],
-      lines: [
-        mark('여기까지가 큰 그림이야. 세부는 네 사주마다 다르니까.', ['큰 그림']),
-        '더 깊은 풀이는 아래 **전체 리포트**에 있어. 결과 카드로 저장하거나 공유해봐.'
-      ],
+      id: 'closing', shot: 'sky', face: 'r', mood: 'dawn', expr: 'warm', impact: 1,
+      chips: ['심층 리포트 ' + c.deepChars + '자', '읽는 시간 약 ' + c.readMin + '분',
+        theme ? theme.catLabel : '전체'],
+      lines: [lines[0], lines[1]],
       actions: [
         { label: '결과 카드로 저장', run: 'card' },
         { label: '친구한테 공유', run: 'share' },
@@ -427,436 +2063,49 @@
     };
   }
 
-  /* 테마별 컷 묶음 — 첫 컷 + 고른 순서 + 마지막 컷 */
-  function assemble(c, map, order, ASK, OVR) {
-    var out = [openCut(c)];
-    (order || []).forEach(function (id) {
-      var b = map[id];
-      if (!b) return;
-      b.chips = (b.chips || []).filter(function (x) { return !!x; }).slice(0, 4);
-      if (OVR && OVR[b.id]) b.ask = OVR[b.id];
-      else if (ASK && ASK[b.id]) b.ask = ASK[b.id];
-      out.push(b);
-    });
-    out.push(closeCut(c));
-    return out;
-  }
-
-  function money27Line(y27) {
-    var s = y27.ganSipsin;
-    if (s === '정재' || s === '편재') return '돈 물길이 트이니까 둑부터 쌓아.';
-    if (s === '정관' || s === '편관') return '이름과 자리가 오르니까 준비한 걸 내놔.';
-    if (s === '겁재') return '경쟁이랑 변동이 크니까 큰 지출은 한 박자 늦춰.';
-    return '벌이기보다 다지기에 좋은 해야.';
-  }
-  function loveHit27(chart, y27) {
-    var star = chart.input.gender === 'm' ? ['정재', '편재'] : ['정관', '편관'];
-    return star.indexOf(y27.ganSipsin) >= 0 || star.indexOf(y27.jiSipsin) >= 0;
-  }
-
-  /* ---------- 연애·도파민 : 배우자 자리 → 원하는 상 → 갈등 → 인연 시기 → 조언 ---------- */
-  var LOVE_ASK = {
-    'l-seat': '배우자 자리부터 볼래',
-    'l-want': '내 이상형은?',
-    'l-style': '내 연애 스타일은?',
-    'l-pattern': '왜 자꾸 어긋날까?',
-    'l-match': '잘 맞는 띠는?',
-    'l-timing': '인연은 언제 와?',
-    'l-advice': '연애 조언 해줘',
-    'l-wed': '결혼 생활은 어떨까',
-    'l-som': '다가갈 타이밍은?',
-    'l-reunion': '재회할 수 있을까',
-    'l-newface': '새 인연은 올까',
-    'l-end': '한 줄로 정리해줘'
+  var CAST_OF_CAT = { jeontong: 'doryeong', love: 'seonnyeo', money: 'chic', packpok: 'chic', newyear: 'chic' };
+  var FLOW_OF_THEME = {
+    'jeontong-total': cutsTotal,
+    'jeontong-ilju': cutsIlju,
+    'jeontong-strength': cutsStrength,
+    'jeontong-remedy': cutsRemedy,
+    'love-main': cutsLoveMain,
+    'love-spouse': cutsLoveSpouse,
+    'love-som': cutsLoveSom,
+    'love-reunion': cutsLoveReunion,
+    'money-main': cutsMoneyMain,
+    'money-job': cutsMoneyJob,
+    'money-move': cutsMoneyMove,
+    'money-side': cutsMoneySide,
+    'packpok-main': cutsPackpok,
+    'packpok-weapon': cutsWeapon,
+    'packpok-relation': cutsRelation,
+    'newyear-main': cutsNewyear,
+    'newyear-daeun': cutsDaeun
   };
 
-  function loveBeats(chart, theme) {
-    var c = themeCtx(chart, theme);
-    var prof = c.prof, DG = prof.deepGan, TS = prof.sipsin, y = c.y, J = c.ji;
-    var y27 = c.y27, nxt = c.nxt;
-    var elemBands = prof.elemAnimals.join('·');
-    var partnerBands = prof.partnerAnimals.join('·');
-    var nowHit = loveHit27(chart, y27);
-    var star = chart.input.gender === 'm' ? ['정재', '편재'] : ['정관', '편관'];
-    var nxtHit = !!(nxt && (star.indexOf(nxt.ganSipsin) >= 0 || star.indexOf(nxt.jiSipsin) >= 0));
-    var nowStar = star.indexOf(y27.ganSipsin) >= 0 ? y27.ganSipsin
-      : (star.indexOf(y27.jiSipsin) >= 0 ? y27.jiSipsin : '');
-    var timingLines = nowHit
-      ? ['2027 정미년이 인연의 문 열리는 해야.', nowStar + ' 운이 들어오니까 나가는 자리를 만들어.']
-      : nxtHit
-        ? ['다음 ' + nxt.ganzi + ' 대운(' + nxt.startAge + '세부터)에 인연의 문이 열려.', '그 전까지 네 생활 정돈해두면 만남의 질이 달라져.']
-        : ['인연의 별이 크게 드러나는 때는 아직 아니야.', '찾기보다 생활 반경을 넓히는 쪽이 효율적이야.'];
-
-    var map = {
-      'l-seat': {
-        id: 'l-seat', shot: 'mid', face: 'r', mood: 'rose',
-        chips: [J.name + ' 일지', J.keyword, '배우자 자리'],
-        lines: bub(['배우자 자리는 일지 ' + J.name + '. ' + J.keyword + ' 결이야.',
-          '여기 앉는 사람은 네 하루를 같이 보내는 사람. 얼굴보다 리듬이 중요해.'], [J.name, J.keyword])
-      },
-      'l-want': {
-        id: 'l-want', shot: 'close', face: 'l', mood: 'dawn',
-        chips: ['이상형', '용신 ' + y.elem, c.g.short],
-        lines: bub(['곁에 두고 싶은 사람은 ' + DG.spouseWant + '.',
-          '그 사람이 오면 ' + y.elem + ' 기운이 차올라. 그게 너한테 편한 조합이야.'], [DG.spouseWant])
-      },
-      'l-style': {
-        id: 'l-style', shot: 'mid', face: 'l', mood: 'violet',
-        chips: [c.g.short, '연애 스타일', J.keyword],
-        lines: bub(['연애할 때 너는 ' + c.g.short + ' 기운으로 움직여.',
-          '좋아하면 티는 나는데, 정작 말은 늦게 꺼내서 손해 봐.'], [c.g.short])
-      },
-      'l-pattern': {
-        id: 'l-pattern', shot: 'close', face: 'r', mood: 'crimson',
-        chips: ['반복 갈등', TS.weak, '고칠 지점'],
-        lines: bub(['연애에서 반복되는 건 ' + TS.weak + ' 때문이야.',
-          '그 장면 나오면 한 박자 멈춰. 이기려는 순간 관계가 깨져.'], [TS.weak])
-      },
-      'l-match': {
-        id: 'l-match', shot: 'sky', face: 'l', mood: 'jade',
-        chips: prof.elemAnimals.slice(0, 2).concat(prof.partnerAnimals.slice(0, 2)),
-        lines: bub(['잘 맞는 상대는 ' + elemBands + ' 쪽이야. ' +
-          (partnerBands ? partnerBands + '도 귀인이고.' : '대화 속도가 비슷한 사람이 답이야.'),
-          '띠보다 중요한 건 말의 온도야.'], [elemBands])
-      },
-      'l-timing': {
-        id: 'l-timing', shot: 'sky', face: 'r', mood: 'blue',
-        chips: ['2027 ' + y27.ganSipsin + ' 운', nxt ? '다음 대운 ' + nxt.ganzi : '대운 전',
-          chart.input.gender === 'm' ? '배우자성: 재성' : '배우자성: 관성'],
-        lines: bub(timingLines, ['2027 정미년'])
-      },
-      'l-advice': {
-        id: 'l-advice', shot: 'mid', face: 'l', mood: 'sand',
-        chips: ['연애 처방', y.elem + ' 기운', '매일 하나'],
-        lines: bub(['싸울 때 ' + (prof.siksang >= 2 ? '말이 먼저 나가는 것' : '서운함을 쌓아두는 것') + '만 조심해.',
-          '같이 할 규칙 하나만 정해. ' + prof.deepElem.habit + '.'], ['작은 규칙'])
-      },
-      'l-wed': {
-        id: 'l-wed', shot: 'mid', face: 'r', mood: 'gold',
-        chips: ['결혼 생활', J.keyword, prof.gwan >= 1 ? '역할 분담' : '둘의 규칙'],
-        lines: bub(['일지 ' + J.name + ' 결은 살림에서도 그대로 나와.',
-          '규칙 먼저 정하는 쪽이 오래가. 밥 시간, 돈 통장부터.'], [J.keyword])
-      },
-      'l-som': {
-        id: 'l-som', shot: 'close', face: 'r', mood: 'rose',
-        chips: ['다가갈 타이밍', c.g.short, '상대 온도'],
-        lines: bub(['마음은 소리가 없어도 글자엔 남아.',
-          '재촉하지 말고 ' + (prof.siksang >= 2 ? '말보다 행동으로 보여줘.' : '한 번에 하나씩 다가가.')], ['타이밍'])
-      },
-      'l-reunion': {
-        id: 'l-reunion', shot: 'close', face: 'l', mood: 'indigo',
-        chips: ['재회', '이별의 원인', TS.weak],
-        lines: bub(['이별 원인은 대개 ' + TS.weak + '에서 왔어.',
-          prof.jae + prof.gwan > 0 ? '남은 인연 자리가 아직 안 비었어.' : '인연 자리가 비어서 새 사람이 먼저 올 수 있어.'], [TS.weak])
-      },
-      'l-newface': {
-        id: 'l-newface', shot: 'mid', face: 'r', mood: 'dawn',
-        chips: ['새 인연', y.elem + ' 기운', prof.elemAnimals[0]],
-        lines: bub(['새 인연은 ' + elemBands + ' 쪽에서 와.',
-          '옛 사람 붙잡고 있는 동안엔 그 문이 안 열려.'], [elemBands])
-      },
-      'l-end': {
-        id: 'l-end', shot: 'sky', face: 'l', mood: 'rose', impact: 1,
-        chips: ['한 줄 정리', J.name + ' 일지', y.elem + ' 기운'],
-        lines: bub(['정리하면 ' + J.keyword + ' 결 가진 사람, ' +
-          (nowHit ? '2027년이 인연의 문이야.' : nxtHit ? nxt.ganzi + ' 대운이 인연의 문이야.' : '지금은 네 자리 다지는 때야.'),
-          '찾지 말고 자리를 만들어.'], ['인연의 문'])
-      }
-    };
-
-    var order = ({
-      'love-main': ['l-seat', 'l-style', 'l-want', 'l-pattern', 'l-match', 'l-timing', 'l-advice', 'l-end'],
-      'love-spouse': ['l-seat', 'l-want', 'l-wed', 'l-match', 'l-pattern', 'l-timing', 'l-advice', 'l-end'],
-      'love-som': ['l-style', 'l-som', 'l-want', 'l-pattern', 'l-match', 'l-timing', 'l-advice', 'l-end'],
-      'love-reunion': ['l-reunion', 'l-pattern', 'l-newface', 'l-match', 'l-timing', 'l-advice', 'l-end']
-    })[theme.key] || ['l-seat', 'l-want', 'l-pattern', 'l-match', 'l-timing', 'l-advice', 'l-end'];
-
-    var ask = theme.key === 'love-spouse' ? { 'l-timing': '결혼 시기는?' }
-      : theme.key === 'love-som' ? { 'l-timing': '그 사람과 될까?' } : null;
-    return assemble(c, map, order, LOVE_ASK, ask);
-  }
-
-  /* ---------- 재물·역전 : 새는 구멍 → 재물 그릇 → 맞는 일 → 직장 vs 사업 → 시기 ---------- */
-  var MONEY_ASK = {
-    'm-habit': '돈 새는 구멍은?',
-    'm-leak': '어디서 새는 거야?',
-    'm-bowl': '내 재물 그릇은?',
-    'm-work': '돈 되는 일은?',
-    'm-org': '직장과 사업, 뭐가 맞아?',
-    'm-invest': '투자는 해도 될까?',
-    'm-timing': '돈은 언제 풀려?',
-    'm-advice': '돈 관리 조언 해줘',
-    'm-career': '피할 자리는 어디야?',
-    'm-jend': '한 줄로 정리해줘',
-    'm-end': '한 줄로 정리해줘'
-  };
-
-  function moneyBeats(chart, theme) {
-    var c = themeCtx(chart, theme);
-    var prof = c.prof, DG = prof.deepGan, TS = prof.sipsin, y = c.y;
-    var C = prof.count, y27 = c.y27, cur = c.cur;
-    var jobs = DG.jobs || [];
-    var bowl = C['편재'] > C['정재'] ? '편재가 더 많아서 돈이 크게 돌아 들어오는 그릇이야.'
-      : C['정재'] > C['편재'] ? '정재가 더 많아서 차곡차곡 쌓이는 그릇이야.'
-        : '정재랑 편재가 반반이라 안정이랑 변동을 같이 가져가.';
-    if (prof.jae === 0) bowl = '재성이 원국에 안 드러나서, 관리하는 시스템에서 돈이 모이는 그릇이야.';
-
-    var map = {
-      'm-habit': {
-        id: 'm-habit', shot: 'mid', face: 'l', mood: 'gold',
-        chips: ['돈 모으는 습관', '재성 ' + prof.jae + '개', '새는 곳 ' + y.gisin],
-        lines: bub(['돈은 버는 힘보다 막는 힘에서 모여.',
-          '네 습관은 ' + prof.deepElem.habit + '. 이거부터 고정해.'], ['막는 힘'])
-      },
-      'm-leak': {
-        id: 'm-leak', shot: 'close', face: 'r', mood: 'crimson',
-        chips: ['새는 구멍', '기신 ' + y.gisin, '비겁 ' + prof.bigo + '개'],
-        lines: bub(['새는 구멍은 ' + y.gisin + ' 기운 쪽.',
-          prof.bigo >= 2 ? '사람 문제로 나가는 돈이 많으니까 보증은 특히 조심해.' : '기분 따라 트는 지출이 구멍이야.'], ['구멍'])
-      },
-      'm-bowl': {
-        id: 'm-bowl', shot: 'sky', face: 'l', mood: 'jade',
-        chips: ['재성 ' + prof.jae + '개', '편재 ' + C['편재'], '정재 ' + C['정재']],
-        lines: bub([bowl, '재성 ' + prof.jae + '개, 식상 ' + prof.siksang + '개로 보는 그릇이야.'], [y.elem + ' 기운'])
-      },
-      'm-work': {
-        id: 'm-work', shot: 'mid', face: 'r', mood: 'sand',
-        chips: jobs.slice(0, 3).concat(['용신 ' + y.elem]),
-        lines: bub([jobs.slice(0, 2).join('·') + ' 쪽이 네 자리야.',
-          '용신 ' + y.elem + ' 기운 도는 ' + prof.deepElem.jobField + '도 좋아.'], [jobs[0]])
-      },
-      'm-org': {
-        id: 'm-org', shot: 'close', face: 'l', mood: 'violet',
-        chips: ['직장 vs 사업', '관성 ' + prof.gwan + '개', chart.strength],
-        lines: bub([prof.gwan >= 2 ? '관성이 ' + prof.gwan + '개라 조직에서 자리 잡는 쪽이 편해.'
-          : prof.gwan === 0 ? '관성이 없으니까 남 밑에 오래 있기는 답답한 팔자야.'
-            : '관성이 적당해서 조직이든 독립이든 골라도 돼.',
-        chart.strength === '신강' ? '밀 힘은 있으니까 사람 쓰는 법이랑 돈 관리부터 배워.' : '혼자 다 떠안지 말고 동료랑 시스템부터 만들어.'], ['독립'])
-      },
-      'm-invest': {
-        id: 'm-invest', shot: 'mid', face: 'r', mood: 'blue',
-        chips: ['투자 성향', '기신 ' + y.gisin, y.group === '재성' ? '내 수입원' : '분산'],
-        lines: bub([y.group === '재성' ? '용신이 재성이라 네가 만든 수입원이 답이야.' : '모르는 자산은 비중을 확 줄여.',
-          '투자는 ' + c.g.short + ' 기운대로. ' + (prof.siksang >= 2 ? '기세 타는 승부가 제일 위험해.' : '오래 볼 수 있는 것만 담아.')], ['투자'])
-      },
-      'm-timing': {
-        id: 'm-timing', shot: 'sky', face: 'l', mood: 'night',
-        chips: ['2027 ' + y27.ganzi, y27.ganSipsin + ' 운', cur ? '대운 ' + cur.ganzi : '대운 전'],
-        lines: bub([cur ? (prof.daeunTalk[cur.ganSipsin] || '지금 ' + cur.ganzi + ' 대운 흐름이야.') : '아직 대운 전. 지금은 기반 다지는 때야.',
-          '2027년은 ' + y27.ganSipsin + ' 운. ' + money27Line(y27)], ['2027년'])
-      },
-      'm-move': {
-        id: 'm-move', shot: 'mid', face: 'r', mood: 'blue',
-        chips: ['움직일 때', '버틸 때', '2027 ' + y27.ganzi],
-        lines: bub(['움직이는 때는 ' + (cur ? cur.ganSipsin + ' 대운 끝나기 전' : '대운 바뀌는 해') + '이야.',
-          '2027년은 ' + (y27.ganSipsin === '정관' || y27.ganSipsin === '편관' ? '자리가 오르니까 옮길 명분이 생겨.' : '준비 마치고 판 저울질하기 좋은 해야.')], ['움직이는 때'])
-      },
-      'm-career': {
-        id: 'm-career', shot: 'close', face: 'r', mood: 'sand',
-        chips: ['피할 자리', '성공 환경', y.elem + ' 기운'],
-        lines: bub(['연봉보다 환경부터 봐.',
-          '네가 지치는 자리는 ' + prof.gisinDeep.avoidPattern + ' 쪽이야.'], ['환경'])
-      },
-      'm-jend': {
-        id: 'm-jend', shot: 'sky', face: 'l', mood: 'jade', impact: 1,
-        chips: ['한 줄 정리', jobs[0], chart.strength],
-        lines: bub(['정리하면 ' + jobs[0] + ' 쪽에서 ' + c.g.strength + '이 터지는 사주야.',
-          prof.gwan >= 1 ? '조직에서 자리 밟은 뒤에 움직여.' : '내 이름 건 일로 바로 나가.'], [jobs[0]])
-      },
-      'm-advice': {
-        id: 'm-advice', shot: 'mid', face: 'r', mood: 'jade',
-        chips: ['통장 셋', '자동이체', y.gisin + ' 지출 상한'],
-        lines: bub(['생활비·비상금·투자, 통장 셋으로 나눠.',
-          y.gisin + ' 기운 키우는 지출엔 상한 걸어.'], ['통장 셋'])
-      },
-      'm-end': {
-        id: 'm-end', shot: 'sky', face: 'l', mood: 'gold', impact: 1,
-        chips: ['한 줄 정리', '재물 그릇', '재성 ' + prof.jae + '개'],
-        lines: bub(['정리하면 ' + (prof.jae === 0 ? '막는 힘' : '한 우물') + '에서 돈이 모이는 사주야.',
-          prof.gwan >= 1 ? '조직에서 자리 밟으며 모아.' : '내 이름 건 일에서 단가를 올려.'], ['한 우물'])
-      }
-    };
-
-    var order = ({
-      'money-main': ['m-habit', 'm-leak', 'm-bowl', 'm-invest', 'm-timing', 'm-advice', 'm-end'],
-      'money-job': ['m-work', 'm-org', 'm-career', 'm-bowl', 'm-timing', 'm-jend'],
-      'money-move': ['m-timing', 'm-move', 'm-org', 'm-work', 'm-career', 'm-jend'],
-      'money-side': ['m-habit', 'm-leak', 'm-bowl', 'm-org', 'm-timing', 'm-advice', 'm-end']
-    })[theme.key] || ['m-habit', 'm-leak', 'm-bowl', 'm-invest', 'm-timing', 'm-advice', 'm-end'];
-
-    var ask = theme.key === 'money-move' ? { 'm-timing': '지금 움직여도 될까?', 'm-move': '언제가 좋을까?' }
-      : theme.key === 'money-job' ? { 'm-timing': '언제 옮기는 게 좋아?' }
-        : theme.key === 'money-side' ? { 'm-org': '혼자 벌어도 될까?' } : null;
-    return assemble(c, map, order, MONEY_ASK, ask);
-  }
-
-  /* ---------- 팩폭·마라맛 : 내면 → 급소 → 새는 습관 → 멘탈 → 반전 무기 ---------- */
-  var PACKPOK_ASK = {
-    'p-inner': '내 속마음은?',
-    'p-caution': '내 급소가 뭐야?',
-    'p-drain': '뭐가 발목 잡아?',
-    'p-mental': '멘탈 관리법은?',
-    'p-weapon': '내 반전 무기는?',
-    'p-fix': '한 줄 처방 해줘',
-    'p-relation': '인간관계 패턴은?',
-    'p-end': '한 줄로 정리해줘'
-  };
-
-  function packpokBeats(chart, theme) {
-    var c = themeCtx(chart, theme);
-    var prof = c.prof, DG = prof.deepGan, TS = prof.sipsin, y = c.y;
-    var EI = prof.elementInfo;
-
-    var map = {
-      'p-inner': {
-        id: 'p-inner', shot: 'close', face: 'l', mood: 'violet',
-        chips: ['내면', DG.words[0], DG.words[1]],
-        lines: bub(['사람들이 보는 너랑 네 속은 달라. ' + DG.talk,
-          DG.words[0] + ' 쪽이 진짜 너야.'], ['속'])
-      },
-      'p-caution': {
-        id: 'p-caution', shot: 'mid', face: 'r', mood: 'crimson', impact: 1,
-        chips: ['급소', TS.weak, DG.words[2]],
-        lines: bub(['제일 조심할 흠은 ' + TS.weak + '.',
-          '이게 나오는 순간 판이 뒤집혀. 사람도 돈도.'], [TS.weak])
-      },
-      'p-drain': {
-        id: 'p-drain', shot: 'close', face: 'l', mood: 'gold',
-        chips: ['새는 습관', TS.weak, '기신 ' + y.gisin],
-        lines: bub(['무기 깎아먹는 습관은 ' + prof.gisinDeep.avoidPattern + '.',
-          '그게 ' + TS.weak + '을 키워.'], [TS.weak])
-      },
-      'p-mental': {
-        id: 'p-mental', shot: 'sky', face: 'r', mood: 'jade',
-        chips: ['멘탈 관리', '용신 ' + y.elem, EI.color],
-        lines: bub(['멘탈은 ' + EI.activity + ' 같은 걸로 몸부터 움직이는 게 답이야.',
-          '색은 ' + EI.color + ', 방향은 ' + EI.place + '.'], [EI.color])
-      },
-      'p-weapon': {
-        id: 'p-weapon', shot: 'mid', face: 'l', mood: 'dawn', impact: 1,
-        chips: ['반전 무기', c.g.short, DG.words[0]],
-        lines: bub(['반전 무기는 ' + c.g.strength + '.',
-          '이건 만드는 게 아니라 이미 손에 있는 도구야.'], [c.g.strength])
-      },
-      'p-fix': {
-        id: 'p-fix', shot: 'mid', face: 'r', mood: 'sand',
-        chips: ['한 줄 처방', y.elem + ' 기운', '매일 하나'],
-        lines: bub(['한 줄 처방은 이거야. ' + prof.deepElem.habit + '.',
-          '이거 하나만 지켜도 절반은 개운돼.'], ['개운'])
-      },
-      'p-relation': {
-        id: 'p-relation', shot: 'mid', face: 'l', mood: 'rose',
-        chips: ['인간관계', c.ji.keyword, '갈등 포인트'],
-        lines: bub(['가까운 사람한테 특히 세게 나와.',
-          '말의 온도부터 낮춰. ' + c.ji.keyword + ' 결이라 선 넘으면 바로 티 나.'], ['관계'])
-      },
-      'p-end': {
-        id: 'p-end', shot: 'sky', face: 'r', mood: 'violet', impact: 1,
-        chips: ['한 줄 정리', TS.weak, DG.words[0]],
-        lines: bub(['정리하면 ' + TS.weak + '만 피하면 ' + DG.words[0] + '이 살아나.',
-          '성격 고치지 말고 상황을 피해.'], [TS.weak])
-      }
-    };
-
-    var order = ({
-      'packpok-main': ['p-inner', 'p-caution', 'p-drain', 'p-mental', 'p-weapon', 'p-fix', 'p-end'],
-      'packpok-weapon': ['p-weapon', 'p-inner', 'p-caution', 'p-drain', 'p-mental', 'p-fix', 'p-end'],
-      'packpok-relation': ['p-relation', 'p-inner', 'p-caution', 'p-drain', 'p-mental', 'p-fix', 'p-end']
-    })[theme.key] || ['p-inner', 'p-caution', 'p-drain', 'p-mental', 'p-weapon', 'p-fix', 'p-end'];
-
-    return assemble(c, map, order, PACKPOK_ASK);
-  }
-
-  /* ---------- 2027·케미 : 2027 세운 → 대운 → 상·하반기 → 돈·인연 ---------- */
-  var NEWYEAR_CUT_ASK = {
-    'n-seun': '2027 총운부터',
-    'n-daeun': '대운은 어떻게 흘러?',
-    'n-half': '상·하반기 흐름은?',
-    'n-money': '2027 돈은?',
-    'n-love': '2027 인연은?',
-    'n-advice': '2027 개운 팁은?',
-    'n-end': '한 줄로 정리해줘'
-  };
-
-  function newyearCuts(chart, theme) {
-    var c = themeCtx(chart, theme);
-    var prof = c.prof, y = c.y, y27 = c.y27, cur = c.cur, nxt = c.nxt, EI = prof.elementInfo;
-    var loveHit = loveHit27(chart, y27);
-
-    var map = {
-      'n-seun': {
-        id: 'n-seun', shot: 'close', face: 'r', mood: 'gold',
-        chips: ['2027 정미', y27.ganSipsin + ' 운', y27.jiSipsin + ' 운'],
-        lines: bub(['2027년은 정미(丁未)년, ' + y27.ganSipsin + ' 운이 들어오는 해야.',
-          '작은 불이 흙을 데우는 해라서, 크게 터지기보다 익히는 쪽이 맞아.'], ['2027년'])
-      },
-      'n-daeun': {
-        id: 'n-daeun', shot: 'sky', face: 'l', mood: 'indigo',
-        chips: [cur ? '대운 ' + cur.ganzi : '대운 전', nxt ? '다음 ' + nxt.ganzi : '다음 판', chart.daeun.dirText + ' 대운'],
-        lines: bub([cur ? '지금은 ' + cur.ganzi + ' 대운, ' + cur.ganSipsin + ' 흐름이야.' : '아직 대운 전이야.',
-          nxt ? '다음 판은 ' + nxt.startAge + '세 ' + nxt.ganzi + ' 대운에 열려.' : '10년마다 판 바뀌니까 조급해하지 마.'], [nxt ? nxt.ganzi : ''])
-      },
-      'n-half': {
-        id: 'n-half', shot: 'mid', face: 'l', mood: 'jade',
-        chips: ['상반기 실행', '하반기 정리', '2027 흐름'],
-        lines: bub(['상반기 1~3월은 준비, 4~6월은 실행이야.',
-          '하반기 7~9월은 결과, 10~12월은 정리. 입춘(2/4) 지나며 판이 바뀌어.'], ['입춘'])
-      },
-      'n-money': {
-        id: 'n-money', shot: 'close', face: 'r', mood: 'sand',
-        chips: ['2027 재물', y27.ganSipsin, y27.jiSipsin],
-        lines: bub(['2027년은 ' + y27.ganSipsin + ' 운. ' + money27Line(y27),
-          '지지 ' + y27.jiSipsin + ' 기운도 같이 와.'], ['2027년'])
-      },
-      'n-love': {
-        id: 'n-love', shot: 'mid', face: 'l', mood: 'rose',
-        chips: ['2027 인연', y27.ganSipsin, '배우자성 ' + (chart.input.gender === 'm' ? '재성' : '관성')],
-        lines: loveHit
-          ? bub(['2027년은 인연의 문이 열리는 해야.', '나가는 자리 만들면 사람이 따라와.'], ['인연의 문'])
-          : bub(['2027년은 인연의 문이 크게 안 열려.', '내 자리 다지면 만남의 질이 달라져.'], ['인연'])
-      },
-      'n-advice': {
-        id: 'n-advice', shot: 'mid', face: 'r', mood: 'jade',
-        chips: ['개운', y.elem + ' 기운', EI.color],
-        lines: bub(['개운은 거창할 거 없어. 색은 ' + EI.color + ', 방향은 ' + EI.place + '.',
-          '하루에 하나면 충분해.'], [EI.color])
-      },
-      'n-end': {
-        id: 'n-end', shot: 'sky', face: 'l', mood: 'dawn', impact: 1,
-        chips: ['한 줄 정리', y27.ganzi + '년', y.elem + ' 기운'],
-        lines: bub(['정리하면 ' + y.elem + ' 기운 키우는 해야.',
-          '상반기에 벌이고 하반기에 매듭지어.'], [y.elem + ' 기운'])
-      }
-    };
-
-    var order = ({
-      'newyear-main': ['n-seun', 'n-half', 'n-money', 'n-love', 'n-advice', 'n-end'],
-      'newyear-daeun': ['n-daeun', 'n-seun', 'n-half', 'n-money', 'n-advice', 'n-end']
-    })[theme.key] || ['n-seun', 'n-half', 'n-money', 'n-love', 'n-advice', 'n-end'];
-
-    var ask = theme.key === 'newyear-daeun' ? { 'n-seun': '2027년은 어때?' } : null;
-    return assemble(c, map, order, NEWYEAR_CUT_ASK, ask);
-  }
-
-  var FLOW_OF_CAT = { love: loveBeats, money: moneyBeats, packpok: packpokBeats, newyear: newyearCuts };
-
-  /* 테마 카테고리별 전용 대본으로 갈라보내고, 정통·총운은 기존 코스로 */
   function indexBeats(chart, themeKey) {
     var T = global.Themes;
     var theme = themeKey && T && T.map[themeKey] ? T.map[themeKey] : null;
-    var flow = theme && FLOW_OF_CAT[theme.cat];
-    if (flow) {
-      try {
-        var beats = flow(chart, theme);
-        if (beats && beats.length) {
-          return { cast: CAST_OF_CAT[theme.cat] || 'doryeong', role: theme.catLabel, beats: beats };
-        }
-      } catch (err) {
-        if (global.console && global.console.error) global.console.error('[story:theme]', err);
-      }
-    }
-    return indexBeatsJeontong(chart, themeKey);
+    var key = theme && FLOW_OF_THEME[theme.key] ? theme.key : 'jeontong-total';
+    var c = set(chart), GT = c.gt, JT = c.jt;
+    /* 리포트 글자 수는 컷 안내에만 쓴다 (무겁지 않게 한 번만) */
+    try {
+      var deep = c.F.deep(chart);
+      c.deepChars = deep.totalChars.toLocaleString('ko-KR');
+      c.readMin = Math.max(1, Math.round(deep.totalChars / 480));
+    } catch (e) { c.deepChars = '2천'; c.readMin = 5; }
+    var beats = FLOW_OF_THEME[key](chart);
+    var open = beats[0];
+    if (open) open.mood = MOOD_OF_TONE[(theme || { tone: 'gold' }).tone] || 'night';
+    beats.push(closeCut(c, theme, key));
+    return {
+      cast: theme ? (CAST_OF_CAT[theme.cat] || 'doryeong') : 'doryeong',
+      role: theme ? theme.catLabel : null,
+      beats: beats
+    };
   }
+  var MOOD_OF_TONE = { gold: 'gold', rose: 'rose', jade: 'jade', violet: 'violet', ember: 'crimson', sky: 'blue' };
 
   /* ---------- 대화 대본 만들기 : 궁합 ---------- */
   var SAENG = { '목': '화', '화': '토', '토': '금', '금': '수', '수': '목' };

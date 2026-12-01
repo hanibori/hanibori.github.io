@@ -325,6 +325,27 @@
       '</button>' +
       '<div class="sf-body" id="sf-body" hidden>';
 
+    /* 한눈에 보는 핵심 — 근거·피할 패턴·실전 액션 */
+    var bp = F.blueprint ? F.blueprint(chart) : null;
+    if (bp) {
+      html += '<div class="card block bp">' +
+        '<div class="bp-head"><h3><span class="dot"></span>한눈에 보는 핵심</h3>' +
+        '<p class="bp-line">' + esc(bp.oneLine) + '</p></div>' +
+        '<div class="chips">' + bp.keywords.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>' +
+        '<div class="bp-grid">' +
+          '<div class="bp-row bp-evi"><span class="bp-k">사주 근거</span><div class="bp-v">' +
+            bp.evidence.map(function (e) { return '<div class="bp-item"><b>' + esc(e.k) + '</b><span>' + esc(e.v) + '</span></div>'; }).join('') +
+          '</div></div>' +
+          '<div class="bp-row bp-warn"><span class="bp-k">피할 패턴</span><div class="bp-v">' +
+            bp.avoid.map(function (v) { return '<div class="bp-item"><span>' + esc(v) + '</span></div>'; }).join('') +
+          '</div></div>' +
+          '<div class="bp-row bp-act"><span class="bp-k">실전 액션</span><div class="bp-v">' +
+            bp.actions.map(function (v, i) { return '<div class="bp-item"><b>' + (i + 1) + '</b><span>' + esc(v) + '</span></div>'; }).join('') +
+          '</div></div>' +
+        '</div>' +
+      '</div>';
+    }
+
     /* 여덟 글자 */
     html += '<div class="pillars vn-pillars">' +
       pillarHTML('시주', chart.pillars.hour, false) +
@@ -362,7 +383,7 @@
     /* 심층 리포트 */
     html += '<div class="report-head">' +
       '<div class="report-kicker">DEEP READING</div>' +
-      '<h3>' + (theme ? esc(theme.name) + ' · ' : '') + '심층 리포트 7가지</h3>' +
+      '<h3>' + (theme ? esc(theme.name) + ' · ' : '') + '심층 리포트 ' + deep.sections.length + '가지</h3>' +
       '<p>일간·일지·십신·신강신약·용신·대운·2027 세운을 겹쳐 읽은 풀이입니다. 약 ' +
       deep.totalChars.toLocaleString('ko-KR') + '자, 읽는 시간 약 ' + readMin + '분.</p>' +
       '<div class="report-tools">' +

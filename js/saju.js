@@ -468,6 +468,9 @@
       dayGan: dayGan, gender: input.gender, birthJd: jd, solar: solar, now: opt.now || null
     });
 
+    /* 원국 관계·신살·12운성·공망 — 풀이가 ‘어느 글자 때문에’를 짚을 수 있게 */
+    var gicho = buildGicho({ pillars: pillars, dayGan: dayGan, dayJi: dayJi });
+
     return {
       input: input,
       solar: solar,
@@ -475,6 +478,7 @@
       jd: jd,
       sajuYear: sajuYear,
       pillars: pillars,
+      gicho: gicho,
       dayMaster: dayMaster,
       elements: counts,
       weights: weights,
@@ -506,6 +510,205 @@
       if (d < bestDiff) { bestDiff = d; best = t; }
     });
     return best[1];
+  }
+
+  /* ============================================================
+     원국 관계(합·충·형·파·해·원진) · 신살 · 12운성 · 공망
+     - 여덟 글자 ‘사이’에서 실제로 걸리는 관계를 계산해 둔다.
+       풀이 문장은 이 결과에서 근거를 꺼내 쓴다.
+     ============================================================ */
+  var GAN_HAP = [[0, 5, '토'], [1, 6, '금'], [2, 7, '수'], [3, 8, '목'], [4, 9, '화']];
+  var GAN_CHUNG = [[0, 6], [1, 7], [2, 8], [3, 9]];
+  var BANGHAP = [[2, 3, 4, '목'], [5, 6, 7, '화'], [8, 9, 10, '금'], [11, 0, 1, '수']];
+  var HYUNG3 = [[2, 5, 8], [1, 10, 7]];      /* 인사신 · 축술미 */
+  var HYUNG2 = [[0, 3]];                      /* 자묘 */
+  var JA_HYUNG = [4, 6, 9, 11];               /* 진진 · 오오 · 유유 · 해해 */
+  var PA_PAIRS = [[0, 9], [1, 4], [2, 11], [3, 6], [5, 8], [7, 10]];
+  var HAE_PAIRS = [[0, 7], [1, 6], [2, 5], [3, 4], [8, 11], [9, 10]];
+  var WONJIN = [[0, 7], [1, 6], [2, 9], [3, 8], [4, 11], [5, 10]];
+  var POS_KO = { year: '년주', month: '월주', day: '일주', hour: '시주' };
+  var POS_JI = { year: '년지', month: '월지', day: '일지', hour: '시지' };
+  var POS_GAN = { year: '년간', month: '월간', day: '일간', hour: '시간' };
+  var UNSUNG = ['장생', '목욕', '관대', '건록', '제왕', '쇠', '병', '사', '묘', '절', '태', '양'];
+  var UNSUNG_START = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3];   /* 일간별 장생 자리 */
+  var DOHWA = [3, 9, 6, 0];     /* 인오술→묘 · 신자진→유 · 사유축→오 · 해묘미→자 */
+  var YEOKMA = [8, 2, 11, 5];
+  var HWAGAE = [10, 4, 1, 7];
+  var CHEONEUL = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [1, 7], [2, 6], [3, 5], [3, 5]];
+  var MUNCHANG = [5, 6, 8, 9, 8, 9, 11, 0, 2, 3];
+  var HONGYEOM = [6, 6, 2, 7, 4, 4, 10, 9, 0, 8];
+  var YANGIN = [3, null, 6, null, 6, null, 9, null, 0, null];
+  var GOEGANG = [[6, 4], [6, 10], [8, 4], [8, 10], [4, 10]];
+
+  function pairIn(list, a, b) {
+    return list.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); });
+  }
+  function guk(ji) {
+    if ([2, 6, 10].indexOf(ji) >= 0) return 0;   /* 인오술 화국 */
+    if ([8, 0, 4].indexOf(ji) >= 0) return 1;    /* 신자진 수국 */
+    if ([5, 9, 1].indexOf(ji) >= 0) return 2;    /* 사유축 금국 */
+    return 3;                                    /* 해묘미 목국 */
+  }
+  function unsungOf(gan, ji) {
+    var s = UNSUNG_START[gan];
+    var idx = GAN_YANG[gan] ? mod(ji - s, 12) : mod(s - ji, 12);
+    return UNSUNG[idx];
+  }
+  function gongmangOf(gan, ji) {
+    var i = 0;
+    while (i < 60 && !(i % 10 === gan && i % 12 === ji)) i++;
+    return [mod(i + 10, 12), mod(i + 11, 12)];
+  }
+  /* 천간 관계 */
+  function ganRel(a, b) {
+    if (a === b) return null;
+    var out = [];
+    GAN_HAP.forEach(function (p) {
+      if ((p[0] === a && p[1] === b) || (p[0] === b && p[1] === a)) out.push({ kind: '천간합', ko: '합', hanja: '合', to: p[2] });
+    });
+    GAN_CHUNG.forEach(function (p) {
+      if ((p[0] === a && p[1] === b) || (p[0] === b && p[1] === a)) out.push({ kind: '천간충', ko: '충', hanja: '沖' });
+    });
+    return out.length ? out : null;
+  }
+  /* 지지 관계 */
+  function jiRel(a, b) {
+    var out = [];
+    if (a === b) {
+      if (JA_HYUNG.indexOf(a) >= 0) out.push({ kind: '자형', ko: '형', hanja: '刑' });
+      return out.length ? out : null;
+    }
+    if (pairIn(YUKHAP, a, b)) out.push({ kind: '육합', ko: '육합', hanja: '六合' });
+    if (samhap(a, b)) out.push({ kind: '삼합', ko: '삼합', hanja: '三合', to: ['화', '수', '금', '목'][guk(a)] });
+    BANGHAP.forEach(function (g) {
+      if (g.indexOf(a) >= 0 && g.indexOf(b) >= 0) out.push({ kind: '방합', ko: '방합', hanja: '方合', to: g[3] });
+    });
+    if (pairIn(CHUNG, a, b)) out.push({ kind: '충', ko: '충', hanja: '沖' });
+    HYUNG3.forEach(function (g) {
+      if (g.indexOf(a) >= 0 && g.indexOf(b) >= 0) out.push({ kind: '형', ko: '형', hanja: '刑' });
+    });
+    if (pairIn(HYUNG2, a, b)) out.push({ kind: '형', ko: '형', hanja: '刑' });
+    if (pairIn(PA_PAIRS, a, b)) out.push({ kind: '파', ko: '파', hanja: '破' });
+    if (pairIn(HAE_PAIRS, a, b)) out.push({ kind: '해', ko: '해', hanja: '害' });
+    if (pairIn(WONJIN, a, b)) out.push({ kind: '원진', ko: '원진', hanja: '怨嗔' });
+    return out.length ? out : null;
+  }
+
+  function buildGicho(o) {
+    var P = o.pillars, dayGan = o.dayGan, dayJi = o.dayJi;
+    var keys = ['year', 'month', 'day'];
+    if (P.hour) keys.push('hour');
+    var list = [];
+
+    for (var i = 0; i < keys.length; i++) {
+      for (var j = i + 1; j < keys.length; j++) {
+        var ka = keys[i], kb = keys[j], pa = P[ka], pb = P[kb];
+        var gr = ganRel(pa.gan, pb.gan) || [];
+        gr.forEach(function (r) {
+          list.push({
+            kind: r.kind, ko: r.ko, hanja: r.hanja, to: r.to || null, side: 'gan',
+            a: ka, b: kb, aPos: POS_GAN[ka], bPos: POS_GAN[kb],
+            aChar: CHEON[pa.gan], bChar: CHEON[pb.gan],
+            aHanja: CHEON_HANJA[pa.gan], bHanja: CHEON_HANJA[pb.gan],
+            text: POS_GAN[ka] + ' ' + CHEON[pa.gan] + '·' + POS_GAN[kb] + ' ' + CHEON[pb.gan]
+          });
+        });
+        var jr = jiRel(pa.ji, pb.ji) || [];
+        jr.forEach(function (r) {
+          list.push({
+            kind: r.kind, ko: r.ko, hanja: r.hanja, to: r.to || null, side: 'ji',
+            a: ka, b: kb, aPos: POS_JI[ka], bPos: POS_JI[kb],
+            aChar: JI[pa.ji], bChar: JI[pb.ji],
+            aHanja: JI_HANJA[pa.ji], bHanja: JI_HANJA[pb.ji],
+            aJi: pa.ji, bJi: pb.ji,
+            text: POS_JI[ka] + ' ' + JI[pa.ji] + '·' + POS_JI[kb] + ' ' + JI[pb.ji]
+          });
+        });
+      }
+    }
+
+    var counts = { hap: 0, chung: 0, hyung: 0, pa: 0, hae: 0, wonjin: 0 };
+    list.forEach(function (r) {
+      if (r.kind === '천간합' || r.kind === '육합' || r.kind === '삼합' || r.kind === '방합') counts.hap++;
+      else if (r.kind === '천간충' || r.kind === '충') counts.chung++;
+      else if (r.kind === '형' || r.kind === '자형') counts.hyung++;
+      else if (r.kind === '파') counts.pa++;
+      else if (r.kind === '해') counts.hae++;
+      else if (r.kind === '원진') counts.wonjin++;
+    });
+
+    /* 신살 — 년지·일지 기준 삼합국으로 도화·역마·화개, 일간 기준 귀인·홍염·양인 */
+    var sals = [];
+    var bases = [{ k: 'year', ji: P.year.ji }, { k: 'day', ji: P.day.ji }];
+    ['dohwa', 'yeokma', 'hwagae'].forEach(function (kind) {
+      var table = kind === 'dohwa' ? DOHWA : kind === 'yeokma' ? YEOKMA : HWAGAE;
+      var seen = {};
+      bases.forEach(function (base) {
+        var target = table[guk(base.ji)];
+        keys.forEach(function (pk) {
+          if (P[pk].ji !== target) return;
+          var id = kind + pk;
+          if (seen[id]) return;
+          seen[id] = 1;
+          sals.push({
+            kind: kind,
+            name: kind === 'dohwa' ? '도화살' : kind === 'yeokma' ? '역마살' : '화개살',
+            hanja: kind === 'dohwa' ? '桃花' : kind === 'yeokma' ? '驛馬' : '華蓋',
+            pos: pk, where: POS_JI[pk], char: JI[P[pk].ji], charHanja: JI_HANJA[P[pk].ji],
+            base: POS_JI[base.k], baseChar: JI[base.ji]
+          });
+        });
+      });
+    });
+    /* 일간 기준 귀인·문창·홍염·양인 */
+    function dayGanSal(table, kind, name, hanja, extra) {
+      var targets = table === 'single' ? [] : table;
+      keys.forEach(function (pk) {
+        if (targets.indexOf(P[pk].ji) < 0) return;
+        sals.push({
+          kind: kind, name: name, hanja: hanja, pos: pk, where: POS_JI[pk], char: JI[P[pk].ji],
+          charHanja: JI_HANJA[P[pk].ji],
+          base: '일간', baseChar: CHEON[dayGan], baseHanja: CHEON_HANJA[dayGan]
+        });
+      });
+    }
+    dayGanSal(CHEONEUL[dayGan], 'cheoneul', '천을귀인', '天乙貴人');
+    dayGanSal([MUNCHANG[dayGan]], 'munchang', '문창귀인', '文昌貴人');
+    dayGanSal([HONGYEOM[dayGan]], 'hongyeom', '홍염살', '紅艶');
+    if (YANGIN[dayGan] !== null) dayGanSal([YANGIN[dayGan]], 'yangin', '양인살', '羊刃');
+    if (GOEGANG.some(function (p) { return p[0] === dayGan && p[1] === dayJi; })) {
+      sals.push({ kind: 'goegang', name: '괴강살', hanja: '魁罡', pos: 'day', where: '일주', char: JI[dayJi], charHanja: JI_HANJA[dayJi], base: '일주', baseChar: CHEON[dayGan] });
+    }
+    /* 공망 */
+    var gm = gongmangOf(dayGan, dayJi);
+    var gmHit = keys.filter(function (pk) { return gm.indexOf(P[pk].ji) >= 0; });
+
+    /* 12운성 */
+    var unsung = {};
+    keys.forEach(function (pk) { unsung[pk] = unsungOf(dayGan, P[pk].ji); });
+
+    /* 일지가 일간에 하는 일: 생(배우자궁이 나를 살림)·극·같음 */
+    var de = GAN_ELEM[dayGan], je = JI_ELEM[dayJi];
+    var daySeat = de === je ? 'same' : SAENG[je] === de ? 'saengIn' : GEUK[je] === de ? 'geukIn'
+      : SAENG[de] === je ? 'saengOut' : 'geukOut';
+
+    var has = {};
+    sals.forEach(function (s) { has[s.kind] = true; });
+
+    return {
+      list: list,
+      counts: counts,
+      sals: sals,
+      has: has,
+      gongmang: { jis: gm.map(function (x) { return JI[x]; }), pos: gmHit, posKo: gmHit.map(function (k) { return POS_JI[k]; }) },
+      unsung: unsung,
+      daySeat: daySeat,
+      /* 가장 눈에 띄는 관계 하나 (충 > 형 > 합 > 파 > 해 > 원진) */
+      strongest: list.slice().sort(function (a, b) {
+        var w = { '충': 6, '천간충': 5, '형': 5, '자형': 4, '육합': 3, '삼합': 3, '천간합': 3, '방합': 2, '파': 2, '해': 1, '원진': 1 };
+        return (w[b.kind] || 0) - (w[a.kind] || 0);
+      })[0] || null
+    };
   }
 
   /* ---------- 궁합 ---------- */
@@ -555,7 +758,9 @@
     sipsin: sipsin, build: build, compatibility: compatibility,
     ganjiName: ganjiName, ganjiHanja: ganjiHanja,
     elemGroup: elemGroup, groupElem: groupElem, weightedElements: weightedElements,
-    strengthOf: strengthOf, pickYongsin: pickYongsin, daeunInfo: daeunInfo, termName: termName
+    strengthOf: strengthOf, pickYongsin: pickYongsin, daeunInfo: daeunInfo, termName: termName,
+    ganRel: ganRel, jiRel: jiRel, unsungOf: unsungOf, gongmangOf: gongmangOf,
+    POS_KO: POS_KO, POS_JI: POS_JI, POS_GAN: POS_GAN, UNSUNG: UNSUNG
   };
 
   global.Saju = Saju;
