@@ -374,8 +374,8 @@
 
   function seatLine(c) {
     var s = c.gch.daySeat;
-    if (s === 'saengIn') return '일지 ' + c.j.name + '가 일간을 생해. 배우자 자리가 나를 살리는 자리야.';
-    if (s === 'geukIn') return '일지 ' + c.j.name + '가 일간을 누르는 자리. 곁에 있는 사람이 나를 조이는 쪽이야.';
+    if (s === 'saengIn') return '일지 ' + iga(c.j.name) + ' 일간을 생해. 배우자 자리가 나를 살리는 자리야.';
+    if (s === 'geukIn') return '일지 ' + iga(c.j.name) + ' 일간을 누르는 자리. 곁에 있는 사람이 나를 조이는 쪽이야.';
     if (s === 'same') return '일지가 일간과 같은 기운. 배우자는 나를 닮은 사람, 편한 만큼 부대끼기도 해.';
     if (s === 'saengOut') return '일지가 일간의 기운을 빼가는 자리. 내가 챙겨주는 쪽에 힘이 쏠려.';
     return '일지가 일간의 기운을 극하는 자리. 나를 다루는 쪽, 내가 눌리는 쪽이 갈려.';
@@ -528,7 +528,7 @@
         lines: L(
           c.il + ' 일주. 같은 날 태어나도 시 하나로 사람이 갈리는데, ' +
             (c.P.hour ? '넌 ' + c.P.hour.hangul + ' 시야.' : '넌 시를 모르니 여섯 글자로 볼게.'),
-          G.short + ' 위에 ' + J.name + '가 앉았어. 이 두 글자가 네 기본값이야.',
+          G.short + ' 위에 ' + iga(J.name) + ' 앉았어. 이 두 글자가 네 기본값이야.',
           [c.il, G.short]
         ),
         ask: '내 일주부터 봐줘'
@@ -537,7 +537,7 @@
         id: 'ij-outer', shot: 'mid', face: 'l', mood: 'dawn', expr: 'warm',
         chips: [G.short, G.keywords[0], G.keywords[1]],
         lines: L(
-          '처음 보는 사람은 너를 ' + G.short + '로 읽어. ' + G.keywords[0] + ', ' + G.keywords[1] + ' 쪽으로.',
+          '처음 보는 사람은 너를 ' + G.short + '로 읽어. ' + G.keywords[0] + '·' + G.keywords[1] + ' 쪽으로.',
           GT.look + '. 이 인상이 첫 3초를 결정해.',
           [G.short]
         ),
@@ -690,7 +690,7 @@
           chart.strength === '신강' ? '싸움은 정면이 맞아. 대신 이기는 것보다 이긴 뒤를 봐.'
             : chart.strength === '신약' ? '정면은 안 맞아. 사람을 붙이고 편을 만드는 쪽이 네 방식.'
               : '세를 보다가 결정해. 미루는 게 아니라 때를 보는 거야.',
-          '단, ' + prof.sipsin.weak + '이 나오는 순간에는 어떤 방식도 안 통해. 그 자리를 피해.',
+          '단, ' + iga(prof.sipsin.weak) + ' 나오는 순간에는 어떤 방식도 안 통해. 그 자리를 피해.',
           ['싸움']
         ),
         ask: '싸울 때 어떻게 해?'
@@ -729,7 +729,7 @@
         id: 'rm-why', shot: 'sky', face: 'l', mood: 'jade',
         chips: ['왜 ' + y.elem + '?', c.season, '세력 ' + chart.strength],
         lines: L(
-          '왜 ' + y.elem + '이냐. 네 사주는 ' + c.season + '생에 ' + chart.strength + '이라 ' + y.elem + '이 힘을 돌려.',
+          '왜 ' + y.elem + '이냐. 네 사주는 ' + c.season + '생에 ' + chart.strength + '이라 ' + iga(y.elem) + ' 힘을 돌려.',
           johu === 'winter' ? '특히 겨울 사주라 차가운 기운을 데워야 해. 온도가 곧 운이야.'
             : johu === 'summer' ? '여름 사주라 뜨거운 걸 식혀야 해. 물과 잠이 곧 운이야.'
               : '계절이 한쪽으로 안 치우쳐서 색과 리듬만 잡아도 충분해.',
@@ -781,7 +781,7 @@
         id: 'rm-end', shot: 'sky', face: 'r', mood: 'gold', expr: 'warm',
         chips: ['한 줄 정리', y.elem + ' 기운', y.gisin + ' 줄이기'],
         lines: L(
-          '정리하면 ' + y.elem + '을 더하고 ' + y.gisin + '을 빼는 것. 이게 전부야.',
+          '정리하면 ' + eul(y.elem) + ' 더하고 ' + eul(y.gisin) + ' 빼는 것. 이게 전부야.',
           '큰 결심 말고 매일 하나. 그게 10년 대운을 버티는 장치야.',
           [y.elem]
         ),
@@ -837,7 +837,7 @@
         id: 'lm-body', shot: 'mid', face: 'l', mood: 'violet',
         chips: [G.short, J.keyword, '일간 ' + G.keywords[0]],
         lines: L(
-          '겉으로 나오는 매력은 ' + G.short + '. ' + G.keywords[0] + '이 먼저 보여.',
+          '겉으로 나오는 매력은 ' + G.short + '. ' + iga(G.keywords[0]) + ' 먼저 보여.',
           '근데 사람이 오래 붙는 이유는 ' + J.keyword + ' 쪽이야. 첫인상과 잔상이 달라.',
           [G.short, J.keyword]
         ),
@@ -1155,7 +1155,7 @@
         chips: ['팩폭', '재회 확률', prof.sipsin.weak],
         lines: L(
           '팩폭할게. 재회는 상대가 아니라 네가 결정해.',
-          '같은 자리로 돌아가면 ' + prof.sipsin.weak + '이 또 나와. 그때 또 끊길 거야. 달라질 게 없으면 가지 마.',
+          '같은 자리로 돌아가면 ' + iga(prof.sipsin.weak) + ' 또 나와. 그때 또 끊길 거야. 달라질 게 없으면 가지 마.',
           ['재회']
         ),
         ask: '재회하면 잘 될까?'
@@ -1412,7 +1412,7 @@
         chips: cur ? [cur.ganSipsin + ' 운', REL_NAME[hitsCur[0] ? hitsCur[0].kind : ''] || '무충돌', cur.startYear + '년 시작'] : ['대운 전', '기반 다지기'],
         lines: cur ? L(
           '이 대운은 ' + cur.ganSipsin + ' 흐름. ' + c.prof.daeunTalk[cur.ganSipsin],
-          hitsCur.length ? '게다가 대운 지지 ' + cur.ganzi.slice(1) + '(' + jiHanja(cur.ji) + ')이 ' + josa(hitsCur[0].where, '과', '와') + ' ' + josa(hitsCur[0].kind, '으로', '로') + ' 부딪혀. 그 자리가 먼저 흔들려.'
+          hitsCur.length ? '게다가 대운 지지 ' + iga(cur.ganzi.slice(1) + '(' + jiHanja(cur.ji) + ')') + ' ' + josa(hitsCur[0].where, '과', '와') + ' ' + josa(hitsCur[0].kind, '으로', '로') + ' 부딪혀. 그 자리가 먼저 흔들려.'
             : '대운이 원국과 부딪히는 자리가 없어. 크게 흔들리진 않으니 준비한 만큼만 나가.',
           [cur.ganSipsin]
         ) : L(
@@ -1452,7 +1452,7 @@
         chips: [(c.cnt.chung || 0) ? '충 ' + c.cnt.chung + '개' : '충 없음', '형 ' + (c.cnt.hyung || 0) + '개', prof.sipsin.weak],
         lines: L(
           (c.cnt.chung || 0) ? '원국에 충이 ' + c.cnt.chung + '개 있어. 이 사주는 변동이 곧 기회지만, 준비 없이 뛰면 그대로 깨져.' : '원국에 충이 없어. 큰 변동을 스스로 만들지 않으면 판이 그대로야.',
-          '그래서 뛸 때는 ' + prof.sipsin.weak + '을 먼저 막아. 그게 안 막히면 새 판에서도 같은 자리에서 넘어져.',
+          '그래서 뛸 때는 ' + eul(prof.sipsin.weak) + ' 먼저 막아. 그게 안 막히면 새 판에서도 같은 자리에서 넘어져.',
           [prof.sipsin.weak]
         ),
         ask: '뛰면 뭐가 위험해?'
@@ -1636,7 +1636,7 @@
         id: 'pm-fix', shot: 'mid', face: 'r', mood: 'dawn', expr: 'warm',
         chips: ['처방', ts.weak, '한 문장'],
         lines: L(
-          '처방은 하나야. ' + ts.weak + '이 나올 상황을 아예 안 만드는 것.',
+          '처방은 하나야. ' + iga(ts.weak) + ' 나올 상황을 아예 안 만드는 것.',
           '성격 고치지 마. 대신 그 장면이 오면 3초 세고, 못 이기겠으면 자리를 떠. 그게 전부야.',
           ['3초']
         ),
@@ -1710,7 +1710,7 @@
         chips: ['안 터지는 이유', prof.sipsin.weak, '기신 ' + y.gisin],
         lines: L(
           '근데 왜 안 터지냐. 무기를 꺼내는 타이밍을 놓쳐서야.',
-          prof.sipsin.weak + '이 그 순간을 덮어. 그래서 이기는 자리에서도 한 발 물러나.',
+          iga(prof.sipsin.weak) + ' 그 순간을 덮어. 그래서 이기는 자리에서도 한 발 물러나.',
           [prof.sipsin.weak]
         ),
         ask: '왜 무기가 안 터져?'
@@ -1853,8 +1853,8 @@
         id: 'ny-struct', shot: 'sky', face: 'l', mood: 'indigo',
         chips: [ganRelY27.length ? ganRelY27[0].kind : '천간 무관', hits.length ? hits[0].kind + ' ' + hits[0].where : '지지 무충돌', '입춘 2/4'],
         lines: L(
-          ganRelY27.length ? '천간 정(丁)이 네 ' + chart.dayMaster.name + '와 ' + ganRelY27[0].kind + '이야. ' + (ganRelY27[0].kind === '천간합' ? '묶이는 해라 일이 붙어.' : '부딪히는 해라 말과 서류가 문제야.') : '천간 정(丁)은 네 일간과 직접 안 엮여. 큰 사건은 지지에서 와.',
-          hits.length ? '지지 미(未)가 ' + hits[0].where + '와 ' + hits[0].kind + '. 그 자리가 2027년의 사건 자리야.' : '지지 미(未)가 원국과 부딪히지 않아. 잔잔한 해야.',
+          ganRelY27.length ? '천간 정(丁)이 네 일간 ' + josa(chart.dayMaster.name, '과', '와') + ' ' + ganRelY27[0].kind + '이야. ' + (ganRelY27[0].kind === '천간합' ? '묶이는 해라 일이 붙어.' : '부딪히는 해라 말과 서류가 문제야.') : '천간 정(丁)은 네 일간과 직접 안 엮여. 큰 사건은 지지에서 와.',
+          hits.length ? '지지 미(未)가 ' + josa(hits[0].where, '과', '와') + ' ' + josa(hits[0].kind, '으로', '로') + ' 부딪혀. 그 자리가 2027년의 사건 자리야.' : '지지 미(未)가 원국과 부딪히지 않아. 잔잔한 해야.',
           ['미(未)']
         ),
         ask: '2027년 구조는?'
@@ -1956,7 +1956,7 @@
         chips: cur ? [cur.ganSipsin, cur.startAge + '~' + cur.endAge + '세', cur.startYear + '년'] : ['대운 전'],
         lines: cur ? L(
           '이 10년은 ' + cur.ganSipsin + ' 흐름. ' + c.prof.daeunTalk[cur.ganSipsin],
-          hitsCur.length ? '대운 지지가 ' + hitsCur[0].where + '와 ' + hitsCur[0].kind + '. 이 10년은 그 자리가 계속 흔들려.'
+          hitsCur.length ? '대운 지지가 ' + josa(hitsCur[0].where, '과', '와') + ' ' + josa(hitsCur[0].kind, '으로', '로') + ' 부딪혀. 이 10년은 그 자리가 계속 흔들려.'
             : '대운이 원국과 부딪히는 자리가 없어. 판은 조용하고, 실력이 쌓이는 10년이야.',
           [cur.ganSipsin]
         ) : L(
@@ -1970,7 +1970,7 @@
         id: 'nd-impact', shot: 'close', face: 'r', mood: 'crimson', expr: 'sharp', impact: 1,
         chips: [hitsCur.length ? hitsCur[0].kind + ' ' + hitsCur[0].where : '충돌 없음', '일지 ' + c.j.name, '월지 ' + c.P.month.jiName],
         lines: hitsCur.length ? L(
-          '가장 크게 흔들리는 건 ' + hitsCur[0].where + '. ' + hitsCur[0].kind + '이 걸려 있어.',
+          '가장 크게 흔들리는 건 ' + hitsCur[0].where + '. ' + iga(hitsCur[0].kind) + ' 걸려 있어.',
           DOM[(hitsCur[0].k)] + ' 자리니까, ' + (hitsCur[0].k === 'day' ? '배우자·내 몸' : hitsCur[0].k === 'month' ? '직장·부모' : hitsCur[0].k === 'year' ? '집안·초년' : '자식·말년') + ' 쪽에 변화가 와.',
           [hitsCur[0].where]
         ) : L(

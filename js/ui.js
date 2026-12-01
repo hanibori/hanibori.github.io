@@ -310,6 +310,8 @@
       secs.forEach(function (s) { if (!used[s.key]) ordered.push(s); });
       secs = ordered;
     }
+    /* 화면에 놓이는 순서대로 01, 02 … 번호를 다시 매긴다 (목차가 03 → 06 으로 건너뛰지 않게) */
+    secs.forEach(function (s, i) { s.no = String(i + 1).padStart(2, '0'); });
 
     /* 웹툰 한 컷 스테이지 (도사가 컷 안에서 직접 말을 건다) */
     html += '<div id="vn-root"></div>';
