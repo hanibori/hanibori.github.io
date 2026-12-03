@@ -59,8 +59,7 @@
     var g = ctx.createLinearGradient(0, 0, w * 0.4, h);
     g.addColorStop(0, stops[0]);
     g.addColorStop(0.55, stops[1]);
-    g.addColorStop(1, stops[2]);
-    ctx.fillStyle = g;
+    g.addColorStop(1, stops[2]);    ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
     var glow = ctx.createRadialGradient(w * 0.5, h * 0.04, 10, w * 0.5, h * 0.04, w * 0.9);
@@ -163,7 +162,7 @@
     var W = 1080, H = 1350;
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
-    bg(ctx, W, H, ["#2b0f1e", "#57163a", "#8f2150"]);
+    bg(ctx, W, H, ["#2b0f1e", "#4d1130", "#7a1a45"]);
     var cx = W / 2;
 
     brandLine(ctx, cx, 92);
@@ -234,7 +233,7 @@
     var W = 1080, H = 1920;
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
-    bg(ctx, W, H, ["#2b0f1e", "#57163a", "#8f2150"]);
+    bg(ctx, W, H, ["#2b0f1e", "#4d1130", "#7a1a45"]);
     var cx = W / 2;
 
     brandLine(ctx, cx, 128);
@@ -299,14 +298,33 @@
 
     // highlight
     if (d.highlight) {
-      var hy = cardY + 52;
-      ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      var hw = 920;
       ctx.font = "600 32px " + SANS;
-      var hyEnd = drawWrap(ctx, d.highlight, cx, hy, 860, 46, 2);
-      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      var lines = wrap(ctx, d.highlight, hw - 80);
+      if (lines.length > 2) lines = lines.slice(0, 2);
+      var textH = lines.length * 46;
+      var boxH = textH + 100;
+      var topY = cardY + 28;
+      var avail = (H - 250) - topY;
+      var boxY = topY + Math.max(0, (avail - boxH) / 2);
+
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      rr(ctx, cx - hw / 2, boxY, hw, boxH, 30);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = 2;
+      rr(ctx, cx - hw / 2, boxY, hw, boxH, 30);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 32px " + SANS;
+      for (var li = 0; li < lines.length; li++) {
+        ctx.fillText(lines[li], cx, boxY + 56 + li * 46);
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
       ctx.font = "700 24px " + SANS;
-      ctx.fillText("우리가 제일 잘 맞는 포인트", cx, hyEnd + 34);
+      ctx.fillText("우리가 제일 잘 맞는 포인트", cx, boxY + 56 + textH + 24);
     }
 
     ctx.textAlign = "center";
