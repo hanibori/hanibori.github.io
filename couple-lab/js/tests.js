@@ -762,7 +762,7 @@
     short: "흑화 유형 테스트",
     subtitle: "\"좋아서 그래\"가 무서워지는 순간",
     desc: "10문항으로 내 연애 흑화 캐릭터와 흑화 지수, 그리고 처방전까지 확인해요.",
-    emoji: "🌑",
+    emoji: "😈",
     cats: ["dark", "love"],
     minutes: 2,
     qcount: 10,
