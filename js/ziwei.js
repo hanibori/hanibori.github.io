@@ -1169,7 +1169,7 @@
       h: '왜 이 격으로 봤나',
       t: '명궁은 ' + chart.palaces[chart.mingIdx].ganji + ' 자리, ' + starSentence(ming) + '입니다. 삼방사정은 ' + chart.sanfangPalaces.map(function (p) { return p.roleName + '(' + starLine(p) + ')'; }).join(', ') + '. 여기에 사화 ' + chart.sihua.map(function (s) { return s.star + SIHUA_SHORT[s.type]; }).join('·') + '와 살성 ' + (pat.evils.length ? pat.evils.join('·') : '없음') + ', 길성 ' + (pat.goods.length ? pat.goods.slice(0, 6).join('·') : '없음') + '를 겹쳐 이 격이 성립했습니다.'
     }, {
-      h: '성패 — ' + pm.gradeKo,
+      h: '성패 — ' + pm.grade + '(' + pm.gradeKo + ')',
       t: pm.gradeWhy + ' 격국은 명궁 하나로 결정되지 않습니다. 삼방사정이 받쳐주고 사화가 어디에 걸렸는지까지 봐야 실제 성적이 나옵니다. 그래서 같은 격이라도 사람마다 사는 방식이 달라집니다.'
     }];
     var others = pat.list.filter(function (x) { return x.name !== pm.name; });
@@ -1184,7 +1184,7 @@
       t: (pm.grade === '성격'
         ? '성격(成格)은 격이 제대로 서 있다는 뜻입니다. 이 사람은 ' + (firstMainName(ming) ? STAR[firstMainName(ming)].strength : '만나는 사람을 흡수하는 힘') + '을 앞세울 때 일이 풀립니다. 격이 좋을수록 겸손이 방어막이 됩니다. 같은 말이라도 낮춰서 하면 사람이 오래 남습니다.'
         : pm.grade === '파격'
-          ? '파격(破格)은 격이 깨졌다는 뜻이지 인생이 깨졌다는 뜻이 아닙니다. 이 명반은 격을 정면으로 밀기보다, 살성이 건드리는 자리를 미리 비켜 가는 쪽이 이깁니다. 급한 결정을 하루 묵히고, ' + (pat.evils.length ? pat.evils[0] + '이 앉은 자리' : '화기가 걸린 자리') + '의 일을 남에게 미루지 않는 것이 핵심입니다.'
+          ? '파격(破格)은 격이 깨졌다는 뜻이지 인생이 깨졌다는 뜻이 아닙니다. 이 명반은 격을 정면으로 밀기보다, 살성이 건드리는 자리를 미리 비켜 가는 쪽이 이깁니다. 급한 결정을 하루 묵히고, ' + (pat.evils.length ? pat.evils[0] + '이 앉은 자리' : '화기가 걸린 자리') + '의 돈과 약속은 한 번 더 확인하는 것이 핵심입니다.'
           : '반길(半吉)은 격의 반은 살아 있고 반은 흔들린다는 뜻입니다. 이 사람에게는 "잘될 때 더 조심하기"가 숙제입니다. 격이 서는 해에는 크게 벌리고, 흔들리는 해에는 지키는 쪽으로 무게를 옮기면 됩니다.') + ' 그리고 이 격은 ' + chart.bureau.name + '의 속도로 익습니다. ' + chart.bureau.num + '세에 시작한 대한을 따라 ' + (chart.dahanForward ? '순행' : '역행') + '하며 열두 궁을 도니, 지금은 ' + cur.roleName + ' 자리에서 격을 쓰는 중입니다.'
     });
     add('12', 'pattern', '격국 — 판의 뼈대', pm.name + ' · ' + pm.grade + '(' + pm.gradeKo + ')', t12);
