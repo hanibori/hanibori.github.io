@@ -75,9 +75,9 @@
     var out = ['<option value="">시 모름</option>'];
     var names = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
     for (var i = 0; i < 12; i++) {
-      var h0 = i * 2 === 0 ? 0 : i * 2 - 1;
-      var h1 = i * 2 + 1;
-      out.push('<option value="' + (i * 2) + '">' + names[i] + '시 (' + pad(h0) + '~' + pad((h1 + 1) % 24) + '시)</option>');
+      var h0 = (i * 2 + 23) % 24;
+      var h1 = (i * 2 + 1) % 24;
+      out.push('<option value="' + (i * 2) + '">' + names[i] + '시 (' + pad(h0) + '~' + pad(h1) + '시)</option>');
     }
     $('#hour').innerHTML = out.join('');
     var mo = [];

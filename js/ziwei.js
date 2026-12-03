@@ -955,7 +955,7 @@
   function BRIGHT_TXT_KO(p) {
     var list = (p.mains.length ? p.mains : (p.borrowed || []));
     if (!list.length) return '무주성';
-    return list.map(function (m) { return m.name + ' ' + BRIGHT_TXT[m.bright]; }).join(' / ');
+    return list.map(function (m) { return BRIGHT_TXT[m.bright]; }).join(' / ');
   }
   function brightLabel(p) {
     var list = (p.mains.length ? p.mains : (p.borrowed || []));
@@ -986,7 +986,7 @@
     if (!here.length) {
       var near = chart.sihua.filter(function (s) { return Math.abs(((s.palace - idx + 18) % 12) - 6) <= 1; });
       if (!near.length) return '이 궁에는 사화가 직접 앉지 않았습니다. 사화가 없는 자리는 별 본연의 성질이 그대로 나옵니다. 나쁘게 말하면 변화가 적고, 좋게 말하면 흔들리지 않습니다.';
-      return '이 궁에 사화가 직접 앉지는 않았지만, 이웃한 ' + near.map(function (s) { return chart.palaces[s.palace].roleName + '의 ' + s.star + SIHUA_SHORT[s.type]; }).join(' · ') + '가 옆에서 영향을 줍니다.';
+      return '이 궁에 사화가 직접 앉지는 않았지만, 이웃한 ' + near.map(function (s) { return chart.palaces[s.palace].roleName + '의 ' + s.star + SIHUA_SHORT[s.type]; }).join(' · ') + ' 쪽이 옆에서 영향을 줍니다.';
     }
     return here.map(function (s) { return sihuaOne(chart, s); }).join(' ');
   }
