@@ -469,6 +469,7 @@
         typeB: cb.type.name,
         emojiA: ca.type.emoji,
         emojiB: cb.type.emoji,
+        highlight: PAIR_TEXT[top[0].key].top,
         bars: axes.map(function (a) { return { label: a.label, pct: a.pct }; })
       },
       score: score,

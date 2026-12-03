@@ -278,6 +278,7 @@ input{font-family:inherit}
   font-weight:700;font-size:13.5px;padding:13px;
 }
 .fine{margin:12px 0 0;font-size:10.5px;color:var(--muted);line-height:1.6}
+.intro-card .fine{color:rgba(255,255,255,.46)}
 
 /* ── 초대 ── */
 .invite-card{
@@ -518,9 +519,9 @@ input{font-family:inherit}
   position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
   padding:18px;background:rgba(30,8,20,.7);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  opacity:0;pointer-events:none;transition:opacity .22s;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,visibility .22s;
 }
-.modal.is-on{opacity:1;pointer-events:auto}
+.modal.is-on{opacity:1;visibility:visible;pointer-events:auto}
 .modal-card{
   width:100%;max-width:380px;max-height:92vh;overflow:auto;
   background:#fff;border-radius:24px;padding:12px 12px 14px;
@@ -561,6 +562,8 @@ input{font-family:inherit}
   .actions .btn-line{grid-column:1 / -1}
   .invite-actions{grid-template-columns:1fr 1fr}
   .rec-list{grid-template-columns:1fr 1fr}
+  #view-quiz{display:flex;flex-direction:column;min-height:62vh}
+  .q-body{margin-top:auto;margin-bottom:auto}
 }
 
 @media (prefers-reduced-motion:reduce){

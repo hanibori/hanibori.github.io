@@ -160,6 +160,13 @@
     field.hidden = t.id !== "couple";
     if (t.id === "couple" && input) input.value = store.name || "";
 
+    var fine = $("intro-fine");
+    if (fine) {
+      fine.textContent = t.pair
+        ? "이름과 답변은 서버로 전송되지 않아요. 궁합 링크를 만들 때만 이 기기에서 글자로 바뀌어 담겨요."
+        : "이름과 답변은 서버로 전송되지 않아요. 모든 계산은 이 기기에서만 이뤄져요.";
+    }
+
     viewOnly("view-intro");
     renderRec($("intro-rec"), t.id);
     window.scrollTo(0, 0);

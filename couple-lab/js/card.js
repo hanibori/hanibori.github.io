@@ -34,7 +34,6 @@
   }
 
   function drawWrap(ctx, text, cx, y, maxW, lineH, maxLines) {
-    ctx.font = ctx.font; // noop
     var lines = wrap(ctx, text, maxW);
     if (maxLines && lines.length > maxLines) {
       lines = lines.slice(0, maxLines);
@@ -65,12 +64,11 @@
     ctx.fillRect(0, 0, w, h);
 
     var glow = ctx.createRadialGradient(w * 0.5, h * 0.04, 10, w * 0.5, h * 0.04, w * 0.9);
-    glow.addColorStop(0, "rgba(255,157,110,0.34)");
+    glow.addColorStop(0, "rgba(255,157,110,0.32)");
     glow.addColorStop(1, "rgba(255,157,110,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
-    // subtle rings
     ctx.strokeStyle = "rgba(255,255,255,0.055)";
     ctx.lineWidth = 2;
     for (var i = 0; i < 3; i++) {
@@ -91,8 +89,7 @@
     if (!chips || !chips.length) return y;
     ctx.font = "700 28px " + SANS;
     var gap = 14, padX = 24, hgt = 56;
-    var rows = [[]];
-    var rowW = 0;
+    var rows = [[]], rowW = 0;
     chips.forEach(function (c) {
       var w = ctx.measureText(c).width + padX * 2;
       if (rowW + w + gap > maxW && rows[rows.length - 1].length) {
@@ -125,10 +122,11 @@
     return y + rows.length * (hgt + 12);
   }
 
-  function barsBlock(ctx, bars, x, y, w) {
+  function barsBlock(ctx, bars, x, y, w, rowH) {
+    rowH = rowH || 74;
     var labelW = 240, barW = w - labelW - 96;
     bars.forEach(function (b, i) {
-      var yy = y + i * 74;
+      var yy = y + i * rowH;
       ctx.textAlign = "left";
       ctx.fillStyle = "rgba(255,255,255,0.86)";
       ctx.font = "700 28px " + SANS;
@@ -147,7 +145,7 @@
       ctx.font = "800 26px " + SANS;
       ctx.fillText(Math.round(b.pct) + "%", x + w, yy + 20);
     });
-    return y + bars.length * 74;
+    return y + bars.length * rowH;
   }
 
   function footer(ctx, cx, y, note) {
@@ -160,7 +158,7 @@
     ctx.fillText(URL_TXT, cx, y + 42);
   }
 
-  /* 1인 결과 카드 — 1080 x 1350 (4:5) */
+  /* 1인 결과 카드 — 1080 x 1350 (4:5), 내용을 세로 중앙 정렬 */
   function drawSingle(canvas, d) {
     var W = 1080, H = 1350;
     canvas.width = W; canvas.height = H;
@@ -170,49 +168,62 @@
 
     brandLine(ctx, cx, 92);
 
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ffb3c9";
-    ctx.font = "800 26px " + SANS;
-    ctx.fillText(d.kicker, cx, 168);
+    // 내용은 오프스크린에 그린 뒤 높이를 재서 가운데로 옮긴다
+    var off = document.createElement("canvas");
+    off.width = W; off.height = 1100;
+    var c2 = off.getContext("2d");
+    var y = 0;
 
-    var y = 232;
+    c2.textAlign = "center";
+    c2.fillStyle = "#ffb3c9";
+    c2.font = "800 26px " + SANS;
+    c2.fillText(d.kicker, cx, y + 26);
+    y += 56;
+
     if (d.value) {
       var v = String(d.value) + (d.valueSuffix || "");
-      var size = fitSize(ctx, v, 900, 150, 70, "700", SERIF);
-      ctx.font = "700 " + size + "px " + SERIF;
-      var grad = ctx.createLinearGradient(0, y, 0, y + size);
+      var size = fitSize(c2, v, 900, 150, 70, "700", SERIF);
+      c2.font = "700 " + size + "px " + SERIF;
+      var grad = c2.createLinearGradient(0, y, 0, y + size);
       grad.addColorStop(0, "#ffffff");
       grad.addColorStop(0.6, "#ffc7d8");
       grad.addColorStop(1, "#ffb184");
-      ctx.fillStyle = grad;
-      ctx.fillText(v, cx, y + size * 0.82);
-      y += size + 26;
+      c2.fillStyle = grad;
+      c2.fillText(v, cx, y + size * 0.8);
+      y += size + 24;
     }
 
-    ctx.font = "400 104px " + SANS;
-    ctx.fillStyle = "#fff";
-    ctx.fillText(d.emoji || "💗", cx, y + 80);
-    y += 122;
+    c2.font = "400 96px " + SANS;
+    c2.fillStyle = "#fff";
+    c2.fillText(d.emoji || "💗", cx, y + 84);
+    y += 112;
 
-    var ts = fitSize(ctx, d.title, 900, 82, 44, "700", SERIF);
-    ctx.font = "700 " + ts + "px " + SERIF;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(d.title, cx, y + ts * 0.8);
-    y += ts + 26;
+    var ts = fitSize(c2, d.title, 900, 82, 44, "700", SERIF);
+    c2.font = "700 " + ts + "px " + SERIF;
+    c2.fillStyle = "#ffffff";
+    c2.fillText(d.title, cx, y + ts * 0.8);
+    y += ts + 20;
 
-    ctx.font = "600 32px " + SANS;
-    ctx.fillStyle = "#ffd3df";
-    y = drawWrap(ctx, d.subtitle || "", cx, y + 12, 820, 46, 2);
-    y += 34;
+    c2.font = "600 32px " + SANS;
+    c2.fillStyle = "#ffd3df";
+    y = drawWrap(c2, d.subtitle || "", cx, y + 20, 840, 46, 2);
+    y += 26;
 
-    y = chipsRow(ctx, d.chips, cx, y, 860) + 12;
+    y = chipsRow(c2, d.chips, cx, y, 880) + 10;
 
     if (d.bars && d.bars.length) {
       var bx = 110, bw = W - 220;
-      y += 18;
-      barsBlock(ctx, d.bars.slice(0, 5), bx, y, bw);
-      y += d.bars.slice(0, 5).length * 74;
+      y += 22;
+      c2.fillStyle = "rgba(255,255,255,0.07)";
+      rr(c2, bx - 34, y - 24, bw + 68, d.bars.slice(0, 5).length * 74 + 40, 30);
+      c2.fill();
+      y = barsBlock(c2, d.bars.slice(0, 5), bx, y + 4, bw, 74);
     }
+
+    var contentH = y;
+    var top = 210, bottom = H - 150;
+    var offset = top + Math.max(0, (bottom - top - contentH) / 2);
+    ctx.drawImage(off, 0, 0, W, 1100, 0, offset, W, 1100);
 
     footer(ctx, cx, H - 96);
     return canvas;
@@ -226,48 +237,49 @@
     bg(ctx, W, H, ["#2b0f1e", "#57163a", "#8f2150"]);
     var cx = W / 2;
 
-    brandLine(ctx, cx, 120);
+    brandLine(ctx, cx, 128);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffb3c9";
     ctx.font = "900 28px " + SANS;
-    ctx.fillText("우리 궁합", cx, 214);
+    ctx.fillText("우리 궁합", cx, 224);
 
     // names
     var names = d.names[0] + "  ♥  " + d.names[1];
-    var ns = fitSize(ctx, names, 900, 72, 34, "700", SERIF);
+    var ns = fitSize(ctx, names, 920, 76, 34, "700", SERIF);
     ctx.font = "700 " + ns + "px " + SERIF;
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(names, cx, 320);
+    ctx.fillText(names, cx, 340);
 
     // score
     var score = String(d.value) + "%";
-    var ss = fitSize(ctx, score, 940, 330, 120, "700", SERIF);
+    var ss = fitSize(ctx, score, 960, 340, 130, "700", SERIF);
     ctx.font = "700 " + ss + "px " + SERIF;
-    var grad = ctx.createLinearGradient(0, 380, 0, 380 + ss);
+    var grad = ctx.createLinearGradient(0, 400, 0, 400 + ss);
     grad.addColorStop(0, "#ffffff");
     grad.addColorStop(0.55, "#ffc7d8");
     grad.addColorStop(1, "#ffb184");
     ctx.fillStyle = grad;
     ctx.fillText(score, cx, 400 + ss * 0.78);
 
-    var ty = 400 + ss * 0.78 + 76;
-    var tsz = fitSize(ctx, d.title, 900, 52, 26, "700", SERIF);
+    var ty = 400 + ss * 0.78 + 84;
+    var tsz = fitSize(ctx, d.title, 920, 54, 26, "700", SERIF);
     ctx.font = "700 " + tsz + "px " + SERIF;
     ctx.fillStyle = "#ffffff";
     ctx.fillText(d.title, cx, ty);
 
     // type pair
-    ctx.font = "600 30px " + SANS;
-    ctx.fillStyle = "#ffd3df";
     var tp = d.emojiA + " " + d.typeA + "  ×  " + d.emojiB + " " + d.typeB;
-    var tpSize = fitSize(ctx, tp, 880, 30, 20, "600", SANS);
+    var tpSize = fitSize(ctx, tp, 900, 30, 19, "600", SANS);
     ctx.font = "600 " + tpSize + "px " + SANS;
-    ctx.fillText(tp, cx, ty + 64);
+    ctx.fillStyle = "#ffd3df";
+    ctx.fillText(tp, cx, ty + 62);
 
     // bars card
-    if (d.bars && d.bars.length) {
-      var cardX = 90, cardY = ty + 140, cardW = W - 180, cardH = d.bars.length * 74 + 96;
+    var cardY = ty + 132;
+    var rows = d.bars ? d.bars.length : 0;
+    if (rows) {
+      var cardX = 86, cardW = W - 172, cardH = rows * 92 + 118;
       ctx.fillStyle = "rgba(255,255,255,0.07)";
       rr(ctx, cardX, cardY, cardW, cardH, 34);
       ctx.fill();
@@ -277,19 +289,32 @@
       ctx.stroke();
 
       ctx.textAlign = "left";
-      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.fillStyle = "rgba(255,255,255,0.62)";
       ctx.font = "800 24px " + SANS;
-      ctx.fillText("영역별 궁합", cardX + 34, cardY + 48);
+      ctx.fillText("영역별 궁합", cardX + 36, cardY + 50);
 
-      barsBlock(ctx, d.bars, cardX + 34, cardY + 74, cardW - 68);
+      barsBlock(ctx, d.bars, cardX + 36, cardY + 84, cardW - 72, 92);
+      cardY = cardY + cardH;
+    }
+
+    // highlight
+    if (d.highlight) {
+      var hy = cardY + 52;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "600 32px " + SANS;
+      var hyEnd = drawWrap(ctx, d.highlight, cx, hy, 860, 46, 2);
+      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      ctx.font = "700 24px " + SANS;
+      ctx.fillText("우리가 제일 잘 맞는 포인트", cx, hyEnd + 34);
     }
 
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.font = "600 28px " + SANS;
-    ctx.fillText("우리도 해보기 · 12문항 · 3분", cx, H - 150);
+    ctx.fillText("우리도 해보기 · 12문항 · 3분", cx, H - 158);
 
-    footer(ctx, cx, H - 96, "링크 받은 사람과 바로 궁합");
+    footer(ctx, cx, H - 100, "링크 받은 사람과 바로 궁합");
     return canvas;
   }
 
