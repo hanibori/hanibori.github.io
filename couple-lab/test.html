@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연애 심리 테스트 | 우리 사이, 몇 %?</title>
+<meta name="description" content="10~12문항 연애 심리 테스트. 내 연애 유형과 연인과의 궁합, 흑화 유형, 설렘 온도, 연애 사용설명서를 3분 만에 확인하고 결과 카드를 저장해 공유하세요.">
+<meta name="google-adsense-account" content="ca-pub-3523393668102318">
+<meta property="og:type" content="website">
+<meta property="og:title" content="연애 심리 테스트 — 우리 사이, 몇 %?">
+<meta property="og:description" content="3분이면 끝나는 연애 테스트. 결과는 예쁜 카드로 저장해 공유해요.">
+<meta property="og:image" content="https://hanibori.github.io/couple-lab/og.png">
+<meta property="og:url" content="https://hanibori.github.io/couple-lab/test.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fff7f3">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<!-- 애드센스 승인 후 아래 주석을 실제 스크립트로 바꾸면 광고가 붙습니다.
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3523393668102318" crossorigin="anonymous"></script>
+-->
+</head>
+<body data-page="play">
+
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <a class="brand brand--back" href="index.html">
+    <span class="brand-mark">💗</span>
+    <span class="brand-txt">우리 사이, 몇 %?<small id="top-sub">연애 심리 테스트</small></span>
+  </a>
+  <a class="top-link" href="index.html">전체</a>
+</header>
+
+<main class="wrap wrap--play">
+
+  <!-- 입력 전 소개 -->
+  <section class="view" id="view-intro">
+    <div class="intro-card">
+      <span class="intro-emoji" id="intro-emoji">💞</span>
+      <p class="eyebrow" id="intro-eyebrow">BEST</p>
+      <h1 id="intro-title">우리 사이, 몇 %?</h1>
+      <p class="intro-sub" id="intro-sub"></p>
+      <p class="intro-desc" id="intro-desc"></p>
+      <ul class="intro-meta" id="intro-meta"></ul>
+      <label class="name-field" id="name-field">
+        <span>내 닉네임 (결과에 표시돼요)</span>
+        <input id="name-input" type="text" maxlength="12" placeholder="예: 지민" autocomplete="nickname" enterkeyhint="done">
+      </label>
+      <button class="btn btn-primary" id="start-btn" type="button">시작하기</button>
+      <p class="fine">이름과 답변은 서버로 전송되지 않아요. 궁합 링크를 만들 때만 이 기기에서 글자로 바뀌어 담겨요.</p>
+    </div>
+    <div class="rec" id="intro-rec"></div>
+  </section>
+
+  <!-- 궁합 초대 받음 -->
+  <section class="view" id="view-invite" hidden>
+    <div class="invite-card">
+      <span class="invite-emoji">💌</span>
+      <p class="eyebrow">궁합 신청이 도착했어요</p>
+      <h1 id="invite-title"></h1>
+      <p class="invite-sub" id="invite-sub"></p>
+      <label class="name-field name-field--light" id="invite-name-field">
+        <span>내 닉네임 (궁합 카드에 표시돼요)</span>
+        <input id="invite-name" type="text" maxlength="12" placeholder="예: 현우" autocomplete="nickname" enterkeyhint="done">
+      </label>
+      <button id="invite-go" class="btn btn-primary" type="button">12문항 풀고 우리 궁합 보기</button>
+      <button id="invite-saved" class="btn btn-ghost" type="button" hidden>내가 전에 푼 답으로 바로 보기</button>
+      <p class="fine">이 링크에는 상대의 닉네임과 답변이 글자로 담겨 있어요. 받은 사람만 볼 수 있게 다뤄 주세요.</p>
+    </div>
+  </section>
+
+  <!-- 문항 -->
+  <section class="view" id="view-quiz" hidden>
+    <div class="quiz-top">
+      <button id="prev-btn" class="q-back" type="button" aria-label="이전 문항">←</button>
+      <div class="q-progress">
+        <div class="q-meta"><span id="q-step">1 / 12</span><span id="q-hint">눌러서 넘어가요</span></div>
+        <div class="q-bar"><i id="q-fill"></i></div>
+      </div>
+    </div>
+    <div class="q-body">
+      <h1 id="q-text" class="q-text"></h1>
+      <div class="opts" id="opts"></div>
+    </div>
+  </section>
+
+  <!-- 1인 결과 -->
+  <section class="view" id="view-single" hidden>
+    <div class="rhero" id="rhero">
+      <p class="rhero-label" id="rhero-label">나의 결과</p>
+      <span class="rhero-emoji" id="rhero-emoji">💞</span>
+      <div class="rhero-value" id="rhero-value" hidden><b></b><span></span></div>
+      <h1 class="rhero-title" id="rhero-title"></h1>
+      <p class="rhero-sub" id="rhero-sub"></p>
+      <div class="chips" id="rhero-chips"></div>
+    </div>
+    <div class="blocks" id="single-blocks"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="save-card" type="button">📸 결과 카드 저장</button>
+      <button class="btn btn-ghost" id="share-result" type="button">공유하기</button>
+      <button class="btn btn-line" id="retry" type="button">다시 하기</button>
+    </div>
+    <div class="invite" id="invite-box" hidden></div>
+    <div class="rec" id="rec"></div>
+  </section>
+
+  <!-- 2인 궁합 결과 -->
+  <section class="view" id="view-pair" hidden>
+    <div class="rhero rhero--pair">
+      <p class="rhero-label">우리 궁합</p>
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="ring-num"><b id="pair-score">0</b><span>%</span></div>
+      </div>
+      <h1 class="rhero-title" id="pair-tier"></h1>
+      <p class="rhero-sub" id="pair-names"></p>
+      <div class="chips" id="pair-chips"></div>
+    </div>
+    <div class="blocks" id="pair-blocks"></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="pair-save" type="button">📸 궁합 카드 저장</button>
+      <button class="btn btn-ghost" id="pair-share" type="button">공유하기</button>
+      <button class="btn btn-line" id="pair-retry" type="button">다른 테스트 하기</button>
+    </div>
+    <div id="pair-invite-slot"></div>
+    <div class="rec" id="pair-rec"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <nav class="foot-links">
+    <a href="index.html">테스트 전체</a>
+    <a href="guide.html">유형 도감</a>
+    <a href="guide-couple.html">커플 궁합 가이드</a>
+    <a href="about.html">소개</a>
+    <a href="privacy.html">개인정보처리방침</a>
+  </nav>
+  <p>우리 사이, 몇 %? — 무료 연애 심리 테스트. 결과는 재미를 위한 것이며, 실제 관계의 판단을 대신하지 않아요.</p>
+  <p>© 2026 우리 사이, 몇 %? · 이름과 답변은 서버로 전송되지 않습니다.</p>
+</footer>
+
+<canvas id="card" hidden></canvas>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/tests.js"></script>
+<script src="js/card.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

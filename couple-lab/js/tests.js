@@ -1,0 +1,1266 @@
+/* 테스트 4종 데이터 + 채점 — 우리 사이, 몇 %? */
+(function (root, factory) {
+  var api = factory(root);
+  root.COUPLE_TESTS = api;
+  if (typeof module === "object" && module.exports) module.exports = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+  "use strict";
+
+  var CL = (typeof module === "object" && module.exports) ? require("./engine.js") : root.CL;
+  var R = CL.round;
+
+  /* ─────────────────────────────────────────────
+     공통: 축 정의
+  ───────────────────────────────────────────── */
+  var AXIS_ORDER = ["contact", "affection", "conflict", "date", "values"];
+
+  var AXES = {
+    contact: {
+      label: "연락 템포", emoji: "💬",
+      levels: ["하루 종일 붙어 있고 싶은 편", "아침·저녁 정도면 충분", "볼 일 있을 때만 연락", "연락은 짧게, 만나서 몰아서"]
+    },
+    affection: {
+      label: "애정표현", emoji: "💗",
+      levels: ["말로 확실하게 표현", "스킨십·행동으로 표현", "선물·기념일로 표현", "티 안 내고 마음속에 담아둠"]
+    },
+    conflict: {
+      label: "갈등 해결", emoji: "🌦️",
+      levels: ["그 자리에서 바로 푸는 편", "정리해서 나중에 말하는 편", "먼저 다가가 화해하는 편", "혼자 삭히는 편"]
+    },
+    date: {
+      label: "데이트 취향", emoji: "🎡",
+      levels: ["집에서 푹 쉬는 데이트", "카페·산책 같은 잔잔한 데이트", "새로운 곳 개척하는 데이트", "몸 쓰고 나가는 액티비티"]
+    },
+    values: {
+      label: "가치관", emoji: "🧭",
+      levels: ["내가 다 챙기는 스타일", "번갈아 내는 게 편함", "더치페이가 편함", "상황 따라 유연하게"]
+    }
+  };
+
+  /* ─────────────────────────────────────────────
+     1) 우리 사이, 몇 %? — 연인 2인 시그널 궁합
+  ───────────────────────────────────────────── */
+  var COUPLE_QUESTIONS = [
+    {
+      axis: "contact", q: "연락, 어느 정도가 딱 좋아?",
+      opts: [
+        { t: "틈만 나면 톡. 하루 종일 이어져도 좋아", v: 0 },
+        { t: "아침에 한 번, 자기 전에 한 번이면 충분", v: 1 },
+        { t: "볼 일 있을 때만. 급하면 전화", v: 2 },
+        { t: "연락은 짧게, 만나서 몰아서", v: 3 }
+      ]
+    },
+    {
+      axis: "contact", q: "연인이 3시간째 답장이 없어. 그때 나는?",
+      opts: [
+        { t: "뭐 하냐고 한 번 더 보낸다", v: 0 },
+        { t: "읽씹은 아니겠지… 하면서 기다린다", v: 1 },
+        { t: "바쁜가 보다 하고 내 일 한다", v: 2 },
+        { t: "오히려 좋아. 내 시간 생겼음", v: 3 }
+      ]
+    },
+    {
+      axis: "affection", q: "내 애정표현, 솔직히 어느 쪽?",
+      opts: [
+        { t: "\"사랑해\"를 하루에도 몇 번, 말로 확실하게", v: 0 },
+        { t: "말은 쑥스럽고, 손잡고 안아주는 걸로", v: 1 },
+        { t: "기념일·선물로 확실하게 보여준다", v: 2 },
+        { t: "티 안 내는 편. 마음속에 담아둔다", v: 3 }
+      ]
+    },
+    {
+      axis: "affection", q: "연인을 SNS에 올리는 편이야?",
+      opts: [
+        { t: "프로필부터 커플사진, 다 올린다", v: 0 },
+        { t: "같이 찍은 사진 가끔 올린다", v: 1 },
+        { t: "올리진 않아도 좋아요는 꾹꾹", v: 2 },
+        { t: "우리 관계는 우리만 아는 게 좋다", v: 3 }
+      ]
+    },
+    {
+      axis: "affection", q: "기념일과 서프라이즈는?",
+      opts: [
+        { t: "기념일은 다 챙기고 이벤트도 준비한다", v: 0 },
+        { t: "기념일은 챙기는데 이벤트는 가끔", v: 1 },
+        { t: "큰 날만 기억하면 된다", v: 2 },
+        { t: "기념일보다 평소가 더 중요하다", v: 3 }
+      ]
+    },
+    {
+      axis: "conflict", q: "다툰 직후, 나는?",
+      opts: [
+        { t: "그 자리에서 다 말하고 바로 푼다", v: 0 },
+        { t: "일단 시간을 갖고 정리해서 말한다", v: 1 },
+        { t: "먼저 다가가 \"미안\"이라고 한다", v: 2 },
+        { t: "혼자 삭히는 편. 시간이 약이다", v: 3 }
+      ]
+    },
+    {
+      axis: "conflict", q: "연인이 내 말에 상처받은 것 같을 때",
+      opts: [
+        { t: "일단 \"내가 잘못했어\" 하고 달랜다", v: 0 },
+        { t: "왜 상처받았는지 차분히 물어본다", v: 1 },
+        { t: "말없이 안아주고 나중에 얘기한다", v: 2 },
+        { t: "나도 할 말이 있어서 논리로 설명한다", v: 3 }
+      ]
+    },
+    {
+      axis: "date", q: "이번 주말, 이상한 데이트는?",
+      opts: [
+        { t: "집에서 배달음식 + 정주행", v: 0 },
+        { t: "조용한 카페에서 수다 + 산책", v: 1 },
+        { t: "전시·팝업·새로 생긴 데이트 코스", v: 2 },
+        { t: "액티비티·운동·당일치기 여행", v: 3 }
+      ]
+    },
+    {
+      axis: "date", q: "데이트 중 제일 설레는 순간은?",
+      opts: [
+        { t: "집에서 같이 아무것도 안 하고 있을 때", v: 0 },
+        { t: "오붓한 카페에서 마주 앉아 있을 때", v: 1 },
+        { t: "처음 가본 곳에서 같이 두리번거릴 때", v: 2 },
+        { t: "같이 땀 흘리고 나서 마시는 맥주", v: 3 }
+      ]
+    },
+    {
+      axis: "values", q: "데이트 비용, 우리한테 자연스러운 건?",
+      opts: [
+        { t: "내가 다 내는 게 편하다", v: 0 },
+        { t: "번갈아 내는 게 자연스럽다", v: 1 },
+        { t: "더치페이가 서로 편하다", v: 2 },
+        { t: "상황 봐서 유연하게", v: 3 }
+      ]
+    },
+    {
+      axis: "values", q: "연인의 이성 친구는?",
+      opts: [
+        { t: "없는 게 편하다", v: 0 },
+        { t: "있어도 되는데 자주 보는 건 싫다", v: 1 },
+        { t: "믿으니까 괜찮다", v: 2 },
+        { t: "나도 있으니 서로 자유롭게", v: 3 }
+      ]
+    },
+    {
+      axis: "values", q: "결혼 얘기가 나오면?",
+      opts: [
+        { t: "미래까지 그리고 싶다, 진지하게", v: 0 },
+        { t: "1~2년 안에 결혼 생각 있다", v: 1 },
+        { t: "지금은 즐기는 게 먼저", v: 2 },
+        { t: "아직 생각 안 해봤다, 지금 정하기 싫다", v: 3 }
+      ]
+    }
+  ];
+
+  var COUPLE_TYPES = {
+    talk_squirrel: {
+      key: "talk_squirrel", axis: "contact", side: "low", emoji: "🐿️",
+      name: "톡쟁이 다람쥐", full: "안부가 취미인 톡쟁이 다람쥐",
+      tagline: "하루의 절반이 \"뭐 해?\"로 채워지는 사람",
+      keywords: ["0분 템포", "안부 중독", "리액션 부자"],
+      strengths: [
+        "먼저 안부를 건네서 관계의 온도를 계속 데워둬요.",
+        "상대의 작은 변화도 제일 먼저 알아채요."
+      ],
+      watch: "답장이 늦으면 혼자 상상이 커져요. \"바쁜가 보다\"를 한 번 더 연습하면 좋아요.",
+      match: "쿨한 고양이처럼 템포를 맞춰주는 사람과, 서로의 \"보고 싶다\"를 아끼지 않는 사이가 잘 맞아요."
+    },
+    cool_cat: {
+      key: "cool_cat", axis: "contact", side: "high", emoji: "🐈",
+      name: "쿨한 고양이", full: "내 시간도 사랑인 쿨한 고양이",
+      tagline: "연애도 좋지만 내 루틴도 소중한 사람",
+      keywords: ["마이페이스", "몰아서 연락", "무던함"],
+      strengths: [
+        "서로의 시간을 존중해서 같이 있어도 숨 막히지 않아요.",
+        "감정 기복 없이 오래 가는 편이에요."
+      ],
+      watch: "무던함이 \"관심 없다\"로 보일 수 있어요. 하루 한 번 먼저 톡 하는 것만으로도 달라져요.",
+      match: "톡쟁이 다람쥐와는 \"먼저 연락하는 쪽\"을 정해두면 오히려 오래 가요."
+    },
+    sunny_puppy: {
+      key: "sunny_puppy", axis: "affection", side: "low", emoji: "🐶",
+      name: "직진 햇살 강아지", full: "좋으면 티 나는 직진 햇살 강아지",
+      tagline: "좋아하면 눈에 다 보이는 사람",
+      keywords: ["말로 표현", "애정 과몰입", "리액션 만렙"],
+      strengths: [
+        "상대가 사랑받고 있다는 걸 매일 느끼게 해줘요.",
+        "분위기를 밝혀서 같이 있으면 기분이 좋아져요."
+      ],
+      watch: "표현이 큰 만큼 상대가 따라오지 못하면 서운할 수 있어요. 상대의 방식도 애정이라는 걸 기억해요.",
+      match: "무뚝뚝 고슴도치와는 \"말 대신 행동\"을 알아봐 주면 최고의 조합이 돼요."
+    },
+    quiet_hedgehog: {
+      key: "quiet_hedgehog", axis: "affection", side: "high", emoji: "🦔",
+      name: "무뚝뚝 고슴도치", full: "말보다 행동인 무뚝뚝 고슴도치",
+      tagline: "사랑한다는 말 대신 우산을 챙겨주는 사람",
+      keywords: ["행동파", "표현 서툼", "속은 다정"],
+      strengths: [
+        "티 안 내도 챙길 건 다 챙겨요.",
+        "말이 적은 대신 약속은 잘 지켜요."
+      ],
+      watch: "표현을 아끼면 상대는 \"나를 안 좋아하나?\" 싶어져요. 하루 한 번은 말로 해주세요.",
+      match: "직진 햇살 강아지가 표현을 채워주면, 둘 다 편하게 오래 갈 수 있어요."
+    },
+    otter_mender: {
+      key: "otter_mender", axis: "conflict", side: "low", emoji: "🦦",
+      name: "화해 장인 수달", full: "그 자리에서 푸는 화해 장인 수달",
+      tagline: "싸우면 그날 안에 끝내야 잠이 오는 사람",
+      keywords: ["즉시 해결", "먼저 미안", "감정 정리 빠름"],
+      strengths: [
+        "문제가 쌓이지 않아서 관계가 깔끔해요.",
+        "상대가 편하게 말할 수 있게 문을 열어줘요."
+      ],
+      watch: "급하게 풀려다 상대의 \"시간이 필요해\"를 놓칠 수 있어요. 화해도 상대 속도에 맞춰요.",
+      match: "밤올빼미처럼 혼자 정리하는 시간이 필요한 사람과는 \"언제 얘기할지\"만 정해두면 잘 맞아요."
+    },
+    night_owl: {
+      key: "night_owl", axis: "conflict", side: "high", emoji: "🦉",
+      name: "밤올빼미", full: "혼자 삭히다 정리해서 말하는 밤올빼미",
+      tagline: "그 자리에서 말하기보다 밤에 정리해서 보내는 사람",
+      keywords: ["시간 필요", "생각 많은", "긴 문자"],
+      strengths: [
+        "감정이 아니라 정리된 말로 얘기해서 상처를 덜 내요.",
+        "한 번 넘어가면 오래 끌지 않아요."
+      ],
+      watch: "삭히는 동안 상대는 \"나를 피하나?\" 싶어요. \"지금은 좀 시간이 필요해\" 한마디면 충분해요.",
+      match: "화해 장인 수달과는 시간을 정해두고 만나면 서로 편해져요."
+    },
+    home_hamster: {
+      key: "home_hamster", axis: "date", side: "low", emoji: "🐹",
+      name: "홈바디 햄스터", full: "집이 제일 좋은 홈바디 햄스터",
+      tagline: "데이트의 정답은 우리 집 소파",
+      keywords: ["집순이", "포근함", "루틴 사랑"],
+      strengths: [
+        "같이 있는 것만으로 편안함을 줘요.",
+        "작은 루틴을 같이 만들면 관계가 단단해져요."
+      ],
+      watch: "밖으로 나가는 데이트가 계속 없으면 상대가 심심해할 수 있어요. 한 달에 한 번은 밖으로!",
+      match: "밖순이 여우와는 \"집 데이트 : 밖 데이트\" 비율을 정해두면 딱 좋아요."
+    },
+    out_fox: {
+      key: "out_fox", axis: "date", side: "high", emoji: "🦊",
+      name: "밖순이 여우", full: "주말엔 무조건 나가는 밖순이 여우",
+      tagline: "집에 있으면 몸이 근질근질한 사람",
+      keywords: ["새로움", "액티비티", "즉흥 여행"],
+      strengths: [
+        "관계에 늘 새로운 추억을 만들어줘요.",
+        "심심할 틈이 없게 해줘요."
+      ],
+      watch: "상대가 지쳐 있을 때도 나가자고 하면 부담이 돼요. \"쉬는 날\"도 데이트예요.",
+      match: "홈바디 햄스터와는 번갈아 코스를 정하면 둘 다 만족해요."
+    },
+    turtle_planner: {
+      key: "turtle_planner", axis: "values", side: "low", emoji: "🐢",
+      name: "장기 플래너 거북이", full: "미래까지 그리는 장기 플래너 거북이",
+      tagline: "오늘 데이트보다 3년 뒤 계획이 먼저 그려지는 사람",
+      keywords: ["진지함", "장기 계획", "안정 추구"],
+      strengths: [
+        "관계를 대충 넘기지 않아서 믿음이 가요.",
+        "같이 미래를 그리면 든든한 파트너가 돼요."
+      ],
+      watch: "너무 앞서가면 상대는 지금이 즐겁지 않을 수 있어요. 오늘 데이트도 챙겨주세요.",
+      match: "자유로운 나비와는 \"지금은 지금대로, 미래는 천천히\" 합의만 하면 잘 맞아요."
+    },
+    free_butterfly: {
+      key: "free_butterfly", axis: "values", side: "high", emoji: "🦋",
+      name: "자유로운 나비", full: "지금 이 순간이 중요한 자유로운 나비",
+      tagline: "계획보다 지금의 기분을 믿는 사람",
+      keywords: ["즉흥", "지금이 중요", "쿨한 결혼관"],
+      strengths: [
+        "관계에 숨통을 틔워줘요.",
+        "압박 없이 편하게 해줘서 같이 있으면 자유로워요."
+      ],
+      watch: "\"미래\" 얘기를 피하면 상대는 진지하지 않다고 느껴요. 지금의 마음을 말로 보여주세요.",
+      match: "장기 플래너 거북이와는 \"언젠가\" 대신 \"1년 뒤 우리\"를 한 번 얘기해보면 좋아요."
+    },
+    balance_penguin: {
+      key: "balance_penguin", axis: "balance", side: "mid", emoji: "🐧",
+      name: "올라운더 펭귄", full: "어디에나 맞는 올라운더 펭귄",
+      tagline: "상대에 맞춰 온도를 바꾸는 사람",
+      keywords: ["적응력", "중간값", "무던함"],
+      strengths: [
+        "상대의 리듬에 맞출 줄 알아서 어디서든 잘 어울려요.",
+        "극단으로 치우치지 않아 싸움이 커지지 않아요."
+      ],
+      watch: "맞춰주다 보면 내가 뭘 좋아하는지 잊을 수 있어요. 가끔은 \"나는 이게 좋아\"를 말해보세요.",
+      match: "어떤 유형이든 \"내 취향 한 가지\"만 확실히 말해주면 금방 가까워져요."
+    }
+  };
+
+  var PAIR_TEXT = {
+    contact: {
+      same: "연락 온도가 거의 같아요. 답장 속도로 서운할 일은 없겠네요.",
+      near: "한 명이 조금 더 자주 연락하고 싶어 해요. \"먼저 톡\" 담당을 정해두면 금방 맞아요.",
+      far: "한 명은 하루 종일, 한 명은 하루 한 번이 딱 좋아요. 연락 양보다 약속을 정해두세요.",
+      top: "둘 다 연락 온도가 비슷해서 \"답장 왜 늦어\"로 싸울 일이 거의 없어요.",
+      landmine: "연락 양이 달라서 한 명이 \"나한테 관심 없나?\" 싶어질 수 있어요.",
+      cheat: "하루 한 번 \"도착 보고\" 톡. 그거 하나로 서운함이 절반으로 줄어요."
+    },
+    affection: {
+      same: "애정표현 온도가 같아요. 표현이 서로 통하는 게 제일 큰 복이에요.",
+      near: "표현 방식이 살짝 달라요. 상대의 방식(말·행동·선물)을 애정으로 번역해 주세요.",
+      far: "\"사랑해\"가 필요한 사람과 행동으로 보여주는 사람이에요. 말 한마디, 행동 하나를 서로 맞춰보세요.",
+      top: "애정표현 방식이 통해서, 사랑받고 있다는 느낌을 서로 놓치지 않아요.",
+      landmine: "표현 온도가 달라서 \"사랑한다는 말이 왜 없지?\" 싶어질 수 있어요.",
+      cheat: "상대의 애정을 방식으로 번역해 보세요. 말이 없어도 우산은 챙겨줬을 거예요."
+    },
+    conflict: {
+      same: "싸우는 방식까지 비슷해요. 싸움도 둘만의 리듬으로 풀어요.",
+      near: "한 명은 바로, 한 명은 시간을 두고 풀고 싶어 해요. \"언제 얘기할지\"만 미리 정해두세요.",
+      far: "갈등 해결 속도가 정반대예요. 여기가 유일한 지뢰밭이에요.",
+      top: "싸워도 푸는 속도가 비슷해서, 화가 길게 남지 않아요.",
+      landmine: "다툰 뒤 풀고 싶은 속도가 달라서, 한 명만 계속 기다리게 돼요.",
+      cheat: "\"지금 말할까, 한 시간 뒤에 말할까?\" 30초만 물어보세요. 그것만으로 싸움이 절반으로 줄어요."
+    },
+    date: {
+      same: "데이트 취향이 잘 맞아요. 주말 계획이 편해요.",
+      near: "집 데이트와 밖 데이트 비율만 맞추면 좋아요. 번갈아 정해보세요.",
+      far: "한 명은 소파, 한 명은 야외예요. 한 달에 한 번씩 서로의 취향 데이트를 해주세요.",
+      top: "주말에 뭘 할지 고민이 짧아요. 취향이 붙어 있어요.",
+      landmine: "주말 계획에서 한 명이 계속 양보하게 돼요.",
+      cheat: "이번 주는 너, 다음 주는 나. 데이트 코스를 번갈아 정해보세요."
+    },
+    values: {
+      same: "돈·친구·미래까지 보는 눈이 비슷해요. 큰 싸움할 거리가 적어요.",
+      near: "가치관이 크게 다르진 않은데 표현이 달라요. 중요한 건 합의라는 걸 기억해요.",
+      far: "돈·결혼·이성 친구에서 생각이 꽤 달라요. 지금 정하지 말고, 한 번은 진지하게 얘기해보세요.",
+      top: "돈·친구·미래 얘기가 편해요. 큰 방향이 같아서 안심이 돼요.",
+      landmine: "돈·결혼 이야기가 나오면 온도차가 크게 느껴져요.",
+      cheat: "정답을 정하려 하지 말고 \"나는 이렇게 생각해\"만 말해보세요. 합의는 그다음이에요."
+    }
+  };
+
+  function typeFor(axis, side) {
+    for (var k in COUPLE_TYPES) {
+      var t = COUPLE_TYPES[k];
+      if (t.axis === axis && t.side === side) return t;
+    }
+    return COUPLE_TYPES.balance_penguin;
+  }
+
+  function coupleCompute(answers) {
+    var byAxis = {};
+    AXIS_ORDER.forEach(function (k) { byAxis[k] = []; });
+    COUPLE_QUESTIONS.forEach(function (q, i) {
+      byAxis[q.axis].push(q.opts[answers[i]].v);
+    });
+    var means = {};
+    AXIS_ORDER.forEach(function (k) { means[k] = CL.mean(byAxis[k]); });
+
+    var best = AXIS_ORDER[0], bestD = -1;
+    AXIS_ORDER.forEach(function (k) {
+      var d = Math.abs(means[k] - 1.5);
+      if (d > bestD + 1e-9) { bestD = d; best = k; }
+    });
+    var type = bestD < 0.3
+      ? COUPLE_TYPES.balance_penguin
+      : typeFor(best, means[best] < 1.5 ? "low" : "high");
+
+    var bars = AXIS_ORDER.map(function (k) {
+      var m = means[k];
+      return {
+        label: AXES[k].label,
+        emoji: AXES[k].emoji,
+        pct: R(m / 3 * 100),
+        desc: AXES[k].levels[Math.max(0, Math.min(3, R(m)))]
+      };
+    });
+
+    return {
+      kind: "single",
+      testId: "couple",
+      hero: {
+        label: "나의 연애 유형",
+        emoji: type.emoji,
+        title: type.name,
+        value: "",
+        subtitle: type.tagline
+      },
+      chips: type.keywords,
+      blocks: [
+        { type: "text", title: "한 줄 요약", body: type.full + ". " + type.tagline + "." },
+        { type: "list", title: "나의 연애 강점", items: type.strengths },
+        { type: "text", title: "조심할 점", body: type.watch },
+        { type: "text", title: "나랑 찰떡인 상대", body: type.match },
+        { type: "bars", title: "내 연애 온도 5축", items: bars }
+      ],
+      card: {
+        kind: "single",
+        kicker: "커플 연애 시그널 테스트",
+        emoji: type.emoji,
+        title: type.name,
+        subtitle: type.tagline,
+        chips: type.keywords,
+        value: "",
+        bars: bars.slice(0, 5)
+      },
+      type: type,
+      means: means
+    };
+  }
+
+  function couplePair(aProfile, bProfile) {
+    var ca = coupleCompute(aProfile.answers);
+    var cb = coupleCompute(bProfile.answers);
+    var W = { contact: 1.0, affection: 1.05, conflict: 1.35, date: 0.85, values: 1.25 };
+
+    var axes = [], sum = 0, wsum = 0;
+    AXIS_ORDER.forEach(function (k) {
+      var diff = Math.abs(ca.means[k] - cb.means[k]);
+      var s = CL.clamp(R(100 - diff * 27), 22, 100);
+      var band = s >= 85 ? "same" : (s >= 60 ? "near" : "far");
+      axes.push({
+        key: k,
+        label: AXES[k].label,
+        emoji: AXES[k].emoji,
+        pct: s,
+        desc: PAIR_TEXT[k][band],
+        band: band
+      });
+      sum += s * W[k];
+      wsum += W[k];
+    });
+
+    var avg = sum / wsum;
+    var score = CL.clamp(R(100 * Math.pow(avg / 100, 1.22) * 0.98), 42, 98);
+    var tier = score >= 88 ? "환상의 티키타카 커플"
+      : score >= 80 ? "손잡고 오래 갈 궁합"
+      : score >= 72 ? "쿵짝 맞추면 평생 갈 사이"
+      : score >= 62 ? "다름이 매력인 사이"
+      : "서로의 언어를 배워야 하는 사이";
+
+    var sorted = axes.slice().sort(function (x, y) { return y.pct - x.pct; });
+    var top = sorted.slice(0, 2);
+    var land = sorted[sorted.length - 1];
+
+    return {
+      kind: "pair",
+      testId: "couple",
+      hero: {
+        label: "우리 궁합",
+        emoji: "💞",
+        title: tier,
+        value: String(score),
+        subtitle: aProfile.name + " × " + bProfile.name
+      },
+      chips: [ca.type.emoji + " " + ca.type.name, cb.type.emoji + " " + cb.type.name],
+      blocks: [
+        {
+          type: "bars", title: "영역별 궁합",
+          items: axes.map(function (a) {
+            return { label: a.label, emoji: a.emoji, pct: a.pct, desc: a.desc };
+          })
+        },
+        {
+          type: "list", title: "우리가 제일 잘 맞는 포인트",
+          items: top.map(function (a) {
+            return PAIR_TEXT[a.key].top + " (" + a.label + " " + a.pct + "점)";
+          })
+        },
+        { type: "callout", title: "조심해야 할 지뢰밭", tone: "warn", body: PAIR_TEXT[land.key].landmine + " — " + land.label + " " + land.pct + "점" },
+        { type: "callout", title: "화해 치트키", tone: "good", body: PAIR_TEXT[land.key].cheat }
+      ],
+      card: {
+        kind: "couple",
+        kicker: "우리 사이, 몇 %?",
+        value: String(score),
+        title: tier,
+        names: [aProfile.name, bProfile.name],
+        typeA: ca.type.name,
+        typeB: cb.type.name,
+        emojiA: ca.type.emoji,
+        emojiB: cb.type.emoji,
+        bars: axes.map(function (a) { return { label: a.label, pct: a.pct }; })
+      },
+      score: score,
+      axes: axes
+    };
+  }
+
+  var COUPLE = {
+    id: "couple",
+    title: "우리 사이, 몇 %?",
+    short: "연인 시그널 궁합",
+    subtitle: "연인 2인 시그널 궁합 테스트",
+    desc: "12문항으로 내 연애 유형을 확인하고, 링크를 보내면 상대와의 1:1 궁합까지 바로 나와요.",
+    emoji: "💞",
+    cats: ["couple"],
+    minutes: 3,
+    qcount: 12,
+    badge: "BEST",
+    questions: COUPLE_QUESTIONS,
+    compute: coupleCompute,
+    pair: couplePair
+  };
+
+  /* ─────────────────────────────────────────────
+     2) 연애 흑화 유형 테스트
+  ───────────────────────────────────────────── */
+  var DIMS = {
+    jealousy: {
+      key: "jealousy", emoji: "🐲", name: "질투 몬스터", full: "상상이 먼저 달리는 질투 몬스터",
+      tagline: "좋아하는 마음이 상상력으로 변하는 사람",
+      keywords: ["상상력", "SNS 정찰", "표정 굳음"],
+      trigger: "연인의 시선이 다른 사람에게 1초라도 가 있을 때",
+      show: "표정이 굳고 말수가 줄어요. 그러고는 조용히 SNS를 뒤져요.",
+      partner: "왜 화난지 모르겠는데 분위기가 싸늘해요.",
+      fix: [
+        "질투가 올라오면 \"사실은 나 불안해서 그래\"로 말을 바꿔보세요.",
+        "상상과 사실을 구분하는 메모: \"내가 확인한 사실은 뭐지?\"",
+        "질투를 말할 땐 한 번만. 같은 얘기를 반복하지 않기."
+      ]
+    },
+    cling: {
+      key: "cling", emoji: "🌿", name: "집착 넝쿨", full: "좋아서 더 붙어 있고 싶은 집착 넝쿨",
+      tagline: "사랑이 넝쿨처럼 자라나는 사람",
+      keywords: ["같이 있자", "일정 파악", "애정 과다"],
+      trigger: "연인이 나 없이 즐거운 걸 봤을 때",
+      show: "같이 있는 시간을 계속 늘리려 하고, 약속을 다 알고 싶어 해요.",
+      partner: "사랑인 건 알겠는데 숨이 조금 막혀요.",
+      fix: [
+        "하루 30분은 \"연인 없는 시간\"을 일부러 만들어보세요.",
+        "\"같이 있자\" 대신 \"이번 주 언제 볼까?\"로 물어보기.",
+        "내 삶의 재미를 연인에게만 기대지 않기 (취미 하나)."
+      ]
+    },
+    avoid: {
+      key: "avoid", emoji: "🤿", name: "잠수함", full: "힘들면 일단 물속으로 들어가는 잠수함",
+      tagline: "감정이 커지면 잠수 타는 사람",
+      keywords: ["회피", "답장 지연", "시간 필요"],
+      trigger: "감정이 커지거나 다툼이 길어질 때",
+      show: "답장이 느려지고 자리를 피해요. 나중에 아무 일 없던 것처럼 돌아와요.",
+      partner: "나를 피하는 것 같아서 더 불안해져요.",
+      fix: [
+        "\"지금 잠수할게, 내일 9시에 얘기하자\"처럼 시간을 알려주세요.",
+        "사라지기 전에 한 줄만 남기는 습관.",
+        "돌아온 뒤 \"미안, 정리하느라 시간이 필요했어\"를 꼭 말하기."
+      ]
+    },
+    cool: {
+      key: "cool", emoji: "🧊", name: "쿨병 환자", full: "좋아도 티 안 내는 게 멋이라 믿는 쿨병 환자",
+      tagline: "먼저 좋아하는 쪽이 지는 것 같은 사람",
+      keywords: ["쿨한 척", "표현 아낌", "선톡 금지"],
+      trigger: "내가 더 좋아하는 게 들킬 것 같을 때",
+      show: "먼저 연락하지 않고 표현을 아껴요. \"난 원래 이런 사람\"이라고 해요.",
+      partner: "좋아하는지 아닌지 잘 모르겠어요.",
+      fix: [
+        "쿨한 척은 관계를 지키는 기술이 아니라 거리두기라는 걸 기억하세요.",
+        "하루 한 번은 먼저 표현하기. 말이 어려우면 이모티콘 하나.",
+        "\"보고 싶었어\"를 세 글자만 줄여서 보내보기."
+      ]
+    },
+    control: {
+      key: "control", emoji: "📢", name: "간섭 오지라퍼", full: "걱정이 조언으로 나오는 간섭 오지라퍼",
+      tagline: "좋아서 다 알려주고 싶은 사람",
+      keywords: ["조언", "걱정", "기준 있음"],
+      trigger: "연인이 내 기준과 다르게 행동할 때",
+      show: "옷, 친구, 일정에 하나씩 말이 붙어요. 다 걱정 때문이에요.",
+      partner: "엄마 같아요. 고맙긴 한데 조금 지쳐요.",
+      fix: [
+        "조언하기 전에 \"물어볼까?\"를 먼저 묻기.",
+        "\"네가 알아서 해\"를 연습하기. 한 번에 하나씩.",
+        "걱정이면 \"걱정돼서 그래\"로 말하고 지시하지 않기."
+      ]
+    },
+    sulk: {
+      key: "sulk", emoji: "🫙", name: "서운함 저장고", full: "괜찮다고 하고 마음에 쌓아두는 서운함 저장고",
+      tagline: "\"괜찮아\"가 제일 무서운 사람",
+      keywords: ["삭힘", "괜찮아", "한꺼번에 터짐"],
+      trigger: "서운한 일이 생겼는데 말하면 싸울 것 같을 때",
+      show: "\"괜찮아\"라고 하고 나중에 한꺼번에 터져요.",
+      partner: "어느 날 갑자기 왜 이렇게 화난 건지 모르겠어요.",
+      fix: [
+        "서운함은 유통기한이 있어요. 24시간 안에 한 번 말하기.",
+        "\"괜찮아\" 대신 \"지금은 좀 서운해, 나중에 얘기할래\".",
+        "저장고에 쌓인 것 중 하나만 꺼내서 연습해보기."
+      ]
+    },
+    anxious: {
+      key: "anxious", emoji: "🔍", name: "확인 중독", full: "확인해야 안심되는 확인 중독",
+      tagline: "읽음 표시가 마음의 날씨인 사람",
+      keywords: ["읽음 확인", "접속 시간", "말투 분석"],
+      trigger: "연인의 반응이 평소와 다를 때",
+      show: "읽음 표시, 접속 시간, 말투를 계속 확인해요.",
+      partner: "믿어주는 건지 싶어서 오히려 미안해져요.",
+      fix: [
+        "확인하고 싶을 때 10분만 미뤄보기 (타이머).",
+        "불안은 사실이 아니라 예측이라는 걸 적어보기.",
+        "\"나 지금 불안한데, 안아줄래?\"로 직접 말하기."
+      ]
+    },
+    numb: {
+      key: "numb", emoji: "🌫️", name: "감정 무채색", full: "화도 안 나고 슬프지도 않은 감정 무채색",
+      tagline: "편해진 건지 식은 건지 헷갈리는 사람",
+      keywords: ["무덤덤", "기념일 패스", "감정 저전력"],
+      trigger: "관계가 너무 편해지거나 감정 소모가 반복될 때",
+      show: "다정한 말이 잘 안 나오고 기념일도 그냥 넘어가요.",
+      partner: "나를 좋아하는지 잘 모르겠어요.",
+      fix: [
+        "감정이 안 올라와도 챙기는 행동은 할 수 있어요.",
+        "하루 한 번 \"오늘 어땠어\" 물어보기.",
+        "기분이 안 느껴질 땐 몸으로 먼저. 안아주기, 손잡기."
+      ]
+    }
+  };
+
+  var DARK_QUESTIONS = [
+    {
+      q: "연인이 단톡방에서 이성 친구와 티키타카 하는 걸 봤다.",
+      opts: [
+        { t: "그 장면만 계속 다시 보게 된다", d: "jealousy", w: 2 },
+        { t: "단톡방에서 빼달라고 말할 것 같다", d: "control", w: 2 },
+        { t: "아무렇지 않은 척하고 넘긴다", d: "cool", w: 1 },
+        { t: "원래 그럴 수 있지, 신경 안 쓴다", d: "numb", w: 0 }
+      ]
+    },
+    {
+      q: "연인이 \"오늘 친구들 만나서 늦을 것 같아\"라고 했다.",
+      opts: [
+        { t: "몇 시쯤 끝나는지 계속 확인하게 된다", d: "anxious", w: 2 },
+        { t: "알겠다고 하고 혼자 서운함을 쌓는다", d: "sulk", w: 1 },
+        { t: "그럼 나도 내 약속 잡고 연락을 줄인다", d: "avoid", w: 1 },
+        { t: "좋아, 재밌게 놀아", d: "numb", w: 0 }
+      ]
+    },
+    {
+      q: "연인의 답장이 평소보다 짧다.",
+      opts: [
+        { t: "혹시 나한테 관심 없어진 건가 싶다", d: "jealousy", w: 2 },
+        { t: "왜 짧은지 물어보고 싶어서 못 참는다", d: "cling", w: 2 },
+        { t: "바쁜가 보다 하고 넘긴다", d: "cool", w: 1 },
+        { t: "나도 짧게 답하고 나중에 얘기한다", d: "sulk", w: 1 }
+      ]
+    },
+    {
+      q: "싸운 뒤 연인에게서 먼저 연락이 없다.",
+      opts: [
+        { t: "이 기회에 나도 연락 안 한다", d: "avoid", w: 2 },
+        { t: "30분마다 폰을 확인한다", d: "anxious", w: 2 },
+        { t: "시간이 해결해주겠지", d: "cool", w: 1 },
+        { t: "결국 내가 먼저 연락한다", d: "cling", w: 1 }
+      ]
+    },
+    {
+      q: "연인이 이성 친구와 둘이 밥을 먹었다는 걸 알았다.",
+      opts: [
+        { t: "앞으로 그런 자리는 미리 말해달라고 한다", d: "control", w: 2 },
+        { t: "그 사람이 누군지 SNS를 찾아본다", d: "jealousy", w: 2 },
+        { t: "알려줬으니 됐지", d: "numb", w: 0 },
+        { t: "괜찮다고 하고 마음에 담아둔다", d: "sulk", w: 1 }
+      ]
+    },
+    {
+      q: "연인이 나보다 친구랑 더 자주 노는 것 같다.",
+      opts: [
+        { t: "나랑 있는 시간을 더 만들어달라고 한다", d: "cling", w: 2 },
+        { t: "각자 생활이지 뭐", d: "cool", w: 0 },
+        { t: "나보다 친구가 좋은 건가 싶다", d: "anxious", w: 1 },
+        { t: "나도 내 생활에 집중한다", d: "avoid", w: 1 }
+      ]
+    },
+    {
+      q: "연인이 내 카톡을 읽고 답장을 안 했다.",
+      opts: [
+        { t: "왜 읽고 답을 안 하는지 계속 생각난다", d: "anxious", w: 2 },
+        { t: "바쁜가 보다", d: "cool", w: 1 },
+        { t: "다음에 만나면 살짝 얘기한다", d: "sulk", w: 1 },
+        { t: "읽씹은 좀 아니지 않냐고 말한다", d: "control", w: 1 }
+      ]
+    },
+    {
+      q: "연인 SNS에 내가 모르는 사람과 찍은 사진이 올라왔다.",
+      opts: [
+        { t: "누군지 바로 물어본다", d: "jealousy", w: 1 },
+        { t: "물어볼 필요까지 있나", d: "numb", w: 0 },
+        { t: "혹시 나를 숨기는 건가 싶다", d: "anxious", w: 1 },
+        { t: "굳이 물어보지 않고 넘긴다", d: "avoid", w: 1 }
+      ]
+    },
+    {
+      q: "연인이 \"요즘 우리 좀 심심하지 않아?\"라고 했다.",
+      opts: [
+        { t: "내가 뭘 더 해야 하는지 바로 고민한다", d: "cling", w: 1 },
+        { t: "그 말이 부담스러워서 화제를 돌린다", d: "avoid", w: 1 },
+        { t: "그럴 수 있지, 우리 원래 그런 편이지", d: "cool", w: 0 },
+        { t: "내가 부족한가 싶어 혼자 생각한다", d: "sulk", w: 1 }
+      ]
+    },
+    {
+      q: "연인이 나에게 서운한 점을 말하기 시작했다.",
+      opts: [
+        { t: "듣기 싫어서 \"그만하자\"고 한다", d: "avoid", w: 2 },
+        { t: "그럼 너는 이건 어땠는데? 하고 되짚는다", d: "control", w: 1 },
+        { t: "혹시 헤어지자는 건가 싶어 불안해진다", d: "anxious", w: 1 },
+        { t: "그럴 수도 있겠다, 알겠어", d: "numb", w: 0 }
+      ]
+    }
+  ];
+
+  var DIM_ORDER = ["jealousy", "cling", "avoid", "cool", "control", "sulk", "anxious", "numb"];
+
+  function darkCompute(answers) {
+    var count = {}, weight = {}, total = 0, maxTotal = 0;
+    DIM_ORDER.forEach(function (k) { count[k] = 0; weight[k] = 0; });
+    DARK_QUESTIONS.forEach(function (q, i) {
+      var o = q.opts[answers[i]];
+      count[o.d] += 1;
+      weight[o.d] += o.w;
+      total += o.w;
+      maxTotal += Math.max.apply(null, q.opts.map(function (x) { return x.w; }));
+    });
+    var best = DIM_ORDER[0];
+    DIM_ORDER.forEach(function (k) {
+      if (count[k] > count[best] || (count[k] === count[best] && weight[k] > weight[best])) best = k;
+    });
+    var dim = DIMS[best];
+    var index = CL.clamp(R(total / maxTotal * 100), 0, 100);
+
+    var level = index >= 76 ? "흑화 만개 🌕"
+      : index >= 51 ? "흑화 경계 🌗"
+      : index >= 26 ? "가끔 흑화 🌓"
+      : "평화로운 편 🌕";
+
+    return {
+      kind: "single",
+      testId: "dark",
+      hero: {
+        label: "나의 흑화 유형",
+        emoji: dim.emoji,
+        title: dim.name,
+        value: String(index),
+        valueSuffix: "%",
+        subtitle: dim.tagline
+      },
+      chips: dim.keywords,
+      blocks: [
+        { type: "text", title: "흑화 지수 " + index + "% · " + level, body: dim.full + ". " + dim.tagline + "." },
+        { type: "text", title: "이럴 때 발동해요", body: dim.trigger },
+        { type: "text", title: "이렇게 나와요", body: dim.show },
+        { type: "callout", title: "상대는 이렇게 느껴요", tone: "warn", body: "\"" + dim.partner + "\"" },
+        { type: "list", title: "처방전", items: dim.fix },
+        { type: "text", title: "기억할 한마디", body: "흑화는 나쁜 게 아니에요. 내가 어디서 불안해지는지 알려주는 신호일 뿐이니까, 타입을 알아챈 것만으로 절반은 고친 거예요." }
+      ],
+      card: {
+        kind: "single",
+        kicker: "연애 흑화 유형 테스트",
+        emoji: dim.emoji,
+        title: dim.name,
+        subtitle: dim.tagline,
+        chips: dim.keywords,
+        value: String(index),
+        valueSuffix: "%",
+        bars: []
+      },
+      dim: dim,
+      index: index
+    };
+  }
+
+  var DARK = {
+    id: "dark",
+    title: "연애 흑화 유형",
+    short: "흑화 유형 테스트",
+    subtitle: "\"좋아서 그래\"가 무서워지는 순간",
+    desc: "10문항으로 내 연애 흑화 캐릭터와 흑화 지수, 그리고 처방전까지 확인해요.",
+    emoji: "🌑",
+    cats: ["dark", "love"],
+    minutes: 2,
+    qcount: 10,
+    badge: "HOT",
+    questions: DARK_QUESTIONS,
+    compute: darkCompute
+  };
+
+  /* ─────────────────────────────────────────────
+     3) 커플 권태기 & 설렘 온도 테스트
+  ───────────────────────────────────────────── */
+  var EMBER_QUESTIONS = [
+    {
+      area: "설렘", q: "요즘 연인에게 \"보고 싶다\"는 말을?",
+      opts: [
+        { t: "하루에도 몇 번, 생각나면 바로", v: 10 },
+        { t: "가끔. 마음이 동할 때", v: 7 },
+        { t: "거의 안 한다", v: 3 },
+        { t: "마지막이 언제였는지 기억 안 난다", v: 0 }
+      ]
+    },
+    {
+      area: "대화", q: "요즘 연인과 카톡은?",
+      opts: [
+        { t: "하루 종일 이어져요", v: 10 },
+        { t: "안부 + 필요한 얘기 정도", v: 7 },
+        { t: "하루에 몇 줄", v: 3 },
+        { t: "읽고 나중에 답하는 편", v: 0 }
+      ]
+    },
+    {
+      area: "데이트", q: "요즘 주말 데이트는?",
+      opts: [
+        { t: "매주 새로운 코스를 찾아봐요", v: 10 },
+        { t: "익숙한 곳이어도 같이면 좋아요", v: 7 },
+        { t: "한 달에 한두 번", v: 3 },
+        { t: "요즘엔 각자 시간을 보내요", v: 0 }
+      ]
+    },
+    {
+      area: "갈등", q: "다툰 뒤 요즘은?",
+      opts: [
+        { t: "빨리 풀고 오히려 더 가까워져요", v: 10 },
+        { t: "며칠 걸려도 결국 풀려요", v: 7 },
+        { t: "그냥 넘어가요", v: 3 },
+        { t: "요즘은 귀찮아서 말을 안 해요", v: 0 }
+      ]
+    },
+    {
+      area: "스킨십", q: "손잡기·포옹 같은 스킨십은?",
+      opts: [
+        { t: "자연스럽게 자주 해요", v: 10 },
+        { t: "만나면 하는 편", v: 7 },
+        { t: "가끔", v: 3 },
+        { t: "요즘엔 조금 어색해요", v: 0 }
+      ]
+    },
+    {
+      area: "대화", q: "연인의 하루를 어디까지 알아?",
+      opts: [
+        { t: "거의 다 알아요. 뭘 먹었는지까지", v: 10 },
+        { t: "큰일은 알아요", v: 7 },
+        { t: "물어보면 알려줘요", v: 3 },
+        { t: "요즘 뭐 하는지 잘 몰라요", v: 0 }
+      ]
+    },
+    {
+      area: "설렘", q: "같이 있을 때 시간은?",
+      opts: [
+        { t: "가는 줄 몰라요", v: 10 },
+        { t: "편하고 좋아요", v: 7 },
+        { t: "조용한 순간이 늘었어요", v: 3 },
+        { t: "각자 폰을 봐요", v: 0 }
+      ]
+    },
+    {
+      area: "설렘", q: "연인에게 마지막으로 설렌 건?",
+      opts: [
+        { t: "오늘, 아니면 어제", v: 10 },
+        { t: "이번 주", v: 7 },
+        { t: "한 달 전쯤", v: 3 },
+        { t: "기억이 안 나요", v: 0 }
+      ]
+    },
+    {
+      area: "미래", q: "여행·결혼·집 같은 미래 얘기는?",
+      opts: [
+        { t: "자주 하고, 얘기할 때 즐거워요", v: 10 },
+        { t: "가끔 해요", v: 7 },
+        { t: "요즘은 피하게 돼요", v: 3 },
+        { t: "요즘엔 안 해요", v: 0 }
+      ]
+    },
+    {
+      area: "전체", q: "지금 이 관계, 솔직히?",
+      opts: [
+        { t: "지금도 최고예요", v: 10 },
+        { t: "좋은데 노력이 필요해요", v: 7 },
+        { t: "요즘 좀 심심해요", v: 3 },
+        { t: "요즘 자주 고민해요", v: 0 }
+      ]
+    }
+  ];
+
+  var EMBER_BANDS = [
+    {
+      min: 36.5, emoji: "🔥", title: "지금 한여름, 불타는 중",
+      desc: "설렘 온도가 끓는점 근처예요. 지금 이 온도를 기록해두면 나중에 큰 힘이 돼요.",
+      missions: [
+        "오늘 설렌 순간 하나를 메모해서 연인에게 보내기",
+        "처음 데이트했던 곳을 다음 주에 다시 가보기"
+      ]
+    },
+    {
+      min: 34, emoji: "☀️", title: "따뜻한 온천 상태",
+      desc: "설렘과 편안함이 같이 있는 좋은 구간이에요. 조금만 관리하면 오래 유지돼요.",
+      missions: [
+        "요즘 고마웠던 일 하나를 말로 전하기",
+        "주말 하루는 폰 내려놓고 온전히 같이 있기"
+      ]
+    },
+    {
+      min: 30, emoji: "🌤️", title: "미지근, 온기 충전 필요",
+      desc: "나쁘진 않은데 온도가 살짝 내려갔어요. 새로운 자극 하나면 금방 올라가요.",
+      missions: [
+        "이번 주에 처음 해보는 데이트 하나 (전시·팝업·산책 코스)",
+        "\"요즘 우리 어때?\" 30분 진지 대화 한 번"
+      ]
+    },
+    {
+      min: 25, emoji: "🌥️", title: "냉기 시작, 권태기 초입",
+      desc: "익숙함이 설렘을 덮기 시작한 구간이에요. 지금 잡으면 2주 안에 온도가 올라가요.",
+      missions: [
+        "하루 10분 \"오늘 어땠어\" 통화 시간 정하기",
+        "서로 좋아하는 것 3개씩 말해보기"
+      ]
+    },
+    {
+      min: -99, emoji: "❄️", title: "냉동실 직전",
+      desc: "온도가 많이 내려갔어요. 하지만 아직 끝은 아니에요. 작은 시도 하나가 방향을 바꿔요.",
+      missions: [
+        "이번 주에 둘만의 시간 2시간 확보하기 (핑계 금지)",
+        "감정이 아니라 사실로 말하기: \"나는 요즘 ~하게 느껴\""
+      ]
+    }
+  ];
+
+  var AREA_MISSIONS = {
+    "설렘": "연인이 최근에 좋아한 것 하나를 준비해보기 (작은 간식도 좋아요)",
+    "대화": "하루 10분, 폰 없이 오늘 있었던 일 얘기하기",
+    "스킨십": "만나고 헤어질 때 5초 이상 안아보기",
+    "데이트": "이번 주말 코스는 상대가 정하게 해보기",
+    "미래": "\"1년 뒤 우리\"를 상상해서 한 가지씩 말해보기",
+    "갈등": "미뤄둔 서운함 하나를 오늘 부드럽게 꺼내보기"
+  };
+
+  function emberBand(temp) {
+    for (var i = 0; i < EMBER_BANDS.length; i++) {
+      if (temp >= EMBER_BANDS[i].min) return EMBER_BANDS[i];
+    }
+    return EMBER_BANDS[EMBER_BANDS.length - 1];
+  }
+
+  function emberCompute(answers) {
+    var total = 0, max = 0, area = {};
+    EMBER_QUESTIONS.forEach(function (q, i) {
+      var o = q.opts[answers[i]];
+      total += o.v;
+      max += 10;
+      if (q.area !== "전체") {
+        if (!area[q.area]) area[q.area] = { sum: 0, n: 0 };
+        area[q.area].sum += o.v;
+        area[q.area].n += 1;
+      }
+    });
+    var temp = Math.round((12 + total / max * 26.5) * 10) / 10;
+    var band = emberBand(temp);
+
+    var areaOrder = ["설렘", "대화", "스킨십", "데이트", "미래"];
+    var bars = areaOrder.map(function (k) {
+      var pct = R(area[k].sum / (area[k].n * 10) * 100);
+      var desc = pct >= 80 ? "아주 뜨거워요" : pct >= 60 ? "따뜻해요" : pct >= 35 ? "미지근해요" : "온기 보충 필요";
+      return { label: k, pct: pct, desc: desc };
+    });
+
+    var lows = bars.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 3);
+    var missions = band.missions.slice();
+    lows.forEach(function (b) {
+      if (AREA_MISSIONS[b.label] && missions.length < 5) missions.push(AREA_MISSIONS[b.label] + " (" + b.label + " " + b.pct + "%)");
+    });
+
+    return {
+      kind: "single",
+      testId: "ember",
+      hero: {
+        label: "우리 연애 온도",
+        emoji: band.emoji,
+        title: band.title,
+        value: String(temp),
+        valueSuffix: "°C",
+        subtitle: band.desc
+      },
+      chips: bars.map(function (b) { return b.label + " " + b.pct + "%"; }),
+      blocks: [
+        {
+          type: "meter", title: "온도계",
+          pct: R((temp - 12) / 26.5 * 100),
+          left: "12°C", right: "38.5°C",
+          label: temp + "°C · " + band.title
+        },
+        { type: "bars", title: "영역별 온도", items: bars },
+        {
+          type: "callout", title: "온도가 낮다고 다 권태기는 아니에요", tone: "good",
+          body: "① 같이 있어도 불편하지 않은가 ② 앞으로의 계획이 그려지는가 ③ 다시 설레고 싶은 마음이 있는가 — 세 개 중 두 개가 '그렇다'면 권태기가 아니라 '편안해진 사랑'일 수 있어요."
+        },
+        { type: "missions", title: "설렘 되살리기 미션", items: missions }
+      ],
+      card: {
+        kind: "single",
+        kicker: "커플 설렘 온도 테스트",
+        emoji: band.emoji,
+        title: temp + "°C",
+        subtitle: band.title,
+        chips: bars.slice(0, 3).map(function (b) { return b.label + " " + b.pct + "%"; }),
+        value: "",
+        bars: bars
+      },
+      temp: temp,
+      band: band,
+      bars: bars
+    };
+  }
+
+  var EMBER = {
+    id: "ember",
+    title: "권태기 & 설렘 온도",
+    short: "설렘 온도 테스트",
+    subtitle: "우리 연애, 지금 몇 도일까?",
+    desc: "10문항으로 지금 우리 관계의 온도를 °C로 재고, 온도를 올리는 미션을 받아요.",
+    emoji: "🌡️",
+    cats: ["couple", "love"],
+    minutes: 2,
+    qcount: 10,
+    badge: "NEW",
+    questions: EMBER_QUESTIONS,
+    compute: emberCompute
+  };
+
+  /* ─────────────────────────────────────────────
+     4) 겉바속촉 연애 사용설명서
+  ───────────────────────────────────────────── */
+  var MANUAL_QUESTIONS = [
+    {
+      axis: "outer", q: "처음 만난 사람이 나를 보면?",
+      opts: [
+        { t: "말 걸기 편해 보인대", warm: true },
+        { t: "처음엔 무서워 보인대", warm: false },
+        { t: "조용하고 얌전해 보인대", warm: false },
+        { t: "웃고 다녀서 친절해 보인대", warm: true }
+      ]
+    },
+    {
+      axis: "outer", q: "연인이 처음 느낀 나는?",
+      opts: [
+        { t: "다정한 줄 알았다", warm: true },
+        { t: "도도한 줄 알았다", warm: false },
+        { t: "무뚝뚝한 줄 알았다", warm: false },
+        { t: "따뜻한 줄 알았다", warm: true }
+      ]
+    },
+    {
+      axis: "outer", q: "내 기본 표정은?",
+      opts: [
+        { t: "잘 웃는 편", warm: true },
+        { t: "무표정이 기본값", warm: false },
+        { t: "웃는 게 좀 어렵다", warm: false },
+        { t: "리액션이 큰 편", warm: true }
+      ]
+    },
+    {
+      axis: "outer", q: "내 카톡 말투는?",
+      opts: [
+        { t: "이모티콘 많이, 다정하게", warm: true },
+        { t: "짧고 건조하게", warm: false },
+        { t: "ㅇㅋ 위주로", warm: false },
+        { t: "\"고마워~\" 애교도 섞어서", warm: true }
+      ]
+    },
+    {
+      axis: "outer", q: "모르는 사람에게 부탁을 받으면?",
+      opts: [
+        { t: "친절하게 다 해준다", warm: true },
+        { t: "필요한 것만 해준다", warm: false },
+        { t: "어쩔 수 없이 해준다", warm: false },
+        { t: "웃으면서 해준다", warm: true }
+      ]
+    },
+    {
+      axis: "inner", q: "속으로는 연인 생각을?",
+      opts: [
+        { t: "하루 종일 한다", warm: true },
+        { t: "자주 하는 편", warm: true },
+        { t: "가끔 한다", warm: false },
+        { t: "내 일에 집중한다", warm: false }
+      ]
+    },
+    {
+      axis: "inner", q: "연인이 아프다고 하면?",
+      opts: [
+        { t: "바로 달려간다", warm: true },
+        { t: "연락하고 필요한 걸 챙긴다", warm: true },
+        { t: "병원 가라고 한다", warm: false },
+        { t: "상황 봐서 판단한다", warm: false }
+      ]
+    },
+    {
+      axis: "inner", q: "기념일 준비는?",
+      opts: [
+        { t: "미리미리 준비한다", warm: true },
+        { t: "당일에라도 챙긴다", warm: true },
+        { t: "기억나면 챙긴다", warm: false },
+        { t: "잘 기억 못 한다", warm: false }
+      ]
+    },
+    {
+      axis: "inner", q: "연인이 늦게 답장하면 속으로?",
+      opts: [
+        { t: "계속 신경 쓰인다", warm: true },
+        { t: "조금 신경 쓰인다", warm: true },
+        { t: "별생각 없다", warm: false },
+        { t: "오히려 편하다", warm: false }
+      ]
+    },
+    {
+      axis: "inner", q: "이별을 상상하면?",
+      opts: [
+        { t: "생각만 해도 슬프다", warm: true },
+        { t: "좀 슬플 것 같다", warm: true },
+        { t: "담담할 것 같다", warm: false },
+        { t: "별 감정 없을 것 같다", warm: false }
+      ]
+    }
+  ];
+
+  var MANUAL_TYPES = {
+    bb: {
+      key: "bb", code: "겉바속바", emoji: "🧊", name: "무뚝뚝 얼음",
+      tagline: "밖도 안도 쿨한 사람. 알고 보면 편안함이 무기예요.",
+      chips: ["무표정 기본", "짧은 답장", "알아서 잘함"],
+      caution: [
+        "\"관심 없어 보인다\"는 오해를 자주 사요. 하루 한 번은 온도를 올려주세요.",
+        "감정을 물으면 \"없어\"라고 답해요. 대신 행동으로 보여주는 타입이에요."
+      ],
+      keep: [
+        "혼자만의 시간을 충분히 주세요. 붙어 있으면 오히려 마음이 멀어져요.",
+        "간섭보다 신뢰가 잘 맞아요. 확인보다 \"믿어\"가 효과적이에요."
+      ],
+      use: [
+        "말보다 행동을 알아봐 주면 좋아요. 물 챙겨주면 100점.",
+        "다정한 표현을 받으면 어색해하지만 싫지는 않아요. 한 번 더 해주세요."
+      ],
+      as: "다투면 시간을 주세요. 먼저 다가오면 금방 풀리지만, 몰아붙이면 더 멀어져요."
+    },
+    bc: {
+      key: "bc", code: "겉바속촉", emoji: "🥛", name: "무뚝뚝 우유",
+      tagline: "겉은 차가운데 속은 따뜻한, 제일 많이 오해받는 타입.",
+      chips: ["무뚝뚝", "속은 다정", "행동파"],
+      caution: [
+        "표정과 말투가 감정을 못 따라가요. 그러니 말로 한 번 더 해주세요.",
+        "\"너 원래 이런 사람이지\"라는 말에 상처받아요. 다정한 게 어색해서 그런 거예요."
+      ],
+      keep: [
+        "자주 표현하지 않아도 알아봐 주면 마음이 열려요.",
+        "고맙다는 말을 들으면 오래 기억해요. 자주 말해주세요."
+      ],
+      use: [
+        "무뚝뚝할 때는 대개 배고프거나 피곤한 거예요. 먼저 밥 챙겨주세요.",
+        "손잡아주면 말보다 빨리 풀려요."
+      ],
+      as: "다투면 \"네가 무뚝뚝해서 서운했어\"를 말로 해주세요. 알아듣고 조용히 바뀌어요."
+    },
+    cb: {
+      key: "cb", code: "겉촉속바", emoji: "🐱", name: "다정한 현실주의자",
+      tagline: "다정해 보이지만 속은 계산이 빠른 사람.",
+      chips: ["스윗", "현실감각", "선 긋기"],
+      caution: [
+        "다정함이 다 진심은 아니에요. 그게 나쁜 게 아니라, 선을 넘으면 물러나요.",
+        "속마음을 잘 안 보여줘서 \"나를 좋아하나?\" 싶게 만들 수 있어요."
+      ],
+      keep: [
+        "예의와 선을 지켜주면 오래 편해요. 갑자기 깊게 들어오면 부담을 느껴요.",
+        "약속을 지키는 사람에게 마음을 열어요."
+      ],
+      use: [
+        "칭찬과 인정을 해주면 다정함이 진짜로 바뀌어요.",
+        "결정을 미루지 말고 확실하게 말해주세요. 애매함을 싫어해요."
+      ],
+      as: "다투면 논리보다 \"내가 서운했던 마음\"을 먼저 말해주세요. 그때 마음이 움직여요."
+    },
+    cc: {
+      key: "cc", code: "겉촉속촉", emoji: "🍞", name: "햇살 식빵",
+      tagline: "밖도 안도 따뜻한 사람. 함께 있으면 마음이 편해져요.",
+      chips: ["다정", "표현 잘함", "분위기 메이커"],
+      caution: [
+        "다 주다가 지칠 수 있어요. 나도 받을 줄 알아야 오래 가요.",
+        "상대가 무뚝뚝하면 내가 사랑받지 못한다고 느낄 수 있어요."
+      ],
+      keep: [
+        "온기가 마르지 않게, 나를 위한 시간도 꼭 챙겨주세요.",
+        "상대의 방식이 다르다는 걸 알면 덜 서운해져요."
+      ],
+      use: [
+        "표현을 받으면 그대로 돌려줘요. 고맙다고 말해주면 더 잘해줘요.",
+        "서운한 게 있으면 웃으면서 넘기지 말고 말해주세요."
+      ],
+      as: "다투면 \"괜찮아\"를 먼저 말하지 마세요. 진짜 괜찮아질 때까지 안아주는 게 답이에요."
+    }
+  };
+
+  function manualCompute(answers) {
+    var outer = { warm: 0, n: 0 }, inner = { warm: 0, n: 0 };
+    MANUAL_QUESTIONS.forEach(function (q, i) {
+      var o = q.opts[answers[i]];
+      if (q.axis === "outer") { outer.n++; if (o.warm) outer.warm++; }
+      else { inner.n++; if (o.warm) inner.warm++; }
+    });
+    var op = R(outer.warm / outer.n * 100);
+    var ip = R(inner.warm / inner.n * 100);
+    var type = MANUAL_TYPES[(op >= 50 ? "c" : "b") + (ip >= 50 ? "c" : "b")];
+
+    return {
+      kind: "single",
+      testId: "manual",
+      hero: {
+        label: "나의 연애 포지션",
+        emoji: type.emoji,
+        title: type.name,
+        value: type.code,
+        subtitle: type.tagline
+      },
+      chips: type.chips,
+      blocks: [
+        {
+          type: "bars", title: "내 온도 두 개",
+          items: [
+            { label: "겉 온도 (밖에서 보이는 나)", pct: op, desc: op >= 50 ? "다정해 보이는 편" : "무뚝뚝해 보이는 편" },
+            { label: "속 온도 (마음속 온도)", pct: ip, desc: ip >= 50 ? "속도 따뜻한 편" : "속은 쿨한 편" }
+          ]
+        },
+        { type: "list", title: "취급 주의사항", items: type.caution },
+        { type: "list", title: "보관 방법", items: type.keep },
+        { type: "list", title: "이렇게 대해주면 좋아요", items: type.use },
+        { type: "callout", title: "AS 규정 (화해법)", tone: "good", body: type.as }
+      ],
+      card: {
+        kind: "single",
+        kicker: "연애 사용설명서",
+        emoji: type.emoji,
+        title: type.name,
+        subtitle: type.code + " · " + type.tagline,
+        chips: type.chips,
+        value: type.code,
+        bars: [
+          { label: "겉 온도", pct: op },
+          { label: "속 온도", pct: ip }
+        ]
+      },
+      type: type,
+      outer: op,
+      inner: ip
+    };
+  }
+
+  var MANUAL = {
+    id: "manual",
+    title: "겉바속촉 사용설명서",
+    short: "연애 사용설명서",
+    subtitle: "나는 어떤 연애 포지션일까?",
+    desc: "10문항으로 겉온도·속온도를 재서 나만의 연애 취급주의서를 만들어요.",
+    emoji: "📦",
+    cats: ["dark", "love"],
+    minutes: 2,
+    qcount: 10,
+    badge: "NEW",
+    questions: MANUAL_QUESTIONS,
+    compute: manualCompute
+  };
+
+  var LIST = [COUPLE, DARK, EMBER, MANUAL];
+  var BY_ID = {};
+  LIST.forEach(function (t) { BY_ID[t.id] = t; });
+
+  return {
+    list: LIST,
+    byId: BY_ID,
+    AXES: AXES,
+    AXIS_ORDER: AXIS_ORDER,
+    coupleTypes: COUPLE_TYPES,
+    darkTypes: DIMS,
+    manualTypes: MANUAL_TYPES
+  };
+});
