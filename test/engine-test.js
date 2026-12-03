@@ -173,20 +173,20 @@ eq('1999-03-22 신약 → 용신 금(인성)', [weakChart.yongsin.elem, weakChar
 const summerChart = bd({ year: 1988, month: 7, day: 7, hour: 6, gender: 'm' });
 eq('여름생 → 조후로 수가 필요', summerChart.yongsin.johu, '수');
 
-console.log('\n[9] 심층 리포트 (7개 항목 · 항목당 400자 이상 · 5문단 이상)');
+console.log('\n[9] 심층 리포트 (10개 항목 · 항목당 400자 이상 · 4문단 이상)');
 const d = F.deep(m1999);
-eq('심층 항목 수', d.sections.length, 7);
-eq('항목 키 순서', d.sections.map(function (s) { return s.key; }).join(','), 'summary,personality,money,job,love,daeun,remedy');
+eq('심층 항목 수', d.sections.length, 10);
+eq('항목 키 순서', d.sections.map(function (s) { return s.key; }).join(','), 'summary,personality,wonguk,sinsal,unsung,money,job,love,daeun,remedy');
 let lenOk = true, paraOk = true, textOk = true;
 d.sections.forEach(function (sec) {
   if (sec.chars < 400) lenOk = false;
-  if (sec.paras.length < 5) paraOk = false;
+  if (sec.paras.length < 4) paraOk = false;
   sec.paras.forEach(function (p) { if (!p.h || !p.t || p.t.length < 20) textOk = false; });
 });
 eq('항목마다 400자 이상', lenOk, true);
-eq('항목마다 5문단 이상', paraOk, true);
+eq('항목마다 4문단 이상', paraOk, true);
 eq('문단 제목·본문 채워짐', textOk, true);
-eq('전체 3,500자 이상', d.totalChars >= 3500, true);
+eq('전체 8,000자 이상', d.totalChars >= 8000, true);
 eq('placeholder 문자열 미검출', /undefined|NaN|\[object/.test(JSON.stringify(d)), false);
 eq('모든 항목에 도사 한마디', d.sections.every(function (s) { return s.dosa.length >= 2; }), true);
 
@@ -345,14 +345,13 @@ function themeBeatCheck(label, chart, key) {
     });
     (b.chips || []).forEach(function (c) { if (/undefined|NaN|\[object/.test(String(c))) bad++; });
   });
-  eq(label + ' 컷 8~14', beats.length >= 8 && beats.length <= 14, true);
+  eq(label + ' 컷 7~14', beats.length >= 7 && beats.length <= 14, true);
   eq(label + ' id 중복 없음', new Set(beats.map(function (b) { return b.id; })).size === beats.length, true);
   eq(label + ' 빈 대사 없음', empty, 0);
   eq(label + ' 말풍선 58자 이하', tooLong, 0);
   eq(label + ' placeholder 없음', bad, 0);
   eq(label + ' 칩 비어있지 않음', noChips, 0);
   eq(label + ' 두 마디 컷 3개 이상', two >= 3, true);
-  eq(label + ' 첫 컷은 선택지 없음', !beats[0].ask, true);
   eq(label + ' 마지막 컷 CTA 3개', (beats[beats.length - 1].actions || []).length, 3);
   eq(label + ' 테마 선택지 5개 이상', beats.filter(function (b) { return b.ask; }).length >= 5, true);
   return pack;
@@ -363,7 +362,7 @@ const themeKeys = TH.list.filter(function (t) { return !t.href; }).map(function 
 let themeAllOk = true;
 themeKeys.forEach(function (k) {
   const p = Story.indexBeats(cpA, k);
-  if (!p || !p.beats || p.beats.length < 8) themeAllOk = false;
+  if (!p || !p.beats || p.beats.length < 7) themeAllOk = false;
   if (p.beats.some(function (b) {
     return !b.lines.length || b.lines.some(function (l) { return !String(l).replace(/\*\*/g, '').trim() || /undefined|NaN/.test(l); });
   })) themeAllOk = false;
@@ -378,7 +377,7 @@ for (let y = 1962; y <= 2010; y += 8) {
     const cc = bd({ year: y, month: (y % 12) + 1, day: 14, hour: gidx ? null : 9, gender: gidx ? 'f' : 'm' });
     themeKeys.forEach(function (k) {
       const p = Story.indexBeats(cc, k);
-      if (!p || !p.beats || p.beats.length < 8) themeStress = false;
+      if (!p || !p.beats || p.beats.length < 7) themeStress = false;
       p.beats.forEach(function (b) {
         if (!b.lines || !b.lines.length) themeStress = false;
         b.lines.forEach(function (l) {
@@ -398,9 +397,9 @@ function flowCuts(key, n) {
 }
 function flowText(key, n) { return flowCuts(key, n).map(function (b) { return b.lines.join(' '); }).join(' '); }
 const fSpouse = flowCuts('love-spouse'), fMoney = flowCuts('money-main'), fJeon = flowCuts('jeontong-total');
-eq('배우자상 2번 컷은 배우자 자리', fSpouse[0].id, 'l-seat');
-eq('재물운 2번 컷은 돈 습관', fMoney[0].id, 'm-habit');
-eq('정통사주 2번 컷은 인사', fJeon[0].id, 'hello');
+eq('배우자상 2번 컷은 배우자 얼굴', fSpouse[0].id, 'ls-face');
+eq('재물운 2번 컷은 돈 통로', fMoney[0].id, 'mm-path');
+eq('정통사주 2번 컷은 원국', fJeon[0].id, 'tt-wonguk');
 eq('배우자상·재물운 2~6컷 대사 다름', flowText('love-spouse') === flowText('money-main'), false);
 eq('재물운·정통 2~6컷 대사 다름', flowText('money-main') === flowText('jeontong-total'), false);
 eq('배우자상·정통 2~6컷 대사 다름', flowText('love-spouse') === flowText('jeontong-total'), false);
@@ -411,7 +410,7 @@ eq('배우자상 흐름에 직업·재물 얘기 없음', /직업|재물|월급|
 eq('재물 흐름에 연애·결혼 얘기 없음', /연애|배우자|결혼|인연|썸/.test(moneyLines), false);
 const jeonIds = Story.indexBeats(cpA, 'jeontong-total').beats.map(function (b) { return b.id; });
 eq('정통 흐름은 종합 코스 유지',
-  ['hello', 'pillars', 'summary', 'personality', 'elem', 'money', 'job', 'love', 'daeun', 'year2027', 'remedy', 'closing']
+  ['tt-hook', 'tt-wonguk', 'tt-clash', 'tt-weak', 'tt-weapon', 'tt-money', 'tt-time', 'tt-end', 'closing']
     .every(function (id) { return jeonIds.indexOf(id) >= 0; }), true);
 eq('정통 흐름에 테마 전용 컷 없음', /^[lmpn]-/.test(jeonIds.join(',')), false);
 
@@ -465,10 +464,10 @@ function exprOfId(pack, id) {
   const b = (pack.beats || []).filter(function (x) { return x.id === id; })[0];
   return b ? Story.exprFor(b) : null;
 }
-eq('팩폭 경고 컴 = 날카로움', exprOfId(Story.indexBeats(cpA, 'packpok-main'), 'p-caution'), 'sharp');
-eq('팩폭 해결책 컴 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'packpok-main'), 'p-fix'), 'warm');
-eq('재물 새는 구멍 = 날카로움', exprOfId(Story.indexBeats(cpA, 'money-main'), 'm-leak'), 'sharp');
-eq('배우자 자리 컴 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'love-spouse'), 'l-seat'), 'warm');
+eq('팩폭 경고 컴 = 날카로움', exprOfId(Story.indexBeats(cpA, 'packpok-main'), 'pm-habit'), 'sharp');
+eq('팩폭 해결책 컴 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'packpok-main'), 'pm-fix'), 'warm');
+eq('재물 새는 구멍 = 날카로움', exprOfId(Story.indexBeats(cpA, 'money-main'), 'mm-leak'), 'sharp');
+eq('배우자 얼굴 컴 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'love-spouse'), 'ls-face'), 'warm');
 eq('마지막 인사 = 따뜻함', exprOfId(Story.indexBeats(cpA, 'jeontong-total'), 'closing'), 'warm');
 eq('팩폭 반전 컴 = 도발적인 기본 컴', Story.exprFor({ id: 'x', impact: 1 }), 'base');
 

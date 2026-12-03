@@ -4326,6 +4326,13 @@ body[data-page="result"] .digest {
   transition: 0.16s; overflow: hidden;
 }
 .zw-cell:hover { background: rgba(255, 255, 255, 0.055); }
+/* 삼방사정 — 고른 궁과 그 삼합 두 곳, 대궁이 함께 밝아진다 */
+.zw-cell.sf-hl { border-color: rgba(216, 178, 106, 0.4); background: rgba(216, 178, 106, 0.055); }
+.zw-cell.sf-sam { border-color: rgba(216, 178, 106, 0.34); }
+.zw-cell.sf-dae { border-color: rgba(157, 192, 232, 0.5); background: rgba(157, 192, 232, 0.06); }
+.zw-cell.sf-self { border-color: rgba(230, 197, 130, 0.82); box-shadow: inset 0 0 0 1px rgba(216, 178, 106, 0.35), 0 6px 16px rgba(0, 0, 0, 0.25); }
+.zw-c-borrow { display: block; margin-top: 1px; font-size: 7.5px; line-height: 1.25; color: rgba(216, 178, 106, 0.62); letter-spacing: -0.03em; }
+.zw-c-borrow i { font-style: normal; opacity: 0.8; }
 .zw-cell.is-ming {
   border-color: rgba(216, 178, 106, 0.66);
   background: linear-gradient(180deg, rgba(216, 178, 106, 0.16), rgba(216, 178, 106, 0.03));
@@ -4405,6 +4412,20 @@ body[data-page="result"] .digest {
 .zw-d-star p { flex-basis: 100%; margin: 0; font-size: 12px; color: #c6c1b6; }
 .zw-d-none { margin: 0; font-size: 12px; color: var(--muted); }
 .zw-d-minors { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.zw-d-sf { margin-top: 11px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.zw-d-sf-head { display: flex; align-items: baseline; gap: 7px; font-size: 11px; color: var(--gold); font-weight: 700; }
+.zw-d-sf-head span { font-size: 9.5px; font-weight: 400; color: var(--muted-2); }
+.zw-d-sf-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
+.zw-sf {
+  display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--text); font-family: inherit; text-align: left; cursor: pointer; transition: 0.16s;
+}
+.zw-sf:hover { background: rgba(255, 255, 255, 0.06); }
+.zw-sf.is-self { border-color: rgba(216, 178, 106, 0.55); background: rgba(216, 178, 106, 0.1); }
+.zw-sf span { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--gold-2); }
+.zw-sf span i { font-style: normal; font-size: 8px; font-weight: 500; color: var(--muted-2); padding: 1px 3px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); }
+.zw-sf b { font-size: 9.5px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zw-min {
   font-size: 10px; padding: 2.5px 6px; border-radius: 6px;
   background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.05); color: var(--muted);
@@ -4435,6 +4456,14 @@ body[data-page="result"] .digest {
 .zwdg-foot span { display: flex; gap: 8px; font-size: 11.5px; color: var(--text); }
 .zwdg-foot i { font-style: normal; min-width: 56px; color: var(--muted-2); }
 .zwdg-sihua { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.zwdg-pat { margin-top: 10px; padding: 10px 11px; border-radius: 12px; border: 1px solid rgba(216, 178, 106, 0.26); background: linear-gradient(180deg, rgba(216, 178, 106, 0.1), rgba(216, 178, 106, 0.02)); }
+.zwdg-pat-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.zwdg-pat-top b { font-family: var(--serif); font-size: 14px; color: var(--cream); letter-spacing: -0.02em; }
+.zwdg-pat-top em { font-style: normal; font-size: 9.5px; font-weight: 700; color: #1d1810; background: linear-gradient(180deg, var(--gold-2), var(--gold)); padding: 2px 6px; border-radius: 5px; }
+.zwdg-pat p { margin: 5px 0 0; font-size: 11.5px; line-height: 1.6; color: #c9c3b6; word-break: keep-all; }
+.zwdg-years { display: grid; gap: 4px; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.zwdg-years div { display: flex; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.zwdg-years b { min-width: 68px; color: var(--gold-2); font-weight: 600; }
 .zw-shb {
   font-size: 10.5px; padding: 3px 7px; border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.04); color: var(--muted);

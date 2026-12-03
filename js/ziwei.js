@@ -172,14 +172,19 @@
     var hourJi = Math.floor(mod(h + 1, 24) / 2);         /* 자시 0 … 해시 11 */
     var lunarDay = lunar.d;
 
+    /* 윤달 보정 — 윤달 16일 이후는 다음 달로 세운다(안성결 통설).
+       명궁·신궁과 달로 앉히는 보조성(좌보·우필·천형·천요·음살·천무·해신)이 함께 움직인다. */
+    var leapAdjusted = !!(lunar.leap && lunarDay > 15 && lunar.m < 12);
+    var monthUsed = leapAdjusted ? lunar.m + 1 : lunar.m;
+
     /* 년간지 — 음력 생년 기준 */
     var yearGan = mod(lunar.y - 4, 10);
     var yearJi = mod(lunar.y - 4, 12);
     var yangYear = GAN_YANG[yearGan];
 
     /* 명궁·신궁 */
-    var mingIdx = mod(2 + (lunar.m - 1) - hourJi, 12);
-    var shenIdx = mod(2 + (lunar.m - 1) + hourJi, 12);
+    var mingIdx = mod(2 + (monthUsed - 1) - hourJi, 12);
+    var shenIdx = mod(2 + (monthUsed - 1) + hourJi, 12);
 
     /* 12궁 천간 — 오호둔(五虎遁) */
     var yinGan = [2, 4, 6, 8, 0][yearGan % 5];
@@ -209,8 +214,8 @@
     put('파군', tf + 10);
 
     /* 보조성 */
-    put('좌보', 4 + (lunar.m - 1));
-    put('우필', 10 - (lunar.m - 1));
+    put('좌보', 4 + (monthUsed - 1));
+    put('우필', 10 - (monthUsed - 1));
     put('문창', 10 - hourJi);
     put('문곡', 4 + hourJi);
     put('지겁', 11 + hourJi);
@@ -226,19 +231,20 @@
     put('천마', [8, 2, 11, 5][grp]);
     put('홍란', 3 - yearJi);
     put('천희', 3 - yearJi + 6);
-    put('천형', 9 + (lunar.m - 1));
-    put('천요', 1 + (lunar.m - 1));
+    put('천형', 9 + (monthUsed - 1));
+    put('천요', 1 + (monthUsed - 1));
     put('태보', 6 + hourJi);
     put('봉고', 2 + hourJi);
-    put('삼태', 4 + (lunar.m - 1) + (lunarDay - 1));
-    put('팔좌', 10 - (lunar.m - 1) - (lunarDay - 1));
+    put('삼태', 4 + (monthUsed - 1) + (lunarDay - 1));
+    put('팔좌', 10 - (monthUsed - 1) - (lunarDay - 1));
     put('은광', 10 - hourJi + (lunarDay - 2));
     put('천귀', 4 + hourJi + (lunarDay - 2));
     put('용지', 4 + yearJi);
     put('봉각', 10 - yearJi);
-    put('해신', 10 - yearJi);
-    put('천무', [5, 8, 2, 11][(lunar.m - 1) % 4]);
-    put('음살', [2, 0, 10, 8, 6, 4][(lunar.m - 1) % 6]);
+    put('천무', [5, 8, 2, 11][(monthUsed - 1) % 4]);
+    put('음살', [2, 0, 10, 8, 6, 4][(monthUsed - 1) % 6]);
+    /* 해신(解神) — 月解. 정·2월 申, 3·4월 戌, 5·6월 子, 7·8월 寅, 9·10월 辰, 11·12월 午 */
+    put('해신', [8, 10, 0, 2, 4, 6][Math.floor((monthUsed - 1) / 2)]);
     /* 고진·과숙 : 인묘진·사오미·신유술·해자축 네 묶음 */
     var q4 = Math.floor(mod(yearJi - 2, 12) / 3);
     put('고진', [[5, 1], [8, 4], [11, 7], [2, 10]][q4][0]);
@@ -250,12 +256,13 @@
     put('파쇄', [0, 3, 6, 9].indexOf(yearJi) >= 0 ? 5 : ([2, 8, 5, 11].indexOf(yearJi) >= 0 ? 9 : 1));
     put('천곡', 6 - yearJi);
     put('천허', 6 + yearJi);
-    put('절로', [8, 6, 4, 2, 0][yearGan % 5]);
-    put('절공', [9, 7, 5, 3, 1][yearGan % 5]);
+    /* 절공(截空) — 陽年支는 截路, 陰年支는 空亡 자리 한 곳에만 앉힌다 */
+    put('절공', yearJi % 2 === 0 ? [8, 6, 4, 2, 0][yearGan % 5] : [9, 7, 5, 3, 1][yearGan % 5]);
 
-    /* 순공(旬空) — 그 순(旬)에서 빠지는 두 지지 */
-    put('순공', yearJi + 10);
-    put('순공2', yearJi + 11);
+    /* 순공(旬空) — 년간지가 든 순(旬)의 空亡 두 지지 중, 년지와 음양이 같은 한 자리 */
+    var xunKong = mod(yearJi - yearGan + 10, 12);
+    if (xunKong % 2 !== yearJi % 2) xunKong = mod(xunKong + 1, 12);
+    put('순공', xunKong);
 
     /* 천상·천사는 궁으로 정해진다 */
     /* 천상(天傷)·천사(天使)는 정해진 자리에 — 天相(천상)과 이름이 같아 키를 나눈다 */
@@ -351,6 +358,8 @@
       input: input,
       solar: solar,
       lunar: lunar,
+      monthUsed: monthUsed,
+      leapAdjusted: leapAdjusted,
       hourKnown: hourKnown,
       hourJi: hourJi,
       hourName: JI[hourJi] + '시',
@@ -387,7 +396,210 @@
     };
     chart.mainsOf = function (p) { return p.mains.length ? p.mains : (p.borrowed || []); };
 
+    /* 같은 삼합 묶음의 두 궁 + 대궁 = 삼방사정 */
+    chart.sanfangOf = function (idx) { return sanfangIdxs(idx); };
+    chart.yearGanzhi = chart.yearGanji;
+    chart.years = [thisYear, thisYear + 1].map(function (y) { return liunian(chart, y); });
+    chart.liunianOf = function (y) { return liunian(chart, y); };
+    chart.patterns = patterns(chart);
+    chart.pattern = chart.patterns.main;
+
     return chart;
+  }
+
+  /* ============================================================
+     삼방사정 · 유년(流年) · 격국(格局)
+     ============================================================ */
+  function sanfangIdxs(idx) {
+    /* 본궁 · 삼합 두 궁(±4궁 = 120도) · 대궁(+6궁 = 180도) */
+    return [mod(idx, 12), mod(idx - 4, 12), mod(idx - 8, 12), mod(idx + 6, 12)];
+  }
+  function yearGanzhiOf(year) {
+    var g = mod(year - 4, 10), j = mod(year - 4, 12);
+    return { year: year, gan: g, ji: j, name: GAN[g] + JI[j], hanja: GAN_H[g] + JI_H[j] };
+  }
+  var SAL_STARS = ['경양', '타라', '화성', '영성', '지공', '지겁'];
+  var LUCKY_STARS = ['좌보', '우필', '문창', '문곡', '천괴', '천월', '천마', '홍란', '천희'];
+
+  function sanfangSet(chart, idx) {
+    var out = [];
+    sanfangIdxs(idx).forEach(function (i) {
+      chart.palaces[i].mains.forEach(function (m) { if (out.indexOf(m.name) < 0) out.push(m.name); });
+    });
+    return out;
+  }
+  function starBright(chart, name) {
+    var i = chart.pos[name];
+    if (i === undefined) return null;
+    var list = chart.palaces[i].mains.filter(function (m) { return m.name === name; });
+    return list.length ? list[0].bright : null;
+  }
+  function starOwnScore(chart, name) {
+    var b = starBright(chart, name);
+    return b ? (BRIGHT_SCORE[b] || 0) : 0;
+  }
+
+  /* 유년(流年) — 해마다 명궁이 옮겨 가고 그 해 천간의 사화가 새로 붙는다 */
+  function liunian(chart, year) {
+    var yg = yearGanzhiOf(year);
+    var idx = yg.ji;                       /* 유년 명궁 = 그 해 지지의 궁 */
+    var palaces = chart.palaces;
+    var sh = SIHUA[yg.gan];
+    var cur = chart.dahan[chart.curDahan];
+    var inIdx = function (list, i) { return list.indexOf(i) >= 0; };
+    var sihua = ['록', '권', '과', '기'].map(function (type) {
+      var star = sh[type];
+      var at = chart.pos[star];
+      var pal = at === undefined ? null : palaces[at];
+      return {
+        type: type, star: star, idx: at === undefined ? -1 : at,
+        roleName: pal ? pal.roleName : null, palaceName: pal ? pal.roleName : '-',
+        inYear: at !== undefined && inIdx(sanfangIdxs(idx), at),
+        inDahan: at !== undefined && inIdx(sanfangIdxs(cur.idx), at),
+        inMing: at !== undefined && inIdx(sanfangIdxs(chart.mingIdx), at)
+      };
+    });
+    var gods = PALACES.map(function (p, k) {
+      var pi = mod(idx - k, 12);
+      return { roleKey: p.key, name: p.name, idx: pi, stars: palaces[pi].mains.map(function (m) { return m.name; }) };
+    });
+    return {
+      year: year, ganji: yg.name, hanja: yg.hanja, gan: yg.gan, ji: yg.ji,
+      idx: idx, palace: palaces[idx],
+      stars: palaces[idx].mains.map(function (m) { return m.name + '(' + BRIGHT_KO[m.bright] + ')'; }).join('·') || '무주성',
+      roleName: '유년 명궁', gods: gods, sihua: sihua,
+      sanfang: sanfangIdxs(idx).map(function (i) { return palaces[i].roleName; }),
+      dahan: { roleName: cur.roleName, ganji: cur.ganji, idx: cur.idx, startAge: cur.startAge, endAge: cur.endAge },
+      sameAsDahan: idx === cur.idx,
+      inDahan: inIdx(sanfangIdxs(cur.idx), idx),
+      inMingPalace: inIdx(sanfangIdxs(chart.mingIdx), idx),
+      hitDahan: sihua.filter(function (s) { return s.inDahan; }),
+      hitMing: sihua.filter(function (s) { return s.inMing; })
+    };
+  }
+
+  /* 격국(格局) — 명궁과 삼방사정·사화·길살성 배합으로 격을 판정한다 */
+  function patterns(chart) {
+    var ming = chart.ming;
+    var mIdx = chart.mingIdx;
+    var set = sanfangSet(chart, mIdx);
+    var mingNames = ming.mains.map(function (m) { return m.name; });
+    var sfIdxs = sanfangIdxs(mIdx);
+    var luckyIn = function (names) {
+      return names.filter(function (n) {
+        var at = chart.pos[n];
+        return at !== undefined && sfIdxs.indexOf(at) >= 0;
+      });
+    };
+    var has = function (n) { return set.indexOf(n) >= 0; };
+    var hasAll = function (arr) { return arr.every(function (n) { return set.indexOf(n) >= 0; }); };
+    var mingHas = function (n) { return mingNames.indexOf(n) >= 0; };
+    var hit = [];
+    function add(o) { hit.push(o); }
+
+    if (mingHas('자미') && mingHas('천부')) {
+      add({ name: '자부동궁격', hanja: '紫府同宮格', tier: 1,
+        why: '자미와 천부가 명궁에 나란히 앉았습니다. 자미는 판을 세우는 별, 천부는 모아 지키는 별이라 이 둘이 한 자리에 있으면 크게 벌이고 크게 지키는 그릇이 됩니다.' });
+    }
+    if (mingHas('자미')) {
+      var helpers = luckyIn(['좌보', '우필', '천괴', '천월', '문창', '문곡']);
+      if (helpers.indexOf('좌보') >= 0 || helpers.indexOf('우필') >= 0) {
+        if (helpers.length >= 2) {
+          add({ name: '군신경회격', hanja: '君臣慶會格', tier: 2,
+            why: '자미가 명궁에 있고 ' + helpers.join('·') + '이 삼방사정에서 받쳐 줍니다. 임금과 신하가 한자리에서 만나는 격으로, 사람을 얻고 그 사람들로 판을 키우는 구조입니다.' });
+        }
+      }
+    }
+    if (hasAll(['천기', '태음', '천동', '천량'])) {
+      add({ name: '기월동량격', hanja: '機月同梁格', tier: 3,
+        why: '천기·태음·천동·천량 네 별이 명궁 삼방사정에 모두 모였습니다. 머리로 짜고(천기), 쌓고(태음), 편하게 하고(천동), 지키는(천량) 네 결이 한 판에 있습니다.' });
+    }
+    if (mingNames.some(function (n) { return ['칠살', '파군', '탐랑'].indexOf(n) >= 0; }) && hasAll(['칠살', '파군', '탐랑'])) {
+      add({ name: '살파랑격', hanja: '殺破狼格', tier: 4,
+        why: '칠살·파군·탐랑이 명궁 삼방사정을 이룹니다. 한자리에 머무르지 않고 부수고 새로 여는 결이라, 판이 바뀌는 자리마다 기회가 생깁니다.' });
+    }
+    if (has('거문') && has('태양') && (mingHas('거문') || mingHas('태양'))) {
+      var sunB = starOwnScore(chart, '태양');
+      add({ name: '거일동궁격', hanja: '巨日同宮格', tier: 5,
+        why: '거문(말·탐구)과 태양(드러남·명예)이 명궁과 삼방사정에서 만났습니다. 말과 글, 전문성으로 밖에 이름을 내는 구조입니다' + (sunB >= 3.5 ? '.' : '. 다만 태양이 눌린 자리라 이름이 늦게 알려집니다.') });
+    }
+    if (has('태양') && has('태음')) {
+      var sunOk = starOwnScore(chart, '태양') >= 4;
+      var moonOk = starOwnScore(chart, '태음') >= 4;
+      if (sunOk && moonOk) {
+        add({ name: '일월병명격', hanja: '日月竝明格', tier: 6,
+          why: '태양과 태음이 모두 밝은 자리에서 명궁 삼방사정을 받칩니다. 낮과 밤의 힘을 같이 가진 사람이라, 사람 앞에 나설 때와 혼자 판을 짤 때가 모두 잘 풀립니다.' });
+      }
+    }
+    if (has('천부') && has('천상') && !mingHas('천부') && !mingHas('천상')) {
+      add({ name: '부상조원격', hanja: '府相朝垣格', tier: 7,
+        why: '천부와 천상이 명궁을 감싸듯 삼방사정에 앉았습니다. 창고(천부)와 도장(천상)이 명궁을 받드는 구조라, 맡은 자리에서 신임을 받고 조직을 정리하는 힘이 있습니다.' });
+    }
+    var ju = chart.pos['거문'];
+    if (mingHas('거문') && (ju === 0 || ju === 6)) {
+      var gs = chart.sihua.filter(function (s) { return s.star === '거문' && (s.type === '록' || s.type === '권'); });
+      if (gs.length) {
+        add({ name: '석중은옥격', hanja: '石中隱玉格', tier: 8,
+          why: '거문이 ' + JI[ju] + '궁 명궁에서 ' + gs.map(function (s) { return SIHUA_KO[s.type]; }).join('·') + '을 만났습니다. 돌 속에 옥이 숨었다는 격으로, 겉은 조용한데 안에 값어치가 깊이 쌓입니다.' });
+      }
+    }
+    var sanQi = ['록', '권', '과'].map(function (t) {
+      var s = chart.sihua.filter(function (x) { return x.type === t; })[0];
+      return s && sfIdxs.indexOf(s.palace) >= 0;
+    });
+    if (sanQi.every(Boolean)) {
+      add({ name: '삼기가회격', hanja: '三奇嘉會格', tier: 9,
+        why: '화록·화권·화과 세 기운이 모두 명궁 삼방사정에 걸렸습니다. 이득(록)·힘(권)·평판(과)이 한 판에서 맞물리는 드문 배합입니다.' });
+    }
+    var huoTan = chart.pos['탐랑'] !== undefined && chart.pos['화성'] === chart.pos['탐랑'] && sfIdxs.indexOf(chart.pos['탐랑']) >= 0;
+    var lingTan = chart.pos['탐랑'] !== undefined && chart.pos['영성'] === chart.pos['탐랑'] && sfIdxs.indexOf(chart.pos['탐랑']) >= 0;
+    if (huoTan || lingTan) {
+      add({ name: huoTan ? '화탐격' : '영탐격', hanja: huoTan ? '火貪格' : '鈴貪格', tier: 10,
+        why: '탐랑과 ' + (huoTan ? '화성' : '영성') + '이 같은 궁에서 명궁 삼방사정에 들었습니다. 욕망과 폭발이 한자리에 있어, 한 번 크게 뻗는 힘이 있습니다(횡발의 격).' });
+    }
+    if (mod(mIdx + 1, 12) === chart.pos['경양'] && mod(mIdx - 1, 12) === chart.pos['타라']) {
+      add({ name: '양타협명격', hanja: '羊陀夾命格', tier: 11,
+        why: '경양과 타라가 명궁 양옆을 끼고 있습니다. 칼과 족쇄가 양쪽에 있는 구조라 추진력은 세지만, 급하게 밀면 양쪽에서 상처가 납니다.' });
+    }
+    if ((mod(mIdx + 1, 12) === chart.pos['좌보'] && mod(mIdx - 1, 12) === chart.pos['우필']) ||
+        (mod(mIdx + 1, 12) === chart.pos['우필'] && mod(mIdx - 1, 12) === chart.pos['좌보'])) {
+      add({ name: '좌우협명격', hanja: '左右夾命格', tier: 12,
+        why: '좌보와 우필이 명궁 양옆에서 받치고 있습니다. 결정적인 순간마다 돕는 사람이 나타나는 구조입니다.' });
+    }
+    if (!ming.mains.length) {
+      add({ name: '명무정요격', hanja: '命無正曜格', tier: 13,
+        why: '명궁에 주성이 없습니다. 대궁의 별을 빌려 읽는 차성안궁의 자리로, 자기 색이 옅은 대신 만나는 사람과 환경이 나를 만듭니다.' });
+    }
+
+    /* 성패 판정 — 살성·화기·밝기 */
+    var evils = [], goods = [];
+    sfIdxs.forEach(function (i) {
+      chart.palaces[i].minors.forEach(function (m) {
+        if (SAL_STARS.indexOf(m.name) >= 0) evils.push(m.name);
+        if (LUCKY_STARS.indexOf(m.name) >= 0) goods.push(m.name);
+      });
+    });
+    var jiInSF = chart.sihua.some(function (s) { return s.type === '기' && sfIdxs.indexOf(s.palace) >= 0; });
+    var mScore = score(ming);
+    var grade, gradeWhy;
+    if (evils.length >= 3 || (jiInSF && evils.length >= 2) || mScore < 2.6) {
+      grade = '파격';
+      gradeWhy = '삼방사정에 살성 ' + evils.length + '개' + (jiInSF ? '와 화기' : '') + '가 걸려 있고 명궁 밝기가 ' + brightWord(ming) + ' 자리라, 격이 그대로 살아나기 어렵습니다. 격을 부정하지 말고 살성을 쓰는 방식으로 바꿔야 합니다.';
+    } else if (evils.length >= 2 || jiInSF || goods.length <= 1) {
+      grade = '반길';
+      gradeWhy = '격은 서 있지만 ' + (evils.length ? '살성 ' + evils.length + '개' : '도와주는 길성이 적은 점') + (jiInSF ? '과 화기' : '') + '이 격을 흔듭니다. 힘을 쓰는 자리와 속도를 조절하면 절반은 살아납니다.';
+    } else {
+      grade = '성격';
+      gradeWhy = '명궁 밝기가 ' + brightWord(ming) + ' 자리이고 살성이 적어 격이 제대로 섭니다' + (goods.length ? ', ' + goods.slice(0, 4).join('·') + '이 뒤를 받칩니다.' : '.');
+    }
+    var gradeKo = { '성격': '成格', '반길': '半吉', '파격': '破格' }[grade];
+    var main = hit.length
+      ? { name: hit[0].name, hanja: hit[0].hanja, why: hit[0].why, tier: hit[0].tier }
+      : { name: '정격 없음', hanja: '無格', why: '명궁과 삼방사정에 자미두수의 대표 격(자부동궁·기월동량·살파랑 등)이 성립할 만큼 별이 모이지 않았습니다. 격이 없다는 것은 나쁜 명반이 아니라, 한 가지 틀로 설명되지 않는 명반이라는 뜻입니다.', tier: 99 };
+    main.grade = grade; main.gradeKo = gradeKo; main.gradeWhy = gradeWhy;
+    main.evils = evils; main.goods = goods; main.jiInSF = jiInSF; main.mingScore = mScore;
+    return { main: main, list: hit, grade: grade, gradeKo: gradeKo, gradeWhy: gradeWhy,
+      evils: evils, goods: goods, jiInSF: jiInSF, mingScore: mScore, sanfang: sfIdxs };
   }
 
   /* ============================================================
@@ -659,10 +871,8 @@
     '비렴': { kind: 'evil', txt: '구설과 소문의 별' },
     '절로': { kind: 'evil', txt: '길이 끊기는 자리' },
     '절공': { kind: 'evil', txt: '비어 있는 자리' },
-    '순공': { kind: 'evil', txt: '비어 있는 자리' },
-    '순공2': { kind: 'evil', txt: '비어 있는 자리' },
+    '순공': { kind: 'evil', txt: '속이 빈 자리 — 애써도 쉽게 채워지지 않는 결', label: '순공(旬空)' },
     '천상살': { kind: 'evil', txt: '상함 — 몸과 마음의 상처', label: '천상(傷)' },
-    '순공2': { kind: 'evil', txt: '비어 있는 자리' },
     '천상': { kind: 'evil', txt: '상함 — 몸과 마음의 상처' },
     '천사': { kind: 'evil', txt: '사자 — 급한 일이 오는 자리' }
   };
@@ -946,6 +1156,74 @@
     }];
     add('11', 'remedy', '살성·길성과 개운법', '이 명반에 붙은 별과 쓰는 법', t11);
 
+    /* 12 격국 */
+    var pat = chart.patterns;
+    var pm = pat.main;
+    var t12 = [{
+      h: '격국이란',
+      t: '격국(格局)은 열두 궁에 흩어진 별을 하나의 틀로 묶어 읽는 방식입니다. 같은 별 배합이라도 격이 서면 그 사람의 인생이 어떤 구조로 굴러가는지가 한 줄로 잡힙니다. 자미두수에서 "이 사람은 무슨 격인가"를 먼저 보는 이유가 여기 있습니다. 격은 좋고 나쁨의 등급이 아니라, 이 사람이 힘을 쓰는 방식의 이름입니다.'
+    }, {
+      h: '대표 격국 — ' + pm.name + (pm.hanja && pm.hanja !== '無格' ? '(' + pm.hanja + ')' : ''),
+      t: pm.why + ' 이 명반은 ' + pm.grade + '(' + pm.gradeKo + ') 판정입니다.'
+    }, {
+      h: '왜 이 격으로 봤나',
+      t: '명궁은 ' + chart.palaces[chart.mingIdx].ganji + ' 자리, ' + starSentence(ming) + '입니다. 삼방사정은 ' + chart.sanfangPalaces.map(function (p) { return p.roleName + '(' + starLine(p) + ')'; }).join(', ') + '. 여기에 사화 ' + chart.sihua.map(function (s) { return s.star + SIHUA_SHORT[s.type]; }).join('·') + '와 살성 ' + (pat.evils.length ? pat.evils.join('·') : '없음') + ', 길성 ' + (pat.goods.length ? pat.goods.slice(0, 6).join('·') : '없음') + '를 겹쳐 이 격이 성립했습니다.'
+    }, {
+      h: '성패 — ' + pm.gradeKo,
+      t: pm.gradeWhy + ' 격국은 명궁 하나로 결정되지 않습니다. 삼방사정이 받쳐주고 사화가 어디에 걸렸는지까지 봐야 실제 성적이 나옵니다. 그래서 같은 격이라도 사람마다 사는 방식이 달라집니다.'
+    }];
+    var others = pat.list.filter(function (x) { return x.name !== pm.name; });
+    t12.push({
+      h: '겹쳐 있는 다른 격',
+      t: others.length
+        ? others.map(function (x) { return x.name + '(' + x.hanja + ') — ' + x.why; }).join(' ') + ' 한 사람 안에 여러 격이 겹치는 것은 흔한 일입니다. 대표 격은 삶의 큰 줄기이고, 나머지 격은 그 줄기 안에서 상황에 따라 꺼내 쓰는 카드입니다.'
+        : '대표 격 외에 뚜렷하게 겹치는 격은 없습니다. 한 격으로 깔끔하게 묶이는 명반이라, 그 격의 장점을 밀고 단점을 관리하는 쪽이 효율적입니다.'
+    });
+    t12.push({
+      h: '이 격을 쓰는 법',
+      t: (pm.grade === '성격'
+        ? '성격(成格)은 격이 제대로 서 있다는 뜻입니다. 이 사람은 ' + (firstMainName(ming) ? STAR[firstMainName(ming)].strength : '만나는 사람을 흡수하는 힘') + '을 앞세울 때 일이 풀립니다. 격이 좋을수록 겸손이 방어막이 됩니다. 같은 말이라도 낮춰서 하면 사람이 오래 남습니다.'
+        : pm.grade === '파격'
+          ? '파격(破格)은 격이 깨졌다는 뜻이지 인생이 깨졌다는 뜻이 아닙니다. 이 명반은 격을 정면으로 밀기보다, 살성이 건드리는 자리를 미리 비켜 가는 쪽이 이깁니다. 급한 결정을 하루 묵히고, ' + (pat.evils.length ? pat.evils[0] + '이 앉은 자리' : '화기가 걸린 자리') + '의 일을 남에게 미루지 않는 것이 핵심입니다.'
+          : '반길(半吉)은 격의 반은 살아 있고 반은 흔들린다는 뜻입니다. 이 사람에게는 "잘될 때 더 조심하기"가 숙제입니다. 격이 서는 해에는 크게 벌리고, 흔들리는 해에는 지키는 쪽으로 무게를 옮기면 됩니다.') + ' 그리고 이 격은 ' + chart.bureau.name + '의 속도로 익습니다. ' + chart.bureau.num + '세에 시작한 대한을 따라 ' + (chart.dahanForward ? '순행' : '역행') + '하며 열두 궁을 도니, 지금은 ' + cur.roleName + ' 자리에서 격을 쓰는 중입니다.'
+    });
+    add('12', 'pattern', '격국 — 판의 뼈대', pm.name + ' · ' + pm.grade + '(' + pm.gradeKo + ')', t12);
+
+    /* 13 유년 */
+    var years = chart.years;
+    var t13 = [{
+      h: '유년이란',
+      t: '유년(流年)은 해마다 옮겨 가는 1년짜리 운입니다. 그 해 지지의 궁이 유년 명궁이 되고, 그 해 천간의 사화가 새로 붙습니다. 대한이 10년의 큰 틀이라면 유년은 그 안에서 어느 달에 문이 열리고 어디서 막히는지를 말해줍니다. 대한과 유년이 같은 궁에서 겹치면 그 1년은 그 주제로 꽉 찹니다.'
+    }];
+    years.forEach(function (ln) {
+      var hits = ln.sihua.map(function (s) { return s.star + SIHUA_SHORT[s.type] + '(' + s.roleName + ')'; }).join(' · ');
+      t13.push({
+        h: ln.year + ' ' + ln.ganji + '년 — 유년 명궁 ' + ln.palace.ganji + '(' + ln.palace.roleName + ')',
+        t: ln.year + '년은 ' + ln.ganji + '년으로, 유년 명궁이 ' + ln.palace.ganji + ' ' + ln.palace.roleName + ' 자리에 섭니다. 이 자리의 원국 주성은 ' + ln.stars + '이고, 유년 사화는 ' + hits + '로 붙습니다. ' + liunianRead(chart, ln) + ' 유년의 삼방사정은 ' + ln.sanfang.join('·') + '이라, 이 해의 일은 이 네 자리를 통해 들어옵니다.'
+      });
+    });
+    t13.push({
+      h: '대한과 유년이 겹치는 곳',
+      t: '지금 지나는 대한은 ' + cur.roleName + '(' + cur.startAge + '~' + cur.endAge + '세)입니다. ' + years.map(function (ln) {
+        var bits = [];
+        if (ln.sameAsDahan) bits.push('유년 명궁이 대한 궁과 같은 자리라 이 해의 주제가 곧 10년의 주제입니다');
+        else if (ln.inDahan) bits.push('유년 명궁이 대한의 삼방사정 안에 있어 10년의 흐름 위에서 움직입니다');
+        else bits.push('유년 명궁이 대한 밖에 있어 10년의 틀과는 다른 각도에서 일이 옵니다');
+        if (ln.hitDahan.length) bits.push('유년 사화 중 ' + ln.hitDahan.map(function (s) { return s.star + SIHUA_SHORT[s.type] + '(' + s.roleName + ')'; }).join('·') + '가 대한의 판을 직접 때립니다');
+        return ln.year + '년은 ' + bits.join('. ') + '.';
+      }).join(' ') + ' 대한은 배경이고 유년은 그 배경 위에 찍히는 1년짜리 점입니다. 배경이 어두운 해라도 유년이 밝으면 그 1년은 쓸 만하고, 반대도 마찬가지입니다.'
+    });
+    t13.push({
+      h: '올해와 내년에 쓸 것',
+      t: years.map(function (ln) {
+        var gi = ln.sihua.filter(function (s) { return s.type === '기'; })[0];
+        var lo = ln.sihua.filter(function (s) { return s.type === '록'; })[0];
+        var q = ln.sihua.filter(function (s) { return s.type === '권'; })[0];
+        return ln.year + '년에는 ' + DOMAIN[chart.palaces[lo.idx].roleKey].read + '에서 이득이 오고, ' + DOMAIN[chart.palaces[gi.idx].roleKey].read + '에서 막힙니다. 그러니 ' + DOMAIN[chart.palaces[gi.idx].roleKey].read + ' 쪽은 서두르지 말고 한 번 더 확인하고, ' + DOMAIN[chart.palaces[q.idx].roleKey].read + ' 쪽은 먼저 나서서 결정하세요. 해가 바뀌면 이 네 글자도 통째로 바뀝니다.';
+      }).join(' ')
+    });
+    add('13', 'year', '유년 — ' + years.map(function (ln) { return ln.year; }).join('·') + '년의 흐름', years.map(function (ln) { return ln.ganji + '(' + ln.palace.roleName + ')'; }).join(' · '), t13);
+
     var total = secs.reduce(function (a, s) { return a + s.chars; }, 0);
     var byKey = {};
     secs.forEach(function (s) { byKey[s.key] = s; });
@@ -1047,6 +1325,20 @@
     if (!out) out = '삼방사정에 큰 흠이 보이지 않습니다. 이런 명반은 스스로 판을 흔들지 않으면 정체되기 쉽습니다. 안정이 곧 위험입니다.';
     return out;
   }
+  function liunianRead(chart, ln) {
+    var p = ln.palace;
+    var s = firstMainName(p);
+    var dm = DOMAIN[p.roleKey];
+    var lo = ln.sihua.filter(function (x) { return x.type === '록'; })[0];
+    var gi = ln.sihua.filter(function (x) { return x.type === '기'; })[0];
+    var out = '유년 명궁이 원국의 ' + p.roleName + '에 앉았다는 것은 이 해의 중심이 ' + euro(dm.read) + ' 옮겨 간다는 뜻입니다. ';
+    out += s ? s + '의 ' + STAR[s].key.slice(0, 2).join('·') + ' 결로 그 일이 들어옵니다. ' : '주성이 비어 있어 사람과 환경이 이 해의 방향을 정합니다. ';
+    out += '유년 화록은 ' + chart.palaces[lo.idx].roleName + '에 붙어 ' + DOMAIN[chart.palaces[lo.idx].roleKey].read + '에서 이득이 열리고, 유년 화기는 ' + chart.palaces[gi.idx].roleName + '에 붙어 ' + iga(DOMAIN[chart.palaces[gi.idx].roleKey].read) + ' 이 해의 숙제가 됩니다.';
+    if (ln.sameAsDahan) out += ' 게다가 대한 궁과 유년 명궁이 겹쳐, 10년의 큰 흐름과 1년의 사건이 같은 방향으로 몰립니다. 크게 움직여도 되는 해이지만, 같은 이유로 크게 다칠 수도 있습니다.';
+    else if (ln.inDahan) out += ' 대한의 판 안에서 움직이는 해라, 10년 계획을 이어가기 좋습니다.';
+    return out;
+  }
+
   function palaceRead(chart, p) {
     var s = firstMainName(p);
     var dm = DOMAIN[p.roleKey];
@@ -1182,13 +1474,24 @@
     good.push('관록궁 ' + starLine(gr) + (firstMainName(gr) ? ' — ' + STAR[firstMainName(gr)].job.split('·')[0] + ' 쪽' : ''));
     good.push('현재 대한 ' + cur.roleName + '(' + cur.startAge + '~' + cur.endAge + '세)');
     if (lucky.length) good.push('길성 ' + lucky.slice(0, 4).join('·'));
+    var pat = chart.patterns.main;
+    if (pat.name !== '정격 없음') good.push('격국 ' + pat.name + '(' + pat.gradeKo + ')');
     warn.push('화기 — ' + gi.star + '(' + chart.palaces[gi.palace].roleName + '): ' + DOMAIN[chart.palaces[gi.palace].roleKey].read + '에서 반복되는 숙제');
     if (evil.length) warn.push('살성 — ' + evil.slice(0, 4).join('·'));
     warn.push('부처궁 ' + starLine(bc) + ' — ' + (score(bc) >= 3.8 ? '말보다 확인이 필요한 자리' : '서운함을 쌓지 않는 연습이 필요'));
     return {
       oneLine: oneLine,
-      keywords: (s ? STAR[s].key : ['무주성', '적응', '환경']).concat([chart.bureau.name, chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남')]),
+      keywords: (s ? STAR[s].key : ['무주성', '적응', '환경']).concat([chart.bureau.name, chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남')]).concat(pat.name !== '정격 없음' ? [pat.name] : []),
       good: good, warn: warn,
+      pattern: { name: pat.name, hanja: pat.hanja, grade: pat.grade, gradeKo: pat.gradeKo, why: pat.why },
+      years: chart.years.map(function (ln) {
+        var lo = ln.sihua.filter(function (x) { return x.type === '록'; })[0];
+        var gi2 = ln.sihua.filter(function (x) { return x.type === '기'; })[0];
+        return {
+          year: ln.year + ' ' + ln.ganji,
+          line: ln.palace.roleName + ' 자리 · ' + DOMAIN[chart.palaces[lo.idx].roleKey].read + ' 이득 / ' + DOMAIN[chart.palaces[gi2.idx].roleKey].read + ' 주의'
+        };
+      }),
       ming: { star: starLine(ming), palace: chart.palaces[chart.mingIdx].ganji, bureau: chart.bureau.name, shen: starLine(chart.shen) + ' · ' + chart.shen.roleName },
       sihua: chart.sihua.map(function (x) { return x.type + ' ' + x.star + ' → ' + chart.palaces[x.palace].roleName; }),
       dahan: cur.roleName + ' ' + cur.startAge + '~' + cur.endAge + '세'
@@ -1205,6 +1508,10 @@
     var cur = chart.dahan[chart.curDahan];
     var gi = chart.sihua.filter(function (x) { return x.type === '기'; })[0];
     var lo = chart.sihua.filter(function (x) { return x.type === '록'; })[0];
+    var pat = chart.patterns.main;
+    var ln = chart.years[0], lnNext = chart.years[1];
+    var lnLo = ln.sihua.filter(function (x) { return x.type === '록'; })[0];
+    var lnGi = ln.sihua.filter(function (x) { return x.type === '기'; })[0];
     var nameBit = nm ? nm + ' ' : '';
     function st(n) { return STAR[n]; }
     var reads = r.readMin;
@@ -1212,7 +1519,7 @@
     var beats = [
       {
         id: 'open', shot: 'mid', mood: 'gold', expr: 'base', impact: 1,
-        chips: ['자미두수', chart.bureau.name, chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남'), chart.age + '세'],
+        chips: ['자미두수', chart.bureau.name, chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남'), chart.age + '세'].concat(pat.name !== '정격 없음' ? [pat.name] : []),
         lines: bub([
           nameBit + '자미두수 명반을 뽑았어. 음력 ' + chart.lunar.m + '월 ' + chart.lunar.d + '일 ' + chart.hourName + '생.',
           '사주가 여덟 글자라면, 자미두수는 열두 칸에 별을 얹은 판이야. 별이 어디 앉았는지부터 볼게.'
@@ -1225,7 +1532,7 @@
         lines: bub([
           '명궁은 ' + chart.palaces[chart.mingIdx].ganji + ', ' + (ming.mains.length
             ? starSentence(ming) + '. ' + (s ? st(s).one + '이야.' : '')
-            : '주성이 비어 있어. 맞은편 대궁의 ' + starSentence(ming) + '을 빌려 읽지.'),
+            : '주성이 비어 있어. 맞은편 대궁에 앉은 별을 빌려 읽는데, 그게 ' + starLine(ming) + '이야.'),
           s ? st(s).base.split('. ').slice(0, 2).join('. ') + '.' : '명궁에 별이 없으면 대궁의 별을 빌려 읽어. 바깥에서 만나는 사람이 곧 나라는 뜻이지.'
         ], s ? [s, starLine(ming)] : ['무주성'])
       },
@@ -1277,20 +1584,20 @@
       {
         id: 'dahan', shot: 'sky', mood: 'indigo', expr: 'base',
         ask: '지금 10년은 어때?',
-        chips: [cur.startAge + '~' + cur.endAge + '세', cur.roleName, cur.ganji],
+        chips: [cur.startAge + '~' + cur.endAge + '세', cur.roleName, ln.year + ' ' + ln.ganji],
         lines: bub([
           chart.age + '세, 지금은 ' + cur.roleName + '(' + cur.ganji + ') 대한이야. ' + (firstMainName(chart.palaces[cur.idx]) ? firstMainName(chart.palaces[cur.idx]) + '의 기운이 도는 시기.' : '주성이 없는 자리라 사람이 판을 만들어.'),
-          DOMAIN[chart.palaces[cur.idx].roleKey].read + '이 이 10년의 숙제이자 문이야. ' + (cur.endAge) + '세 전후로 다음 자리로 넘어가.'
-        ], [cur.roleName, cur.ganji])
+          ln.year + ' ' + ln.ganji + '년 유년 명궁은 ' + ln.palace.roleName + '이야. 유년 화록은 ' + chart.palaces[lnLo.idx].roleName + ', 유년 화기는 ' + chart.palaces[lnGi.idx].roleName + '에 걸려. ' + (ln.sameAsDahan ? '대한과 유년이 같은 자리에서 겹쳐, 10년의 주제가 그대로 1년으로 몰려.' : ln.inDahan ? '대한의 판 안에서 움직이는 해야.' : '대한의 판 밖에서 따로 오는 해라, 10년 계획과 다른 각도에서 일이 벌어져.') + ' 내년 ' + lnNext.ganji + '년엔 명궁이 ' + lnNext.palace.roleName + '으로 옮겨.'
+        ], [cur.roleName, ln.ganji, ln.palace.roleName])
       },
       {
         id: 'sanfang', shot: 'mid', mood: 'dawn', expr: 'sharp',
         ask: '삼방사정은 뭐야?',
-        chips: chart.sanfangPalaces.map(function (p) { return p.roleName.replace('궁', ''); }),
+        chips: chart.sanfangPalaces.map(function (p) { return p.roleName.replace('궁', ''); }).concat(pat.name !== '정격 없음' ? [pat.name] : []),
         lines: bub([
           '명궁·재백·관록·천이, 이 네 자리가 네 판이야. ' + chart.sanfangPalaces.map(function (p) { return starLine(p); }).join(' / '),
-          sanfangRead(chart)
-        ], ['삼방사정'])
+          '이 판이 만드는 격은 ' + pat.name + '(' + pat.grade + ')이야. ' + pat.why + ' 명반에서 궁을 누르면 그 궁의 삼방사정 네 칸이 같이 밝아져.'
+        ], ['삼방사정', pat.name])
       },
       {
         id: 'warn', shot: 'close', mood: 'crimson', expr: 'sharp', impact: 1,
@@ -1312,8 +1619,7 @@
       },
       {
         id: 'close', shot: 'mid', mood: 'gold', expr: 'warm', impact: 1,
-        chips: ['열두 궁', '심층 리포트 ' + r.totalChars.toLocaleString('ko-KR') + '자', '읽는 시간 약 ' + reads + '분'],
-        lines: bub([
+        chips: ['열두 궁', '심층 리포트 ' + r.totalChars.toLocaleString('ko-KR') + '자', '읽는 시간 약 ' + reads + '분'],        lines: bub([
           '열두 칸 다 봤어. ' + (s ? st(s).one + ' — 그게 네 출발점이야.' : '네 출발점은 네가 만나는 사람이야.'),
           '명반 그림이랑 리포트는 아래에 다 펼쳐뒀어. 별은 정해져 있지만, 그 별을 어디에 쓰느냐는 네 몫이야.'
         ], ['열두 궁', '리포트']),
@@ -1346,7 +1652,8 @@
     BRIGHT: BRIGHT, BRIGHT_KO: BRIGHT_KO, SIHUA: SIHUA, SIHUA_KO: SIHUA_KO, SIHUA_SHORT: SIHUA_SHORT,
     josa: josa, iga: iga, eun: eun, eul: eul, gwa: gwa, euro: euro,
     build: build, report: report, digest: digest, story: story,
-    ziweiIndex: ziweiIndex, bureauOf: bureauOf, sanhapGroup: sanhapGroup
+    ziweiIndex: ziweiIndex, bureauOf: bureauOf, sanhapGroup: sanhapGroup,
+    sanfangIdxs: sanfangIdxs, liunian: liunian, patterns: patterns, yearGanzhiOf: yearGanzhiOf
   };
 
   global.Ziwei = Ziwei;

@@ -82,14 +82,14 @@ eq('무곡 巳', Z.BRIGHT.무곡.charAt(5), '平');
 eq('14주성 밝기 12자씩', Z.MAIN.every((n) => Z.BRIGHT[n].length === 12), true);
 
 console.log('\n[7] 리포트 — 분량과 문장');
-[['1999-03-22', 7, 'm'], ['1995-08-15', 13, 'f'], ['2001-01-01', 2, 'm'], ['1968-05-05', 21, 'f']].forEach(([d, h, g]) => {
+[['1999-03-22', 8, 'm'], ['1995-08-15', 12, 'f'], ['2001-01-01', 2, 'm'], ['1968-05-05', 21, 'f']].forEach(([d, h, g]) => {
   const [y, m, dd] = d.split('-').map(Number);
   const ch = Z.build({ year: y, month: m, day: dd, calendar: 'solar', hour: h, gender: g });
   const r = Z.report(ch);
   const all = r.sections.map((s) => s.paras.map((p) => p.h + ' ' + p.t).join(' ')).join(' ');
-  ok(d + ' 리포트 6천 자 이상', r.totalChars >= 6000, r.totalChars + '자');
+  ok(d + ' 리포트 8천 자 이상', r.totalChars >= 8000, r.totalChars + '자');
   ok(d + ' undefined/NaN 없음', !/undefined|NaN|\[object/.test(all));
-  eq(d + ' 11장', r.sections.length, 11);
+  eq(d + ' 13장', r.sections.length, 13);
   ok(d + ' 모든 장에 본문', r.sections.every((s) => s.chars > 150));
 });
 
@@ -112,6 +112,77 @@ eq('hourKnown', nt.hourKnown, false);
 console.log('\n[10] 범위 밖 입력');
 ok('1900년 이전 거부', !!Z.build({ year: 1899, month: 5, day: 5, calendar: 'solar', hour: 3, gender: 'm' }).error);
 ok('없는 음력 날짜 거부', !!Z.build({ year: 2025, month: 4, day: 30, calendar: 'lunar', hour: 3, gender: 'm' }).error);
+
+console.log('\n[11] 삼방사정 — 본궁·삼합 두 곳·대궁');
+for (let i = 0; i < 12; i++) {
+  const sf = Z.sanfangIdxs(i);
+  ok(Z.JI[i] + '궁 삼방사정 4칸', sf.length === 4 && new Set(sf).size === 4, JSON.stringify(sf));
+  ok(Z.JI[i] + '궁 삼방사정에 본궁·대궁 포함', sf.indexOf(i) >= 0 && sf.indexOf((i + 6) % 12) >= 0);
+  const sam = sf.filter((x) => x !== i && x !== (i + 6) % 12);
+  const d1 = (sam[0] - i + 12) % 12, d2 = (sam[1] - i + 12) % 12;
+  ok(Z.JI[i] + '궁 삼합은 120도 간격', [4, 8].indexOf(d1) >= 0 && [4, 8].indexOf(d2) >= 0 && d1 !== d2, JSON.stringify(sam));
+}
+ok('chart.sanfangPalaces 4개', a.sanfangPalaces.length === 4 && a.sanfangPalaces[0].idx === a.mingIdx);
+
+console.log('\n[12] 격국 판정');
+const f1999 = Z.build({ year: 1999, month: 3, day: 22, calendar: 'solar', hour: 8, gender: 'm', now: { y: 2026 } });
+eq('1999 명궁', Z.JI[f1999.mingIdx], '해');
+eq('1999 격국', f1999.pattern.name, '부상조원격');
+ok('1999 무주성 격도 함께', f1999.patterns.list.some((x) => x.name === '명무정요격'));
+ok('격국 등급', ['성격', '반길', '파격'].indexOf(f1999.pattern.grade) >= 0, f1999.pattern.grade);
+const f1995 = Z.build({ year: 1995, month: 8, day: 15, calendar: 'solar', hour: 12, gender: 'f', now: { y: 2026 } });
+eq('1995 격국', f1995.pattern.name, '살파랑격');
+ok('1995 격국 성격', f1995.pattern.grade === '성격', f1995.pattern.grade);
+let patFail = 0;
+for (let i = 0; i < 200; i++) {
+  const y = 1930 + (i * 37) % 100, m = 1 + (i * 7) % 12, d = 1 + (i * 11) % 28, h = (i * 3) % 12;
+  const ch = Z.build({ year: y, month: m, day: d, calendar: 'solar', hour: h * 2, gender: i % 2 ? 'f' : 'm', now: { y: 2026 } });
+  if (ch.error) continue;
+  const p = ch.patterns;
+  if (!p.main.name || !p.main.why || ['성격', '반길', '파격'].indexOf(p.main.grade) < 0) patFail++;
+  if (new Set(p.list.map((x) => x.name)).size !== p.list.length) patFail++;
+  if (p.main.name !== '정격 없음' && p.list.length === 0) patFail++;
+}
+eq('200개 명반 격국이 모두 유효', patFail, 0);
+
+console.log('\n[13] 유년 — 2026 병오·2027 정미');
+const yr = f1999.years;
+eq('유년 2개', yr.length, 2);
+eq('2026 간지', yr[0].ganji, '병오');
+eq('2026 유년 명궁 자리', Z.JI[yr[0].idx], '오');
+eq('2026 유년 사화', yr[0].sihua.map((s) => s.star + s.type), ['천동록', '천기권', '문창과', '염정기']);
+eq('2027 간지', yr[1].ganji, '정미');
+eq('2027 유년 명궁 자리', Z.JI[yr[1].idx], '미');
+eq('2027 유년 사화', yr[1].sihua.map((s) => s.star + s.type), ['태음록', '천동권', '천기과', '거문기']);
+ok('유년 사화는 모두 실제 궁', yr.every((ln) => ln.sihua.every((s) => s.idx >= 0 && s.roleName)));
+ok('대한 겹침 판정 일관', yr.every((ln) => ln.sameAsDahan === (ln.idx === f1999.dahan[f1999.curDahan].idx)));
+ok('유년 명궁은 년지 궁', yr.every((ln) => ln.idx === ln.ji));
+
+console.log('\n[14] 윤달 보정 (2009-07-14 = 윤5월 22일)');
+const lp = Z.build({ year: 2009, month: 7, day: 14, calendar: 'solar', hour: 12, gender: 'm', now: { y: 2026 } });
+eq('윤달 인식', [lp.lunar.leap, lp.lunar.m, lp.lunar.d], [true, 5, 22]);
+eq('윤달 보정 여부', lp.leapAdjusted, true);
+eq('보정된 생월', lp.monthUsed, 6);
+eq('명궁(보정 후)', Z.JI[lp.mingIdx], '축');
+eq('자미성(iztro 일치)', Z.JI[lp.pos['자미']], '자');
+
+console.log('\n[15] 순공·해신·절공 자리');
+eq('1999 기묘년 순공', Z.JI[f1999.pos['순공']], '유');
+eq('1999 2월 해신', Z.JI[f1999.pos['해신']], '신');
+eq('1999 기묘년 절공', Z.JI[f1999.pos['절공']], '유');
+const xk = Z.build({ year: 2024, month: 6, day: 1, calendar: 'solar', hour: 4, gender: 'm' });
+eq('2024 갑진년 순공', Z.JI[xk.pos['순공']], '인');
+
+console.log('\n[16] iztro 2.6.5 대조 픽스처 — 1999-03-22 진시 남');
+const fixture = { '축': '자미·파군', '자': '천기', '술': '태양', '유': '무곡·칠살', '신': '천동·천량', '사': '염정·탐랑', '묘': '천부', '진': '태음', '오': '거문', '미': '천상' };
+Object.keys(fixture).forEach((j) => {
+  const names = Z.MAIN.filter((n) => f1999.pos[n] === Z.JI.indexOf(j)).sort().join('·');
+  eq(j + '궁 주성', names || '무주성', fixture[j]);
+});
+eq('픽스처 명궁', Z.JI[f1999.mingIdx], '해');
+eq('픽스처 신궁', Z.JI[f1999.shenIdx], '미');
+eq('픽스처 오행국', f1999.bureau.name, '화육국');
+
 
 console.log('\n' + (fail ? '✗ 실패 ' + fail + '건' : '✓ 전부 통과'));
 process.exit(fail ? 1 : 0);

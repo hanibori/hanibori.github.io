@@ -140,6 +140,64 @@
   function saveProfile(p) {
     try { global.localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) { }
   }
+
+  /* 링크로 명반을 다시 열 수 있게 주소에 입력값을 남긴다 */
+  function chartQuery(p, withName) {
+    var q = [];
+    q.push('y=' + p.year, 'm=' + p.month, 'd=' + p.day);
+    q.push('cal=' + p.calendar, 'g=' + p.gender);
+    if (p.leap) q.push('leap=1');
+    if (p.hour !== null && p.hour !== undefined && p.hour !== '') q.push('h=' + p.hour, 'mi=' + (p.minute || 0));
+    if (p.char) q.push('c=' + p.char);
+    if (withName && p.name) q.push('n=' + encodeURIComponent(p.name));
+    return q.join('&');
+  }
+  function syncURL(p) {
+    try {
+      var q = chartQuery(p, false);
+      global.history.replaceState(null, '', global.location.pathname + '?' + q);
+    } catch (e) { }
+  }
+  function readParams() {
+    var sp;
+    try { sp = new global.URLSearchParams(global.location.search); } catch (e) { return null; }
+    if (!sp.get('y') || !sp.get('m') || !sp.get('d')) return null;
+    var o = {
+      year: +sp.get('y'), month: +sp.get('m'), day: +sp.get('d'),
+      calendar: sp.get('cal') === 'lunar' ? 'lunar' : 'solar',
+      leap: sp.get('leap') === '1',
+      gender: sp.get('g') === 'f' ? 'f' : 'm',
+      hour: sp.get('h') === null || sp.get('h') === '' ? null : +sp.get('h'),
+      minute: +sp.get('mi') || 0,
+      char: sp.get('c') || 'chic',
+      name: sp.get('n') ? sp.get('n') : ''
+    };
+    if (!(o.year >= 1900 && o.year <= 2035 && o.month >= 1 && o.month <= 12 && o.day >= 1 && o.day <= 31)) return null;
+    return o;
+  }
+  function applyParamToForm(p) {
+    if (p.name) $('#name').value = p.name;
+    $$('#cal-seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-cal') === p.calendar); });
+    $('#leap-wrap').hidden = p.calendar !== 'lunar';
+    $('#leap').checked = !!p.leap;
+    $('#cal-hint').textContent = p.calendar === 'lunar'
+      ? '음력 생일을 그대로 넣으면 돼. 윤달이면 윤달도 체크하고. 1900~2035년 지원.'
+      : '주민등록상 생일 그대로 넣으면 돼. 자미두수는 이걸 음력으로 바꿔서 명반을 세워.';
+    $('#year').value = String(p.year);
+    $('#month').value = String(p.month);
+    fillDays();
+    $('#day').value = String(p.day);
+    $$('#gender-seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === p.gender); });
+    if (p.hour !== null && p.hour !== undefined) {
+      $('#hour').value = String(p.hour);
+      $('#minute').value = String(p.minute || 0);
+      $('#minute').disabled = false;
+    }
+    if (p.char && CHARS[p.char]) {
+      $$('#zw-chars button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-char') === p.char); });
+      $('#zw-head-char').src = CHARS[p.char].body;
+    }
+  }
   function readProfile() {
     try {
       var raw = global.localStorage.getItem(PROFILE_KEY);
@@ -181,6 +239,7 @@
     errBox.hidden = true;
     current = chart;
     saveProfile(opt);
+    syncURL(opt);
     var res = $('#zw-result');
     res.hidden = false;
 
@@ -244,11 +303,17 @@
   }
 
   function cellHTML(p, chart) {
-    var mains = p.mains;   /* 무주성 궁은 빈 칸으로 두고, 대궁 별은 궁 상세에서 보여준다 */
+    var mains = p.mains;
+    var borrow = '';
+    if (!mains.length && p.borrowed && p.borrowed.length) {
+      borrow = '<span class="zw-c-borrow">차성 ' + p.borrowed.slice(0, 2).map(function (m) {
+        return esc(m.name) + '<i>' + (Z.BRIGHT_KO[m.bright] || '') + '</i>';
+      }).join('·') + '</span>';
+    }
     var out = '';
     out += '<button type="button" class="zw-cell' + (p.isMing ? ' is-ming' : '') + (p.isShen ? ' is-shen' : '') + '" data-idx="' + p.idx + '" aria-label="' + esc(p.roleName + ' ' + p.ganji) + '">';
     out += '<span class="zw-c-role">' + esc(p.roleName.replace('궁', '') + (p.isShen ? '·신' : '')) + '<i>' + esc(Z.JI[p.idx]) + '</i></span>';
-    out += '<span class="zw-c-stars">' + (mains.length ? mains.slice(0, 2).map(function (m) { return starHTML(m); }).join('') : '<span class="zw-empty">무주성</span>') + '</span>';
+    out += '<span class="zw-c-stars">' + (mains.length ? mains.slice(0, 2).map(function (m) { return starHTML(m); }).join('') : '<span class="zw-empty">무주성</span>' + borrow) + '</span>';
     var extra = p.minors.length;
     out += '<span class="zw-c-foot">' + esc(p.ganji) + (extra ? '<i>+' + extra + '</i>' : '') + '</span>';
     out += '</button>';
@@ -263,30 +328,46 @@
       return html.replace('<button ', '<button style="grid-row:' + (pos[1] + 1) + ';grid-column:' + (pos[2] + 1) + '" ');
     }).join('');
     var d = chart.dahan[chart.curDahan];
+    var y0 = chart.years && chart.years[0], y1 = chart.years && chart.years[1];
     var center =
       '<div class="zw-center">' +
       '<div class="zw-c-name">' + (chart.input.name ? esc(chart.input.name) : '나의 명반') + '</div>' +
       '<div class="zw-c-meta">음력 ' + chart.lunar.y + '.' + chart.lunar.m + '.' + chart.lunar.d +
       (chart.lunar.leap ? '(윤)' : '') + ' · ' + chart.hourName + (chart.hourKnown ? '' : '(모름·오시 기준)') + ' · ' +
-      chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남') + '</div>' +
+      chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남') + (chart.leapAdjusted ? ' · 윤달→' + chart.monthUsed + '월' : '') + '</div>' +
       '<div class="zw-c-rows">' +
       '<div><span>명궁</span><b>' + esc(chart.ming.ganji) + '</b></div>' +
       '<div><span>신궁</span><b>' + esc(chart.shen.roleName) + '</b></div>' +
       '<div><span>오행국</span><b>' + esc(chart.bureau.name) + '</b></div>' +
       '<div><span>자미성</span><b>' + esc(Z.JI[chart.ziweiIdx]) + '궁</b></div>' +
+      '<div><span>격국</span><b>' + esc(chart.pattern.name) + '</b></div>' +
       '</div>' +
-      '<div class="zw-c-dahan">지금 ' + chart.age + '세 · ' + esc(d.roleName) + ' ' + d.startAge + '~' + d.endAge + '세</div>' +
+      '<div class="zw-c-dahan">지금 ' + chart.age + '세 · ' + esc(d.roleName) + ' ' + d.startAge + '~' + d.endAge + '세' +
+      (y0 ? '<br>유년 ' + y0.year + ' ' + esc(y0.palace.roleName.replace('궁', '')) + ' · ' + y1.year + ' ' + esc(y1.palace.roleName.replace('궁', '')) : '') +
+      '</div>' +
       '</div>';
     host.innerHTML = cells + center;
     $$('.zw-cell', host).forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('.zw-cell', host).forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-        showPalace(chart, +b.getAttribute('data-idx'));
-      });
+      b.addEventListener('click', function () { selectPalace(chart, +b.getAttribute('data-idx')); });
     });
     $('#zw-board').setAttribute('data-ready', '1');
-    showPalace(chart, chart.mingIdx);
+    selectPalace(chart, chart.mingIdx);
+  }
+
+  /* 궁을 고르면 본궁·삼합 두 곳·대궁(삼방사정)이 함께 밝아진다 */
+  function selectPalace(chart, idx) {
+    var host = $('#zw-board');
+    var sf = Z.sanfangIdxs(idx);
+    var dae = (idx + 6) % 12;
+    $$('.zw-cell', host).forEach(function (x) {
+      var i = +x.getAttribute('data-idx');
+      x.classList.toggle('on', i === idx);
+      x.classList.toggle('sf-self', i === idx);
+      x.classList.toggle('sf-dae', i === dae);
+      x.classList.toggle('sf-sam', i !== idx && i !== dae && sf.indexOf(i) >= 0);
+      x.classList.toggle('sf-hl', sf.indexOf(i) >= 0);
+    });
+    showPalace(chart, idx);
   }
 
   function showPalace(chart, idx) {
@@ -298,28 +379,48 @@
     var cs = chart.changsheng.filter(function (x) { return x.idx === idx; })[0];
     var bs = chart.boshi.filter(function (x) { return x.idx === idx; })[0];
     var dh = chart.dahan.filter(function (x) { return x.idx === idx; })[0];
+    var isCurDahan = dh && dh.no === chart.dahan[chart.curDahan].no;
     var minors = p.minors.map(function (m) {
       var meta = Z.MINOR[m.name] || {};
       return '<span class="zw-min zw-min--' + (meta.kind || 'misc') + '">' + esc(meta.label || m.name) + (m.sihua ? '<b class="zw-shk zw-shk--' + m.sihua + '">' + m.sihua + '</b>' : '') + '</span>';
     }).join('');
     var html = '';
     html += '<div class="zw-d-head"><b>' + esc(p.roleName) + '</b><span>' + esc(p.ganjiHanja) + ' · ' + esc(p.ganji) + '</span>' +
-      (p.isShen ? '<em>신궁</em>' : '') + '</div>';
+      (p.isMing ? '<em>명궁</em>' : '') + (p.isShen ? '<em>신궁</em>' : '') + (isCurDahan ? '<em>현재 대한</em>' : '') + '</div>';
     html += '<div class="zw-d-stars">' + (mains.length
-      ? (p.mains.length ? '' : '<p class="zw-d-none">이 궁은 주성이 비어 있어, 맞은편 대궁의 별을 빌려 읽어요.</p>') + mains.map(function (m) {
+      ? (p.mains.length ? '' : '<p class="zw-d-none">이 궁은 주성이 비어 있어, 맞은편 ' + '대궁(' + Z.JI[(idx + 6) % 12] + '궁)의 별을 빌려 읽어요. 아래 밝기는 이 궁 자리에서의 밝기예요.</p>') + mains.map(function (m) {
         var meta = Z.STAR[m.name] || {};
         return '<div class="zw-d-star"><b class="zw-t-' + (TINT[meta.tint] || 'gold') + '">' + esc(m.name) + '</b>' +
-          '<i>' + esc(Z.BRIGHT_KO[m.bright] || '') + (m.borrowed ? ' · 대궁 ' + esc(Z.JI[m.from]) + '궁' : '') + '</i>' +
+          '<i>' + esc(Z.BRIGHT_KO[m.bright] || '') + (m.borrowed ? ' · 대궁 ' + esc(Z.JI[m.from]) + '궁에서 차성' : '') + '</i>' +
           '<p>' + esc(meta.one || '') + '</p></div>';
       }).join('')
       : '<p class="zw-d-none">주성이 없는 자리예요.</p>') + '</div>';
     if (minors) html += '<div class="zw-d-minors">' + minors + '</div>';
+    var sf = Z.sanfangIdxs(idx);
+    var sfHtml = sf.map(function (i) {
+      var q = chart.palaces[i];
+      var tag = i === idx ? '본궁' : (i === (idx + 6) % 12 ? '대궁' : '삼합');
+      return '<button type="button" class="zw-sf' + (i === idx ? ' is-self' : '') + '" data-sf="' + i + '">' +
+        '<span>' + esc(q.roleName) + '<i>' + tag + '</i></span>' +
+        '<b>' + esc(Z.JI[i] + ' · ' + ((q.mains.length ? q.mains : (q.borrowed || [])).map(function (m) { return m.name; }).join('·') || '무주성')) + '</b></button>';
+    }).join('');
+    html += '<div class="zw-d-sf"><div class="zw-d-sf-head">삼방사정 <span>누르면 그 궁으로 옮겨 가요</span></div><div class="zw-d-sf-list">' + sfHtml + '</div></div>';
     var rows = [];
     if (sh.length) rows.push('<div><span>사화</span><b>' + sh.map(function (s) { return s.star + ' ' + Z.SIHUA_KO[s.type]; }).join(' · ') + '</b></div>');
     if (cs) rows.push('<div><span>12신</span><b>' + cs.name + (bs ? ' · ' + bs.name : '') + '</b></div>');
-    if (dh) rows.push('<div><span>대한</span><b>' + dh.startAge + '~' + dh.endAge + '세</b></div>');
+    if (dh) rows.push('<div><span>대한</span><b>' + dh.startAge + '~' + dh.endAge + '세' + (isCurDahan ? ' (지금)' : '') + '</b></div>');
+    var yhits = (chart.years || []).map(function (y) {
+      var isYear = y.idx === idx;
+      var s = y.sihua.filter(function (x) { return x.idx === idx; }).map(function (x) { return x.star + Z.SIHUA_SHORT[x.type]; });
+      if (!isYear && !s.length) return null;
+      return '<div><span>' + y.year + '</span><b>' + (isYear ? '유년 명궁' : '') + (isYear && s.length ? ' · ' : '') + (s.length ? '유년 사화 ' + s.join('·') : '') + '</b></div>';
+    }).filter(Boolean).join('');
+    if (yhits) rows.push(yhits);
     if (rows.length) html += '<div class="zw-d-rows">' + rows.join('') + '</div>';
     box.innerHTML = html;
+    $$('.zw-sf', box).forEach(function (b) {
+      b.addEventListener('click', function () { selectPalace(chart, +b.getAttribute('data-sf')); });
+    });
   }
 
   function renderDigest(chart) {
@@ -330,14 +431,17 @@
       '<div class="zwdg-head"><span class="zwdg-kicker">한 장 정리</span><h3>내 자미두수 명반</h3>' +
       '<p class="zwdg-line">' + esc(d.oneLine) + '</p></div>' +
       '<div class="chips">' + d.keywords.map(function (k) { return '<span class="chip">' + esc(k) + '</span>'; }).join('') + '</div>' +
+      '<div class="zwdg-pat"><div class="zwdg-pat-top"><b>' + esc(d.pattern.name) + '</b><em>' + esc(d.pattern.grade) + '(' + esc(d.pattern.gradeKo) + ')</em></div><p>' + esc(d.pattern.why) + '</p></div>' +
       '<div class="zwdg-grid">' +
       '<div class="zwdg-box zwdg-good"><h4>이 명반의 강점</h4><ul>' + d.good.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<div class="zwdg-box zwdg-warn"><h4>조심할 자리</h4><ul>' + d.warn.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '</div>' +
+      '<div class="zwdg-years">' + d.years.map(function (y) { return '<div><b>' + esc(y.year) + '</b><span>' + esc(y.line) + '</span></div>'; }).join('') + '</div>' +
       '<div class="zwdg-foot">' +
       '<span><i>명궁</i>' + esc(d.ming.star) + '</span>' +
       '<span><i>신궁</i>' + esc(d.ming.shen) + '</span>' +
       '<span><i>오행국</i>' + esc(d.ming.bureau) + '</span>' +
+      '<span><i>격국</i>' + esc(d.pattern.name) + '</span>' +
       '<span><i>현재 대한</i>' + esc(d.dahan) + '</span>' +
       '</div>' +
       '<div class="zwdg-sihua">' + d.sihua.map(function (x) { return '<span class="zw-shb zw-shb--' + x.split(' ')[0] + '">' + esc(x) + '</span>'; }).join('') + '</div>' +
@@ -369,7 +473,7 @@
         '<span class="deep-toggle" aria-hidden="true"></span></button>' +
         '<div class="deep-body">' + body + '</div></article>';
     }).join('');
-    html += '<p class="note">자미두수는 태어난 달과 시각으로 열두 궁에 별을 얹어 읽는 명리학의 한 갈래입니다. 이 명반은 음력 생일과 시진으로 계산했고, 태어난 시각을 모르면 오시(정오)로 세웠습니다. 같은 생일이라도 시각이 다르면 명궁과 신궁이 달라지니 참고로만 봐 주세요.</p>';
+    html += '<p class="note">자미두수는 태어난 달과 시각으로 열두 궁에 별을 얹어 읽는 명리학의 한 갈래입니다. 이 명반은 음력 생일과 시진으로 계산했고, 태어난 시각을 모르면 오시(정오)로 세웠습니다.' + (chart.leapAdjusted ? ' 윤달 ' + chart.lunar.d + '일생이라 다음 달(' + chart.monthUsed + '월)로 세웠습니다.' : '') + ' 같은 생일이라도 시각이 다르면 명궁과 신궁이 달라지니 참고로만 봐 주세요.</p>';
     host.innerHTML = html;
 
     $$('.deep-sec .deep-head', host).forEach(function (head) {
@@ -395,8 +499,11 @@
     var s = chart.palaces[chart.mingIdx];
     var main = (s.mains.length ? s.mains : (s.borrowed || [])).map(function (m) { return m.name; }).join('·') || '무주성';
     var nm = chart.input.name ? chart.input.name + '의' : '내';
+    var y0 = chart.years && chart.years[0];
     var detail = '음력 ' + chart.lunar.m + '.' + chart.lunar.d + ' ' + chart.hourName + ' · ' + chart.bureau.name +
       '\n명궁 ' + s.ganji + ' · ' + main +
+      '\n격국 ' + chart.pattern.name + '(' + chart.pattern.gradeKo + ')' +
+      (y0 ? '\n' + y0.year + ' 유년 명궁 ' + y0.palace.roleName : '') +
       '\n사화 ' + chart.sihua.map(function (x) { return x.star + x.type; }).join(' ');
     return '🔮 ' + nm + ' 자미두수 명반 — 너도 3초면 볼 수 있어\n' + detail + '\n' + SHARE_URL;
   }
@@ -432,6 +539,7 @@
     if (b3) b3.onclick = function () {
       $('#zw-result').hidden = true;
       $('#zw-form-sec').classList.remove('is-done');
+      try { global.history.replaceState(null, '', global.location.pathname); } catch (e) { }
       scrollTo('#zw-form-sec');
     };
   }
@@ -443,9 +551,15 @@
     fillDays();
     fillTime();
     bindForm();
-    var p = readProfile();
-    if (p) applyProfile(p);
+    var fromURL = readParams();
+    if (fromURL) {
+      applyParamToForm(fromURL);
+    } else {
+      var p = readProfile();
+      if (p) applyProfile(p);
+    }
     $('#minute').disabled = $('#hour').value === '';
+    if (fromURL) run();
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
