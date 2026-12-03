@@ -514,6 +514,7 @@
           return '<button type="button" class="chip" data-theme="' + t.key + '">' + esc(t.name) + '</button>';
         }).join('') +
         '<a class="chip" href="compatibility.html">궁합 사주</a>' +
+        '<a class="chip" href="ziwei.html">자미두수 명반</a>' +
         '</div></div>';
     }
 
