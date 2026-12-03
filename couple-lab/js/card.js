@@ -181,7 +181,7 @@
 
     if (d.value) {
       var v = String(d.value) + (d.valueSuffix || "");
-      var size = fitSize(c2, v, 900, 150, 70, "700", SERIF);
+      var size = fitSize(c2, v, 920, 190, 80, "700", SERIF);
       c2.font = "700 " + size + "px " + SERIF;
       var grad = c2.createLinearGradient(0, y, 0, y + size);
       grad.addColorStop(0, "#ffffff");
@@ -192,12 +192,12 @@
       y += size + 24;
     }
 
-    c2.font = "400 96px " + SANS;
+    c2.font = "400 108px " + SANS;
     c2.fillStyle = "#fff";
-    c2.fillText(d.emoji || "💗", cx, y + 84);
-    y += 112;
+    c2.fillText(d.emoji || "💗", cx, y + 92);
+    y += 122;
 
-    var ts = fitSize(c2, d.title, 900, 82, 44, "700", SERIF);
+    var ts = fitSize(c2, d.title, 900, 88, 44, "700", SERIF);
     c2.font = "700 " + ts + "px " + SERIF;
     c2.fillStyle = "#ffffff";
     c2.fillText(d.title, cx, y + ts * 0.8);
