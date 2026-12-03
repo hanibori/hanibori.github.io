@@ -306,7 +306,7 @@
     conflict: {
       same: "싸우는 방식까지 비슷해요. 싸움도 둘만의 리듬으로 풀어요.",
       near: "한 명은 바로, 한 명은 시간을 두고 풀고 싶어 해요. \"언제 얘기할지\"만 미리 정해두세요.",
-      far: "갈등 해결 속도가 정반대예요. 여기가 유일한 지뢰밭이에요.",
+      far: "갈등 해결 속도가 정반대예요. 여기가 제일 조심해야 할 지점이에요.",
       top: "싸워도 푸는 속도가 비슷해서, 화가 길게 남지 않아요.",
       landmine: "다툰 뒤 풀고 싶은 속도가 달라서, 한 명만 계속 기다리게 돼요.",
       cheat: "\"지금 말할까, 한 시간 뒤에 말할까?\" 30초만 물어보세요. 그것만으로 싸움이 절반으로 줄어요."
@@ -428,9 +428,15 @@
       : score >= 62 ? "다름이 매력인 사이"
       : "서로의 언어를 배워야 하는 사이";
 
-    var sorted = axes.slice().sort(function (x, y) { return y.pct - x.pct; });
+    var sorted = axes.slice().sort(function (x, y) {
+      if (y.pct !== x.pct) return y.pct - x.pct;
+      return W[y.key] - W[x.key];
+    });
     var top = sorted.slice(0, 2);
-    var land = sorted[sorted.length - 1];
+    var land = axes.slice().sort(function (x, y) {
+      if (x.pct !== y.pct) return x.pct - y.pct;
+      return W[y.key] - W[x.key];
+    })[0];
 
     return {
       kind: "pair",
