@@ -391,7 +391,7 @@
       ? (p.mains.length ? '' : '<p class="zw-d-none">이 궁은 주성이 비어 있어, 맞은편 ' + '대궁(' + Z.JI[(idx + 6) % 12] + '궁)의 별을 빌려 읽어요. 아래 밝기는 이 궁 자리에서의 밝기예요.</p>') + mains.map(function (m) {
         var meta = Z.STAR[m.name] || {};
         return '<div class="zw-d-star"><b class="zw-t-' + (TINT[meta.tint] || 'gold') + '">' + esc(m.name) + '</b>' +
-          '<i>' + esc(Z.BRIGHT_KO[m.bright] || '') + (m.borrowed ? ' · 대궁 ' + esc(Z.JI[m.from]) + '궁에서 차성' : '') + '</i>' +
+          '<i>' + esc(Z.BRIGHT_KO[m.bright] || '') + (m.borrowed ? ' · 대궁 ' + esc(Z.JI[m.from]) + '에서 차성' : '') + '</i>' +
           '<p>' + esc(meta.one || '') + '</p></div>';
       }).join('')
       : '<p class="zw-d-none">주성이 없는 자리예요.</p>') + '</div>';

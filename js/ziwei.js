@@ -498,48 +498,48 @@
     function add(o) { hit.push(o); }
 
     if (mingHas('자미') && mingHas('천부')) {
-      add({ name: '자부동궁격', hanja: '紫府同宮格', tier: 1,
+      add({ name: '자부동궁격', hanja: '紫府同宮格', tier: 1, talk: '자미랑 천부가 명궁에서 만났어. 크게 벌이고 크게 지키는 판이야.',
         why: '자미와 천부가 명궁에 나란히 앉았습니다. 자미는 판을 세우는 별, 천부는 모아 지키는 별이라 이 둘이 한 자리에 있으면 크게 벌이고 크게 지키는 그릇이 됩니다.' });
     }
     if (mingHas('자미')) {
       var helpers = luckyIn(['좌보', '우필', '천괴', '천월', '문창', '문곡']);
       if (helpers.indexOf('좌보') >= 0 || helpers.indexOf('우필') >= 0) {
         if (helpers.length >= 2) {
-          add({ name: '군신경회격', hanja: '君臣慶會格', tier: 2,
+          add({ name: '군신경회격', hanja: '君臣慶會格', tier: 2, talk: '자미 밑에 ' + helpers.join('·') + '이 붙었어. 혼자 하지 말고 사람으로 판을 키우는 타입이야.',
             why: '자미가 명궁에 있고 ' + helpers.join('·') + '이 삼방사정에서 받쳐 줍니다. 임금과 신하가 한자리에서 만나는 격으로, 사람을 얻고 그 사람들로 판을 키우는 구조입니다.' });
         }
       }
     }
     if (hasAll(['천기', '태음', '천동', '천량'])) {
-      add({ name: '기월동량격', hanja: '機月同梁格', tier: 3,
+      add({ name: '기월동량격', hanja: '機月同梁格', tier: 3, talk: '천기·태음·천동·천량이 네 판에 다 모였어. 머리로 짜고, 쌓고, 편하게 하고, 지키는 결이 한 몸에 있어.',
         why: '천기·태음·천동·천량 네 별이 명궁 삼방사정에 모두 모였습니다. 머리로 짜고(천기), 쌓고(태음), 편하게 하고(천동), 지키는(천량) 네 결이 한 판에 있습니다.' });
     }
     if (mingNames.some(function (n) { return ['칠살', '파군', '탐랑'].indexOf(n) >= 0; }) && hasAll(['칠살', '파군', '탐랑'])) {
-      add({ name: '살파랑격', hanja: '殺破狼格', tier: 4,
+      add({ name: '살파랑격', hanja: '殺破狼格', tier: 4, talk: '칠살·파군·탐랑이 한 판에 모였어. 가만히 있으면 답답해지고, 판이 바뀔 때 기회가 와.',
         why: '칠살·파군·탐랑이 명궁 삼방사정을 이룹니다. 한자리에 머무르지 않고 부수고 새로 여는 결이라, 판이 바뀌는 자리마다 기회가 생깁니다.' });
     }
     if (has('거문') && has('태양') && (mingHas('거문') || mingHas('태양'))) {
       var sunB = starOwnScore(chart, '태양');
-      add({ name: '거일동궁격', hanja: '巨日同宮格', tier: 5,
+      add({ name: '거일동궁격', hanja: '巨日同宮格', tier: 5, talk: '거문이랑 태양이 만났어. 말과 글로 밖에 이름을 내는 판이야.',
         why: '거문(말·탐구)과 태양(드러남·명예)이 명궁과 삼방사정에서 만났습니다. 말과 글, 전문성으로 밖에 이름을 내는 구조입니다' + (sunB >= 3.5 ? '.' : '. 다만 태양이 눌린 자리라 이름이 늦게 알려집니다.') });
     }
     if (has('태양') && has('태음')) {
       var sunOk = starOwnScore(chart, '태양') >= 4;
       var moonOk = starOwnScore(chart, '태음') >= 4;
       if (sunOk && moonOk) {
-        add({ name: '일월병명격', hanja: '日月竝明格', tier: 6,
+        add({ name: '일월병명격', hanja: '日月竝明格', tier: 6, talk: '태양과 태음이 둘 다 밝아. 사람 앞에 나설 때랑 혼자 판 짤 때가 둘 다 잘 풀려.',
           why: '태양과 태음이 모두 밝은 자리에서 명궁 삼방사정을 받칩니다. 낮과 밤의 힘을 같이 가진 사람이라, 사람 앞에 나설 때와 혼자 판을 짤 때가 모두 잘 풀립니다.' });
       }
     }
     if (has('천부') && has('천상') && !mingHas('천부') && !mingHas('천상')) {
-      add({ name: '부상조원격', hanja: '府相朝垣格', tier: 7,
+      add({ name: '부상조원격', hanja: '府相朝垣格', tier: 7, talk: '천부랑 천상이 명궁을 감싸고 있어. 맡은 자리에서 신임 받고 정리하는 힘이야.',
         why: '천부와 천상이 명궁을 감싸듯 삼방사정에 앉았습니다. 창고(천부)와 도장(천상)이 명궁을 받드는 구조라, 맡은 자리에서 신임을 받고 조직을 정리하는 힘이 있습니다.' });
     }
     var ju = chart.pos['거문'];
     if (mingHas('거문') && (ju === 0 || ju === 6)) {
       var gs = chart.sihua.filter(function (s) { return s.star === '거문' && (s.type === '록' || s.type === '권'); });
       if (gs.length) {
-        add({ name: '석중은옥격', hanja: '石中隱玉格', tier: 8,
+        add({ name: '석중은옥격', hanja: '石中隱玉格', tier: 8, talk: '거문이 ' + JI[ju] + '궁 명궁에서 록이나 권을 만났어. 겉은 조용한데 안에 값어치가 깊어.',
           why: '거문이 ' + JI[ju] + '궁 명궁에서 ' + gs.map(function (s) { return SIHUA_KO[s.type]; }).join('·') + '을 만났습니다. 돌 속에 옥이 숨었다는 격으로, 겉은 조용한데 안에 값어치가 깊이 쌓입니다.' });
       }
     }
@@ -548,26 +548,26 @@
       return s && sfIdxs.indexOf(s.palace) >= 0;
     });
     if (sanQi.every(Boolean)) {
-      add({ name: '삼기가회격', hanja: '三奇嘉會格', tier: 9,
+      add({ name: '삼기가회격', hanja: '三奇嘉會格', tier: 9, talk: '록·권·과가 네 판에 다 걸렸어. 이득·힘·평판이 한꺼번에 오는 드문 배합이야.',
         why: '화록·화권·화과 세 기운이 모두 명궁 삼방사정에 걸렸습니다. 이득(록)·힘(권)·평판(과)이 한 판에서 맞물리는 드문 배합입니다.' });
     }
     var huoTan = chart.pos['탐랑'] !== undefined && chart.pos['화성'] === chart.pos['탐랑'] && sfIdxs.indexOf(chart.pos['탐랑']) >= 0;
     var lingTan = chart.pos['탐랑'] !== undefined && chart.pos['영성'] === chart.pos['탐랑'] && sfIdxs.indexOf(chart.pos['탐랑']) >= 0;
     if (huoTan || lingTan) {
-      add({ name: huoTan ? '화탐격' : '영탐격', hanja: huoTan ? '火貪格' : '鈴貪格', tier: 10,
+      add({ name: huoTan ? '화탐격' : '영탐격', hanja: huoTan ? '火貪格' : '鈴貪格', tier: 10, talk: '탐랑이 ' + (huoTan ? '화성' : '영성') + '이랑 붙었어. 한 번 크게 뻗는 횡발의 판이야.',
         why: '탐랑과 ' + (huoTan ? '화성' : '영성') + '이 같은 궁에서 명궁 삼방사정에 들었습니다. 욕망과 폭발이 한자리에 있어, 한 번 크게 뻗는 힘이 있습니다(횡발의 격).' });
     }
     if (mod(mIdx + 1, 12) === chart.pos['경양'] && mod(mIdx - 1, 12) === chart.pos['타라']) {
-      add({ name: '양타협명격', hanja: '羊陀夾命格', tier: 11,
+      add({ name: '양타협명격', hanja: '羊陀夾命格', tier: 11, talk: '경양·타라가 명궁 양옆을 끼고 있어. 추진력은 센데 급하면 양쪽에서 베여.',
         why: '경양과 타라가 명궁 양옆을 끼고 있습니다. 칼과 족쇄가 양쪽에 있는 구조라 추진력은 세지만, 급하게 밀면 양쪽에서 상처가 납니다.' });
     }
     if ((mod(mIdx + 1, 12) === chart.pos['좌보'] && mod(mIdx - 1, 12) === chart.pos['우필']) ||
         (mod(mIdx + 1, 12) === chart.pos['우필'] && mod(mIdx - 1, 12) === chart.pos['좌보'])) {
-      add({ name: '좌우협명격', hanja: '左右夾命格', tier: 12,
+      add({ name: '좌우협명격', hanja: '左右夾命格', tier: 12, talk: '좌보·우필이 명궁 양옆에서 받쳐. 결정적인 순간에 돕는 사람이 와.',
         why: '좌보와 우필이 명궁 양옆에서 받치고 있습니다. 결정적인 순간마다 돕는 사람이 나타나는 구조입니다.' });
     }
     if (!ming.mains.length) {
-      add({ name: '명무정요격', hanja: '命無正曜格', tier: 13,
+      add({ name: '명무정요격', hanja: '命無正曜格', tier: 13, talk: '명궁에 주성이 없어. 대궁 별을 빌려 읽는 판이라, 만나는 사람이 나를 만들어.',
         why: '명궁에 주성이 없습니다. 대궁의 별을 빌려 읽는 차성안궁의 자리로, 자기 색이 옅은 대신 만나는 사람과 환경이 나를 만듭니다.' });
     }
 
@@ -594,8 +594,8 @@
     }
     var gradeKo = { '성격': '成格', '반길': '半吉', '파격': '破格' }[grade];
     var main = hit.length
-      ? { name: hit[0].name, hanja: hit[0].hanja, why: hit[0].why, tier: hit[0].tier }
-      : { name: '정격 없음', hanja: '無格', why: '명궁과 삼방사정에 자미두수의 대표 격(자부동궁·기월동량·살파랑 등)이 성립할 만큼 별이 모이지 않았습니다. 격이 없다는 것은 나쁜 명반이 아니라, 한 가지 틀로 설명되지 않는 명반이라는 뜻입니다.', tier: 99 };
+      ? { name: hit[0].name, hanja: hit[0].hanja, why: hit[0].why, talk: hit[0].talk, tier: hit[0].tier }
+      : { name: '정격 없음', hanja: '無格', talk: '뚜렷한 격 하나로 묶이진 않아. 대신 명궁과 삼방사정의 별 결을 그대로 읽으면 돼.', why: '명궁과 삼방사정에 자미두수의 대표 격(자부동궁·기월동량·살파랑 등)이 성립할 만큼 별이 모이지 않았습니다. 격이 없다는 것은 나쁜 명반이 아니라, 한 가지 틀로 설명되지 않는 명반이라는 뜻입니다.', tier: 99 };
     main.grade = grade; main.gradeKo = gradeKo; main.gradeWhy = gradeWhy;
     main.evils = evils; main.goods = goods; main.jiInSF = jiInSF; main.mingScore = mScore;
     return { main: main, list: hit, grade: grade, gradeKo: gradeKo, gradeWhy: gradeWhy,
@@ -963,7 +963,7 @@
     var ming = chart.ming, shen = chart.shen;
     var jb = chart.palaceOf('jaebaek'), gr = chart.palaceOf('gwanrok'), bc = chart.palaceOf('bucheo');
     var bd = chart.palaceOf('bokdeok'), qn = chart.palaceOf('cheoni');
-    var mMain = firstMainName(ming), mStar = firstMain(ming);
+    var mStar = firstMain(ming);
     var nm = chart.input.name || '';
     var nameCall = nm ? nm + '님' : '이 사람';
     var sex = chart.input.gender === 'f' ? '여' : '남';
@@ -980,7 +980,7 @@
     if (mStar) {
       t1[0].t += mStar.base;
       t1.push({ h: '강점과 약점', t: '이 별의 강점은 ' + mStar.strength + '입니다. 반대로 ' + mStar.weak + ' 이 둘은 같은 뿌리에서 나온 것이라, 강점을 밀어붙이는 만큼 약점도 함께 커집니다. ' + nameCall + '이 자기에게 너그러워야 할 지점이 바로 여기입니다.' });
-      t1.push({ h: '밝기 — ' + brightLabel(ming), t: '같은 별이라도 어느 자리에 앉았느냐에 따라 힘이 달라집니다. ' + eun(mMain) + ' ' + chart.palaces[chart.mingIdx].jiName + '궁에서 ' + BRIGHT_TXT_KO(ming) + '. ' + brightReading(ming) });
+      t1.push({ h: '밝기 — ' + brightLabel(ming), t: '같은 별이라도 어느 자리에 앉았느냐에 따라 힘이 달라집니다. 이 궁에 앉은 별의 밝기는 ' + brightList(ming) + '입니다. ' + brightMeaning(ming) + ' ' + brightReading(ming) });
       if (ming.mains.length > 1) {
         t1.push({ h: '두 별이 같이 앉았을 때', t: '명궁에 ' + ming.mains.map(function (m) { return m.name; }).join('·') + ' 두 별이 함께 앉았습니다. ' + pairReading(ming.mains) + ' 두 기질이 번갈아 나오기 때문에, 주변 사람은 이 사람이 어느 날 갑자기 달라 보인다고 느낍니다. 그건 변덕이 아니라 두 별이 상황에 따라 앞으로 나서는 것입니다.' });
       }
@@ -1230,10 +1230,21 @@
     return { sections: secs, byKey: byKey, totalChars: total, readMin: Math.max(1, Math.round(total / 480)) };
   }
 
-  function BRIGHT_TXT_KO(p) {
+  /* 밝기 문장 — 같은 밝기가 겹치면 설명은 한 번만 쓴다 */
+  function brightList(p) {
     var list = (p.mains.length ? p.mains : (p.borrowed || []));
     if (!list.length) return '무주성';
-    return list.map(function (m) { return BRIGHT_TXT[m.bright]; }).join(' / ');
+    return list.map(function (m) { return m.name + ' ' + BRIGHT_KO[m.bright] + '(' + m.bright + ')'; }).join(', ');
+  }
+  function brightMeaning(p) {
+    var list = (p.mains.length ? p.mains : (p.borrowed || []));
+    var seen = {}, out = [];
+    list.forEach(function (m) {
+      if (seen[m.bright]) return;
+      seen[m.bright] = 1;
+      out.push(BRIGHT_TXT[m.bright]);
+    });
+    return out.join(' 그런데 ') + '.';
   }
   function brightLabel(p) {
     var list = (p.mains.length ? p.mains : (p.borrowed || []));
@@ -1475,7 +1486,7 @@
     good.push('현재 대한 ' + cur.roleName + '(' + cur.startAge + '~' + cur.endAge + '세)');
     if (lucky.length) good.push('길성 ' + lucky.slice(0, 4).join('·'));
     var pat = chart.patterns.main;
-    if (pat.name !== '정격 없음') good.push('격국 ' + pat.name + '(' + pat.gradeKo + ')');
+    if (pat.name !== '정격 없음') good.push('격국 ' + pat.name + '(' + pat.grade + ')');
     warn.push('화기 — ' + gi.star + '(' + chart.palaces[gi.palace].roleName + '): ' + DOMAIN[chart.palaces[gi.palace].roleKey].read + '에서 반복되는 숙제');
     if (evil.length) warn.push('살성 — ' + evil.slice(0, 4).join('·'));
     warn.push('부처궁 ' + starLine(bc) + ' — ' + (score(bc) >= 3.8 ? '말보다 확인이 필요한 자리' : '서운함을 쌓지 않는 연습이 필요'));
@@ -1595,8 +1606,8 @@
         ask: '삼방사정은 뭐야?',
         chips: chart.sanfangPalaces.map(function (p) { return p.roleName.replace('궁', ''); }).concat(pat.name !== '정격 없음' ? [pat.name] : []),
         lines: bub([
-          '명궁·재백·관록·천이, 이 네 자리가 네 판이야. ' + chart.sanfangPalaces.map(function (p) { return starLine(p); }).join(' / '),
-          '이 판이 만드는 격은 ' + pat.name + '(' + pat.grade + ')이야. ' + pat.why + ' 명반에서 궁을 누르면 그 궁의 삼방사정 네 칸이 같이 밝아져.'
+          '명궁·재백·관록·천이, 이 네 자리가 네 판이야. ' + chart.sanfangPalaces.map(function (p) { return p.roleName + '에 ' + starLine(p); }).join(', ') + '.',
+          '이 판이 만드는 격은 ' + pat.name + '(' + pat.grade + ')이야. ' + (pat.talk || pat.why) + ' 명반에서 궁을 누르면 그 궁의 삼방사정 네 칸이 같이 밝아져.'
         ], ['삼방사정', pat.name])
       },
       {
