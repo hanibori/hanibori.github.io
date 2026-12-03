@@ -157,6 +157,11 @@
     fillDays();
     if (p.day) $('#day').value = String(p.day);
     $$('#gender-seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-g') === p.gender); });
+    if (p.hour !== null && p.hour !== undefined && p.hour !== '') {
+      $('#hour').value = String(p.hour);
+      $('#minute').value = String(p.minute || 0);
+      $('#minute').disabled = false;
+    }
     if (p.char && CHARS[p.char]) {
       $$('#zw-chars button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-char') === p.char); });
       $('#zw-head-char').src = CHARS[p.char].body;
