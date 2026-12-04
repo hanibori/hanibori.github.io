@@ -1,4 +1,4 @@
-/* 테스트 4종 데이터 + 채점 — 우리 사이, 몇 %? */
+/* 테스트 5종 데이터 + 채점 — 우리 사이, 몇 %? */
 (function (root, factory) {
   var api = factory(root);
   root.COUPLE_TESTS = api;
@@ -1257,7 +1257,357 @@
     compute: manualCompute
   };
 
-  var LIST = [COUPLE, DARK, EMBER, MANUAL];
+  /* ─────────────────────────────────────────────
+     5) 테토·에겐 연애 에너지 테스트
+     축 3개(에너지·표현·리듬) × 각 4문항 → 8유형
+  ───────────────────────────────────────────── */
+  var TETO_QUESTIONS = [
+    {
+      axis: "energy", q: "데이트 장소, 누가 정해?",
+      opts: [
+        { t: "대략 정하고 나머지는 가서 정해요", v: 2 },
+        { t: "상대가 정해주면 제일 좋아요", v: 0 },
+        { t: "여기 가자고 내가 콕 찍어요", v: 3 },
+        { t: "서로 후보를 내고 맞춰봐요", v: 1 }
+      ]
+    },
+    {
+      axis: "energy", q: "연인이 \"오늘 힘들었어\"라고 한다.",
+      opts: [
+        { t: "일단 \"고생했어\" 하고 얘기를 다 들어줘요", v: 1 },
+        { t: "바로 전화해서 \"나와, 맛있는 거 먹자\" 해요", v: 3 },
+        { t: "그 마음이 어떤지 같이 느껴보며 안아줘요", v: 0 },
+        { t: "무슨 일인지 묻고 해결책부터 같이 찾아요", v: 2 }
+      ]
+    },
+    {
+      axis: "energy", q: "처음 가는 모임에서 나는?",
+      opts: [
+        { t: "아는 사람 옆에서 시원하게 얘기해요", v: 2 },
+        { t: "적당히 어울리며 흐름을 봐요", v: 1 },
+        { t: "먼저 인사하고 분위기를 띄워요", v: 3 },
+        { t: "조용히 있다가 마음 맞는 한 명과 깊게 얘기해요", v: 0 }
+      ]
+    },
+    {
+      axis: "energy", q: "싸운 다음 날, 먼저 움직이는 건?",
+      opts: [
+        { t: "내가 먼저 \"미안\"이라고 보내요", v: 2 },
+        { t: "상대가 먼저 말 걸어주면 좋겠어요", v: 0 },
+        { t: "그날 안에 결론 내자고 전화해요", v: 3 },
+        { t: "상대가 풀릴 때까지 기다려요", v: 1 }
+      ]
+    },
+    {
+      axis: "express", q: "연인에게 애정 표현은?",
+      opts: [
+        { t: "말은 쑥스러워서 행동으로 보여줘요", v: 1 },
+        { t: "\"사랑해\"를 하루에도 몇 번 말해요", v: 3 },
+        { t: "티 안 내는 게 편해요", v: 0 },
+        { t: "좋을 때 바로바로 말하는 편이에요", v: 2 }
+      ]
+    },
+    {
+      axis: "express", q: "연인이 오늘 유난히 예뻐 보인다.",
+      opts: [
+        { t: "그냥 평소처럼 행동해요", v: 0 },
+        { t: "사진 찍어주자고 해요", v: 2 },
+        { t: "바로 \"오늘 진짜 예쁘다\" 말해요", v: 3 },
+        { t: "마음속으로 감탄하고 지나가요", v: 1 }
+      ]
+    },
+    {
+      axis: "express", q: "연인과 찍은 사진, SNS에는?",
+      opts: [
+        { t: "가끔 올리는 편이에요", v: 2 },
+        { t: "우리 관계는 우리만 아는 게 좋아요", v: 0 },
+        { t: "좋으면 바로 올려요", v: 3 },
+        { t: "올리진 않고 폰에만 저장해요", v: 1 }
+      ]
+    },
+    {
+      axis: "express", q: "내 카톡 답장 스타일은?",
+      opts: [
+        { t: "짧지만 필요한 건 다 해요", v: 1 },
+        { t: "이모티콘 가득, 길고 다정하게", v: 3 },
+        { t: "\"ㅇㅇ\" \"ㅇㅋ\" 위주로 건조하게", v: 0 },
+        { t: "성의껏 다정하게", v: 2 }
+      ]
+    },
+    {
+      axis: "rhythm", q: "마음에 드는 사람이 생기면?",
+      opts: [
+        { t: "일주일 안에 마음을 정해요", v: 3 },
+        { t: "두 달쯤 지켜보며 알아가요", v: 1 },
+        { t: "오래 천천히 알아가야 편해요", v: 0 },
+        { t: "몇 번 만나보고 빨리 판단해요", v: 2 }
+      ]
+    },
+    {
+      axis: "rhythm", q: "연애 초반, 하루 연락량은?",
+      opts: [
+        { t: "필요할 때만, 만나서 몰아서 해요", v: 0 },
+        { t: "자주 하는 편이에요", v: 2 },
+        { t: "하루 종일 이어져도 안 질려요", v: 3 },
+        { t: "아침저녁 정도면 충분해요", v: 1 }
+      ]
+    },
+    {
+      axis: "rhythm", q: "우리 관계에 특별한 날을 만드는 편은?",
+      opts: [
+        { t: "기념일마다 이벤트를 준비해요", v: 2 },
+        { t: "매일 똑같이 편한 게 좋아요", v: 0 },
+        { t: "한 달에 한 번은 뭔가 크게 해요", v: 3 },
+        { t: "가끔 생각날 때 특별하게 해요", v: 1 }
+      ]
+    },
+    {
+      axis: "rhythm", q: "요즘 관계가 심심해진 것 같다면?",
+      opts: [
+        { t: "시간이 해결해주길 기다려요", v: 1 },
+        { t: "바로 새로운 걸 시도해요 (여행·취미)", v: 3 },
+        { t: "잔잔한 것도 원래 그런 거라 생각해요", v: 0 },
+        { t: "얘기로 빨리 풀어봐요", v: 2 }
+      ]
+    }
+  ];
+
+  var TETO_TYPES = {
+    "teto-rush": {
+      key: "teto-rush", code: "테토·직진·몰입", emoji: "🚀", name: "돌진 테토",
+      tagline: "좋아하면 일단 달려요. 뒤는 가면서 생각해요.",
+      chips: ["직진 본능", "결정 빠름", "행동파"],
+      summary: "마음이 움직이면 머리보다 몸이 먼저 나가는 타입. 고백도, 데이트 신청도, 연락도 내가 먼저 하는 쪽이라 관계의 속도를 내가 정해요.",
+      love: "끌리면 그 자리에서 다음 약속을 잡아요. 상대가 망설이면 기다리기보다 '일단 해보자'로 밀어붙이는 편이라, 관계가 시작되는 순간이 유난히 짧아요.",
+      express: [
+        "좋으면 '좋아'라고 바로 말해요. 애매하게 두는 걸 못 견뎌요.",
+        "데이트 코스도 선물도 내가 먼저 정해서 들이밀어요.",
+        "싸우면 그날 안에 끝내자고 먼저 전화해요."
+      ],
+      partner: "망설이는 상대에게는 이 추진력이 제일 큰 선물이에요. 다만 밀어붙이기 전에 '지금 어때?' 한 번만 물어보면 완벽해요.",
+      caution: "상대가 준비될 시간을 빼앗을 수 있어요. 내 속도가 100이라도 상대는 60일 수 있어요.",
+      match: "은은 잔잔 에겐 🌸 — 내가 앞에서 끌고, 상대가 분위기를 받쳐주는 조합",
+      tip: "직진은 매력이에요. 다만 진짜 직진은 '상대 속도까지 읽는 것'이라는 것만 기억해요."
+    },
+    "teto-lead": {
+      key: "teto-lead", code: "테토·직진·잔잔", emoji: "👑", name: "직진 리더 테토",
+      tagline: "앞에서 끌고 가되, 관계는 길게 보는 사람.",
+      chips: ["리더 기질", "솔직한 말", "장기전 강함"],
+      summary: "할 말은 하고 결정도 내가 하지만, 그 결론을 오래 끌고 가는 타입. 감정보다 방향을 먼저 보고, 관계를 꾸준히 굴러가게 만들어요.",
+      love: "데이트든 여행이든 판을 내가 짜고, 상대는 그 안에서 편하게 놀게 해줘요. 다만 그 판을 매번 혼자 짜다 보면 상대 의견이 사라질 수 있어요.",
+      express: [
+        "'이건 이렇게 하자'라고 먼저 정리해서 말해요.",
+        "좋다는 표현도 계획의 일부처럼 챙겨서 해요.",
+        "싸우면 감정보다 원인과 해결책을 먼저 꺼내요."
+      ],
+      partner: "'저 사람이 알아서 하겠지' 하고 기대기만 하면, 어느 순간 나만 일하는 것 같아질 수 있어요. 중간중간 '네 생각은 어때'를 꼭 꺼내주세요.",
+      caution: "해결에 집중하다 보면 상대 감정을 건너뛰기 쉬워요. 결론 전에 공감 한 스푼을 넣어주세요.",
+      match: "눈치 만렙 에겐 🐰 — 내가 방향을 잡고, 상대가 섬세한 부분을 채우는 조합",
+      tip: "리더는 혼자 결정하는 사람이 아니라, 다 같이 결정하게 만드는 사람이에요."
+    },
+    "teto-crusty": {
+      key: "teto-crusty", code: "테토·쿨·몰입", emoji: "🍫", name: "겉쿨속따 테토",
+      tagline: "티는 안 내는데, 속으로는 이미 다 달려가 있음.",
+      chips: ["무심한 척", "속은 뜨거움", "밀당 고수"],
+      summary: "겉으로는 'ㅇㅇ' 한 글자로 답하면서, 속으로는 상대의 하루를 다 궁금해하는 타입. 표현을 아끼는 게 쿨해서가 아니라, 들키는 게 부끄러워서예요.",
+      love: "먼저 좋아한다는 게 티 나는 게 싫어서 일부러 한 박자 늦게 반응해요. 하지만 상대가 힘들다고 하면 제일 먼저 달려가는 것도 나예요.",
+      express: [
+        "'보고 싶다'를 세 번 고쳐 쓰다가 '뭐 해'로 보내요.",
+        "선물은 준비해놓고 '그냥 있다가'라고 말해요.",
+        "칭찬은 하고 싶은데 장난처럼 포장해서 해요."
+      ],
+      partner: "쿨한 말투에 속아 넘어가지 마세요. 행동을 보면 마음이 보여요.",
+      caution: "표현을 아끼면 상대는 '좋아하는 건가?' 확신이 없어져요. 하루 한 번은 그냥 말로 해주세요.",
+      match: "감성 몰입 에겐 🌙 — 서로 말보다 마음을 먼저 읽는 조합",
+      tip: "쿨함은 무기가 아니라 갑옷이에요. 벗어도 충분히 멋있어요."
+    },
+    "teto-chill": {
+      key: "teto-chill", code: "테토·쿨·잔잔", emoji: "🧊", name: "무심 테토",
+      tagline: "쿨하고 담백함. 그런데 이상하게 자꾸 생각나는 사람.",
+      chips: ["무심", "자기 페이스", "오래 가는 타입"],
+      summary: "관계에서 크게 흔들리지 않고 자기 리듬을 지키는 타입. 표현이 적고 밀당을 즐기지도 않아서 처음엔 '관심 있나?' 싶지만, 한 번 정하면 오래 조용히 곁에 있어요.",
+      love: "연애를 인생의 전부로 두지 않고, 연인도 각자의 시간이 있어야 한다고 생각해요. 그 담백함이 편안함으로 느껴지는 사람에게는 최고의 짝이에요.",
+      express: [
+        "연락은 필요한 만큼. 하루 종일 톡은 오히려 부담이에요.",
+        "기념일보다 평소의 편안함을 중요하게 여겨요.",
+        "싸우면 시간을 두고, 정리되면 담담하게 말해요."
+      ],
+      partner: "무심한 게 아니라 원래 온도가 낮은 거예요. 애정을 확인하려고 몰아붙이면 더 멀어져요.",
+      caution: "상대가 서운함을 쌓고 있어도 알아채기 어려워요. 가끔은 먼저 물어봐 주세요.",
+      match: "다정 직진 에겐 ☀️ — 내 빈자리를 상대의 다정함이 채워주는 조합",
+      tip: "담백함도 사랑이에요. 다만 가끔은 내 온도를 알려주세요."
+    },
+    "egen-straight": {
+      key: "egen-straight", code: "에겐·다정·몰입", emoji: "☀️", name: "다정 직진 에겐",
+      tagline: "좋아서 다정하고, 다정해서 직진하는 사람.",
+      chips: ["다정 그 자체", "표현 풍부", "상대 중심"],
+      summary: "상대의 기분을 먼저 살피고, 좋은 마음을 아낌없이 표현하는 타입. 배려가 행동으로 바로 나와서 '만나면 기분 좋아지는 사람'이라는 말을 자주 들어요.",
+      love: "상대가 좋아하는 것, 싫어하는 것을 다 기억해두고 챙겨요. 연애에서 가장 큰 기쁨은 '내가 준 걸 좋아해 주는 것'이에요.",
+      express: [
+        "'고마워', '사랑해', '예뻐'를 아끼지 않아요.",
+        "기념일도, 별일 아닌 날도 작은 선물과 이벤트로 표현해요.",
+        "상대가 힘들면 해결보다 먼저 감정을 같이 느껴줘요."
+      ],
+      partner: "받는 것보다 주는 게 편한 타입이라, 고마움을 말해주면 더 잘해줘요.",
+      caution: "다 주다가 지치면 어느 날 갑자기 확 식어요. 나를 챙기는 시간도 꼭 필요해요.",
+      match: "무심 테토 🧊 — 내 표현을 담백하게 받아주고, 나를 편하게 해주는 조합",
+      tip: "다정함에 조건을 붙이지 않아도 괜찮아요. 받는 연습도 사랑이에요."
+    },
+    "egen-soft": {
+      key: "egen-soft", code: "에겐·다정·잔잔", emoji: "🌸", name: "은은 잔잔 에겐",
+      tagline: "화려하지 않지만, 오래 곁에 있고 싶은 사람.",
+      chips: ["은은한 다정", "꾸준함", "잔잔한 설렘"],
+      summary: "큰 이벤트보다 매일의 작은 챙김으로 마음을 보여주는 타입. 좋아한다는 말을 자주 하진 않지만, 상대가 필요할 때 정확히 거기 있어요.",
+      love: "관계가 급격히 뜨거워지는 것보다 천천히 깊어지는 걸 좋아해요. 그 잔잔함이 심심함이 아니라 안정으로 느껴지는 사람과 오래 가요.",
+      express: [
+        "'오늘 뭐 먹었어'처럼 작은 안부로 마음을 표현해요.",
+        "선물은 거창하지 않아도, 상대가 말했던 걸 기억해서 준비해요.",
+        "싸우면 감정이 가라앉을 때까지 기다렸다가 다정하게 풀어요."
+      ],
+      partner: "잔잔함이 무관심으로 보이지 않게, 가끔은 '좋아한다'를 말로 꺼내주세요.",
+      caution: "갈등을 피하려다 참는 게 쌓이면 한 번에 터져요. 작은 서운함도 그때그때 말해요.",
+      match: "돌진 테토 🚀 — 내 잔잔함을 흔들어주는 추진력이 잘 맞는 조합",
+      tip: "은은함은 지루함이 아니에요. 가장 오래 가는 온도예요."
+    },
+    "egen-deep": {
+      key: "egen-deep", code: "에겐·쿨·몰입", emoji: "🌙", name: "감성 몰입 에겐",
+      tagline: "표현은 서툰데, 마음은 제일 깊은 사람.",
+      chips: ["깊은 몰입", "감정 과몰입", "말보다 마음"],
+      summary: "좋아하면 상대의 말 한마디를 오래 곱씹는 타입. 표현은 담백한데 속에서는 감정이 크게 움직여서, 혼자 상상하고 혼자 설레요.",
+      love: "상대의 말투, 표정, 답장 속도를 다 기억해요. 그만큼 상처도 깊게 받지만, 한 번 마음을 열면 쉽게 닫지 않아요.",
+      express: [
+        "마음속으로는 하고 싶은 말이 수십 개인데, 실제로는 절반도 못 해요.",
+        "편지를 쓰거나 긴 메시지로 정리해서 보내는 편이에요.",
+        "상대가 힘들면 말없이 곁에 있어주는 걸 좋아해요."
+      ],
+      partner: "표현이 적은 게 마음이 적은 게 아니에요. 말보다 분위기와 태도를 읽어주세요.",
+      caution: "혼자 상상하다 보면 사실이 아닌 것에 서운해질 수 있어요. 궁금하면 확인하고 물어보세요.",
+      match: "겉쿨속따 테토 🍫 — 서로 말 없이도 통하는 조합",
+      tip: "마음속 대본을 조금만 꺼내 보여주세요. 그게 제일 큰 고백이에요."
+    },
+    "egen-shy": {
+      key: "egen-shy", code: "에겐·쿨·잔잔", emoji: "🐰", name: "눈치 만렙 에겐",
+      tagline: "상대 기분은 다 읽는데, 내 마음은 못 꺼내는 사람.",
+      chips: ["눈치 빠름", "조심스러움", "속마음 감춤"],
+      summary: "분위기를 읽는 능력이 최고라, 상대가 조금만 달라져도 바로 알아차려요. 그런데 정작 내 마음을 말하는 건 제일 어려워서 '괜찮아'로 넘기는 타입.",
+      love: "상대가 싫어할까 봐 하고 싶은 말을 삼켜요. 그래서 연애에서 '나는 어떤 사람인지' 보여주는 데 시간이 걸려요.",
+      express: [
+        "하고 싶은 말을 세 번 고쳐 쓰다가 결국 안 보내요.",
+        "상대가 좋아하는 걸 먼저 챙기고 내 취향은 뒤로 미뤄요.",
+        "서운해도 '괜찮아'라고 하고 혼자 정리해요."
+      ],
+      partner: "이 사람이 '괜찮아'라고 할 때는 한 번 더 물어봐 주세요. 먼저 다가와 주면 금방 마음을 열어요.",
+      caution: "눈치 보다 보면 상대는 내 속마음을 모른 채 지나가요. 작은 것부터 말해보세요.",
+      match: "직진 리더 테토 👑 — 내 망설임을 먼저 물어봐 주는 조합",
+      tip: "눈치가 빠른 건 능력이에요. 그 능력을 나한테도 써주세요."
+    }
+  };
+
+  function tetoHigh(axisSum, last) {
+    return axisSum > 6 || (axisSum === 6 && last >= 2);
+  }
+
+  function tetoCompute(answers) {
+    var axes = {
+      energy: { sum: 0, last: 0 },
+      express: { sum: 0, last: 0 },
+      rhythm: { sum: 0, last: 0 }
+    };
+    TETO_QUESTIONS.forEach(function (q, i) {
+      var o = q.opts[answers[i]];
+      var a = axes[q.axis];
+      a.sum += o.v;
+      a.last = o.v;
+    });
+
+    var energyHigh = tetoHigh(axes.energy.sum, axes.energy.last);
+    var expressHigh = tetoHigh(axes.express.sum, axes.express.last);
+    var rhythmHigh = tetoHigh(axes.rhythm.sum, axes.rhythm.last);
+
+    var pct = function (sum) { return CL.clamp(R(sum / 12 * 100), 0, 100); };
+    var energyPct = pct(axes.energy.sum);
+    var expressPct = pct(axes.express.sum);
+    var rhythmPct = pct(axes.rhythm.sum);
+
+    var key = energyHigh
+      ? (expressHigh ? (rhythmHigh ? "teto-rush" : "teto-lead") : (rhythmHigh ? "teto-crusty" : "teto-chill"))
+      : (expressHigh ? (rhythmHigh ? "egen-straight" : "egen-soft") : (rhythmHigh ? "egen-deep" : "egen-shy"));
+    var type = TETO_TYPES[key];
+
+    var egenPct = 100 - energyPct;
+    var leadPct = energyHigh ? energyPct : egenPct;
+    var leadName = energyHigh ? "테토" : "에겐";
+
+    return {
+      kind: "single",
+      testId: "teto",
+      hero: {
+        label: "나의 " + leadName + " 에너지",
+        emoji: type.emoji,
+        title: type.name,
+        value: String(leadPct),
+        valueSuffix: "%",
+        subtitle: type.tagline
+      },
+      chips: type.chips,
+      blocks: [
+        {
+          type: "text", title: "테토 " + energyPct + "% : 에겐 " + egenPct + "%",
+          body: type.summary
+        },
+        {
+          type: "bars", title: "내 연애 에너지 세 가지",
+          items: [
+            { label: "테토 에너지", pct: energyPct, desc: energyHigh ? "주도하고 직진하는 쪽" : "다정하고 공감하는 쪽" },
+            { label: "표현 온도", pct: expressPct, desc: expressHigh ? "좋으면 바로 말하고 보여줘요" : "마음은 담백하게, 티는 아껴요" },
+            { label: "관계 리듬", pct: rhythmPct, desc: rhythmHigh ? "빠르게 몰입하고 속도를 내요" : "잔잔하게 천천히 오래 가요" }
+          ]
+        },
+        { type: "text", title: "연애할 때 이래요", body: type.love },
+        { type: "list", title: "내 표현 방식", items: type.express },
+        { type: "callout", title: "상대가 알면 좋은 점", tone: "good", body: type.partner },
+        { type: "callout", title: "조심할 점", tone: "warn", body: type.caution },
+        { type: "text", title: "찰떡 상대", body: type.match },
+        { type: "text", title: "기억할 한마디", body: type.tip }
+      ],
+      card: {
+        kind: "single",
+        kicker: "테토·에겐 연애 에너지 테스트",
+        emoji: type.emoji,
+        title: type.name,
+        subtitle: type.tagline,
+        chips: [leadName + " " + leadPct + "%"].concat(type.chips),
+        value: String(leadPct),
+        valueSuffix: "%",
+        bars: [
+          { label: "테토 에너지", pct: energyPct },
+          { label: "표현 온도", pct: expressPct },
+          { label: "관계 리듬", pct: rhythmPct }
+        ]
+      },
+      type: type,
+      energyPct: energyPct,
+      expressPct: expressPct,
+      rhythmPct: rhythmPct
+    };
+  }
+
+  var TETO = {
+    id: "teto",
+    title: "테토·에겐 연애 에너지",
+    short: "테토·에겐 테스트",
+    subtitle: "나는 직진 테토? 다정 에겐?",
+    desc: "12문항으로 테토·에겐 에너지와 표현 방식, 관계 리듬을 재서 8가지 연애 에너지 유형으로 알려드려요.",
+    emoji: "⚡",
+    cats: ["trend", "love"],
+    minutes: 3,
+    qcount: 12,
+    badge: "HOT",
+    questions: TETO_QUESTIONS,
+    compute: tetoCompute
+  };
+
+  var LIST = [COUPLE, TETO, DARK, EMBER, MANUAL];
   var BY_ID = {};
   LIST.forEach(function (t) { BY_ID[t.id] = t; });
 
@@ -1268,6 +1618,7 @@
     AXIS_ORDER: AXIS_ORDER,
     coupleTypes: COUPLE_TYPES,
     darkTypes: DIMS,
-    manualTypes: MANUAL_TYPES
+    manualTypes: MANUAL_TYPES,
+    tetoTypes: TETO_TYPES
   };
 });

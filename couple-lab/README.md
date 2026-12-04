@@ -1,6 +1,6 @@
 # 우리 사이, 몇 %? — 연애 심리 테스트 허브
 
-연애·커플 테스트 4종을 한 곳에서 플레이하는 **100% 정적 웹앱**입니다.
+연애·커플 테스트 5종을 한 곳에서 플레이하는 **100% 정적 웹앱**입니다.
 서버도, 데이터베이스도, 로그인도 없고 모든 계산은 브라우저 안에서 이뤄집니다.
 
 - 라이브: https://hanibori.github.io/couple-lab/
@@ -13,17 +13,18 @@
 | `dark` | 연애 흑화 유형 | 10 | 흑화 캐릭터 8종 + 흑화 지수 + 처방전 |
 | `ember` | 권태기 & 설렘 온도 | 10 | 관계 온도 °C + 영역별 온도 + 미션 |
 | `manual` | 겉바속촉 사용설명서 | 10 | 겉온도·속온도 + 취급주의서 |
+| `teto` | 테토·에겐 연애 에너지 | 12 | 테토·에겐 8유형 (에너지·표현·리듬 3축) |
 
 ## 구조
 
 ```
 index.html            테스트 허브(카테고리 필터)
 test.html?id=<id>     플레이 + 결과 (?p=<payload> 로 궁합 초대 진입)
-guide.html            유형 도감 23종 (tools/build-guide.js 로 생성)
+guide.html            유형 도감 31종 (tools/build-guide.js 로 생성)
 guide-couple.html     커플 궁합 가이드
 about.html / privacy.html
 js/engine.js          링크 인코딩·통계 유틸
-js/tests.js           4종 테스트 데이터 + 채점
+js/tests.js           5종 테스트 데이터 + 채점
 js/card.js            Canvas 결과 카드 PNG
 js/app.js             허브·플레이·결과 렌더
 tools/test.js         채점·인코딩 검증 (node)
