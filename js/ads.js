@@ -28,6 +28,15 @@
     return !!document.querySelector('script[src*="adsbygoogle.js"]');
   }
 
+  /* 슬롯 자신은 display:none 이므로, 조상 중에 숨겨진 화면이 있는지만 본다 */
+  function isHidden(el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (p.hasAttribute('hidden')) return true;
+      if (getComputedStyle(p).display === 'none') return true;
+    }
+    return false;
+  }
+
   function mount(root) {
     if (!CFG.enabled) return;
     if (!hasScript()) return; // 광고 스크립트가 주석 처리된 상태면 아무것도 그리지 않음
@@ -36,7 +45,7 @@
     for (var i = 0; i < boxes.length; i++) {
       var box = boxes[i];
       if (box.getAttribute('data-ad-done') === '1') continue;
-      if (box.offsetParent === null) continue; // 숨겨진 결과 화면은 보일 때 다시 시도
+      if (isHidden(box)) continue; // 숨겨진 결과 화면은 보일 때 다시 시도
       var key = box.getAttribute('data-ad-key');
       var slot = CFG.slots[key] || '';
       if (!slot) continue; // 슬롯 ID가 비어 있으면 빈 자리도 만들지 않음
