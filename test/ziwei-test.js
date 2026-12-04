@@ -101,7 +101,9 @@ const st = Z.story(a);
 eq('컷 12개', st.beats.length, 12);
 ok('모든 컷에 대사', st.beats.every((x) => x.lines && x.lines.length === 2));
 ok('컷에 undefined 없음', st.beats.every((x) => x.lines.every((l) => !/undefined|NaN/.test(l))));
-ok('캐릭터 지정', ['doryeong', 'seonnyeo', 'chic'].indexOf(st.cast) >= 0);
+ok('캐릭터 지정', ['ziwei', 'taiyin', 'qisha', 'taiyang'].indexOf(st.cast) >= 0);
+ok('명궁 수호와 무대 캐릭터 일치', st.cast === a.guardian.key);
+ok('수호 역할 문구', /수호/.test(st.role) || /수호/.test(a.guardian.role));
 
 console.log('\n[9] 시간 모름 처리');
 const nt = Z.build({ year: 1990, month: 5, day: 5, calendar: 'solar', hour: null, gender: 'f' });
@@ -183,6 +185,61 @@ eq('픽스처 명궁', Z.JI[f1999.mingIdx], '해');
 eq('픽스처 신궁', Z.JI[f1999.shenIdx], '미');
 eq('픽스처 오행국', f1999.bureau.name, '화육국');
 
+
+console.log('\n[17] 명궁 주성 → 수호 캐릭터 4종 매핑');
+const FAM = {
+  자미: 'ziwei', 천부: 'ziwei', 천상: 'ziwei',
+  태음: 'taiyin', 천기: 'taiyin', 천동: 'taiyin', 천량: 'taiyin',
+  칠살: 'qisha', 파군: 'qisha', 탐랑: 'qisha',
+  태양: 'taiyang', 거문: 'taiyang', 염정: 'taiyang', 무곡: 'taiyang'
+};
+ok('14주성이 4계열로 모두 묶임', Z.MAIN.every((n) => FAM[n] && Z.GUARDIAN[FAM[n]]));
+ok('계열 4종 중복 없음', new Set(Object.values(FAM)).size === 4);
+const counts = { ziwei: 0, taiyin: 0, qisha: 0, taiyang: 0 };
+let anyMissing = null, ruleBreak = null, borrowSeen = 0, guardUndefined = null;
+for (let y = 1940; y <= 2030; y += 2) {
+  for (let m = 1; m <= 12; m += 1) {
+    for (const h of [0, 3, 6, 9, 12, 15, 18, 21]) {
+      const c = Z.build({ year: y, month: m, day: 15, calendar: 'solar', hour: h, gender: 'm' });
+      if (c.error) continue;
+      const g = c.guardian;
+      if (!g || !Z.GUARDIAN[g.key]) { guardUndefined = [y, m, h, g]; continue; }
+      counts[g.key]++;
+      const mains = c.ming.mains.length ? c.ming.mains : (c.ming.borrowed || []);
+      if (!mains.length) { anyMissing = [y, m, h]; continue; }
+      if (!c.ming.mains.length) borrowSeen++;
+      /* 고른 수호가 명궁 주성 계열인지 + 더 높은 점수의 계열이 없는지 */
+      const inFamily = mains.some((x) => g.stars.indexOf(x.name) >= 0);
+      const sums = {};
+      Object.keys(Z.GUARDIAN).forEach((k) => {
+        sums[k] = mains.filter((x) => Z.GUARDIAN[k].stars.indexOf(x.name) >= 0)
+          .reduce((s, x) => s + (x.score || 0), 0);
+      });
+      const best = Math.max.apply(null, Object.values(sums));
+      if (!inFamily || sums[g.key] !== best) ruleBreak = [y, m, h, g.key, c.ming.mains.map((x) => x.name + ':' + x.score)];
+    }
+  }
+}
+ok('모든 명반에서 수호가 정해짐', !guardUndefined, JSON.stringify(guardUndefined));
+ok('명궁 주성이 있는 명반은 모두 매핑됨', !anyMissing, JSON.stringify(anyMissing));
+ok('명궁 주성 계열이면서 가장 센 계열을 고름', !ruleBreak, JSON.stringify(ruleBreak));
+ok('네 계열 모두 등장', Object.values(counts).every((v) => v > 0), JSON.stringify(counts));
+ok('무주성(차성안궁) 명반도 수호가 섬', borrowSeen > 0, '차성 ' + borrowSeen + '건');
+/* 무주성 명반 하나를 골라 대궁 별로 매핑되는지 직접 본다 */
+let borrowCase = null;
+for (let y = 1960; y <= 2020 && !borrowCase; y++) {
+  for (let m = 1; m <= 12 && !borrowCase; m++) {
+    const c = Z.build({ year: y, month: m, day: 8, calendar: 'solar', hour: 10, gender: 'f' });
+    if (!c.error && !c.ming.mains.length && c.ming.borrowed && c.ming.borrowed.length) borrowCase = c;
+  }
+}
+ok('무주성 명궁 사례 확보', !!borrowCase);
+if (borrowCase) {
+  const bm = borrowCase.ming.borrowed;
+  ok('무주성 명궁은 대궁 계열 수호', bm.some((x) => borrowCase.guardian.stars.indexOf(x.name) >= 0),
+    Z.JI[borrowCase.mingIdx] + '궁 ← ' + bm.map((x) => x.name).join('·') + ' / ' + borrowCase.guardian.key);
+  ok('무주성 수호 문장에 대궁 안내', /대궁/.test(borrowCase.guardian.sentence), borrowCase.guardian.sentence);
+}
 
 console.log('\n' + (fail ? '✗ 실패 ' + fail + '건' : '✓ 전부 통과'));
 process.exit(fail ? 1 : 0);

@@ -40,6 +40,49 @@
         sharp: 'assets/story-chic-sharp.webp?v=1'
       },
       alt: '은빛 카드를 든 시크한 역술가', fx: 'star'
+    },
+    /* 자미두수 명궁 주성별 수호 캐릭터 4종.
+       warm·sharp 파일은 지금 base 그림과 같은 파일이 들어 있다.
+       표정 그림이 준비되면 같은 이름의 webp 만 갈아 끼우면 코드는 그대로 돈다. */
+    ziwei: {
+      name: '자미', role: '북극의 황제 · 명궁 수호',
+      face: 'assets/char-ziwei-face.webp?v=1', body: 'assets/story-ziwei-base.webp?v=1',
+      poses: {
+        base: 'assets/story-ziwei-base.webp?v=1',
+        warm: 'assets/story-ziwei-warm.webp?v=1',
+        sharp: 'assets/story-ziwei-sharp.webp?v=1'
+      },
+      alt: '보랏빛 별을 손에 든 북극의 황제', fx: 'star'
+    },
+    taiyin: {
+      name: '태음', role: '달빛 성좌 · 명궁 수호',
+      face: 'assets/char-taiyin-face.webp?v=1', body: 'assets/story-taiyin-base.webp?v=1',
+      poses: {
+        base: 'assets/story-taiyin-base.webp?v=1',
+        warm: 'assets/story-taiyin-warm.webp?v=1',
+        sharp: 'assets/story-taiyin-sharp.webp?v=1'
+      },
+      alt: '초승달과 혼천의를 든 달빛 성좌', fx: 'star'
+    },
+    qisha: {
+      name: '칠살', role: '유성 무사 · 명궁 수호',
+      face: 'assets/char-qisha-face.webp?v=1', body: 'assets/story-qisha-base.webp?v=1',
+      poses: {
+        base: 'assets/story-qisha-base.webp?v=1',
+        warm: 'assets/story-qisha-warm.webp?v=1',
+        sharp: 'assets/story-qisha-sharp.webp?v=1'
+      },
+      alt: '유성의 검광을 손에 쥔 무사', fx: 'ember'
+    },
+    taiyang: {
+      name: '태양', role: '태양 성좌 · 명궁 수호',
+      face: 'assets/char-taiyang-face.webp?v=1', body: 'assets/story-taiyang-base.webp?v=1',
+      poses: {
+        base: 'assets/story-taiyang-base.webp?v=1',
+        warm: 'assets/story-taiyang-warm.webp?v=1',
+        sharp: 'assets/story-taiyang-sharp.webp?v=1'
+      },
+      alt: '금빛 광휘를 두른 태양 성좌', fx: 'ember'
     }
   };
 
@@ -2510,6 +2553,7 @@
     });
     function setExpr(expr, animate) {
       var key = cast.poses && cast.poses[expr] ? expr : 'base';
+      if (cutEl) cutEl.setAttribute('data-expr', key);
       if (key === curExpr) return;
       curExpr = key;
       var src = cast.poses[key];

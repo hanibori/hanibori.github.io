@@ -384,6 +384,7 @@
     chart.ming = palaces[mingIdx];
     chart.shen = palaces[shenIdx];
     chart.sanfangPalaces = sanfang.map(function (x) { return palaces[x]; });
+    chart.guardian = guardianOf(chart);   /* 명궁 주성 → 수호 캐릭터 4종 중 하나 */
 
     /* 편의 접근자 */
     chart.palaceOf = function (key) {
@@ -1509,6 +1510,69 @@
     };
   }
 
+  /* ---------- 명궁 주성 → 수호 캐릭터 4종 ---------- */
+  /* 자미·천부·천상은 북극의 자미계, 태음·천기·천동·천량는 달빛의 태음계,
+     칠살·파군·탐랑은 유성의 칠살계, 태양·거문·염정·무곡은 태양계로 묶는다.
+     명궁이 무주성(차성안궁)이면 대궁에서 빌려온 주성으로 고른다. */
+  var GUARDIAN = {
+    ziwei: {
+      key: 'ziwei', name: '자미', hanja: '紫微', title: '북극의 황제', family: '자미계',
+      role: '북극의 황제 · 명궁 수호',
+      stars: ['자미', '천부', '천상'],
+      desc: '판의 한가운데를 잡는 별. 큰 그림을 그리고 한 번 정한 판은 끝까지 굴리는 기운을 지켜.'
+    },
+    taiyin: {
+      key: 'taiyin', name: '태음', hanja: '太陰', title: '달빛 성좌', family: '태음계',
+      role: '달빛 성좌 · 명궁 수호',
+      stars: ['태음', '천기', '천동', '천량'],
+      desc: '달이 차고 기우는 때를 아는 별. 서두르지 않고 때를 재는 쪽이 결국 이기는 기운을 지켜.'
+    },
+    qisha: {
+      key: 'qisha', name: '칠살', hanja: '七殺', title: '유성 무사', family: '칠살계',
+      role: '유성 무사 · 명궁 수호',
+      stars: ['칠살', '파군', '탐랑'],
+      desc: '한 번 뽑으면 물러서지 않는 별. 판이 막혔을 때 길을 뚫는 결단의 기운을 지켜.'
+    },
+    taiyang: {
+      key: 'taiyang', name: '태양', hanja: '太陽', title: '태양 성좌', family: '태양계',
+      role: '태양 성좌 · 명궁 수호',
+      stars: ['태양', '거문', '염정', '무곡'],
+      desc: '한낮의 해처럼 판을 밝히는 별. 숨기기보다 드러낼 때 일이 커지는 기운을 지켜.'
+    }
+  };
+  var GUARDIAN_ORDER = ['ziwei', 'taiyin', 'qisha', 'taiyang'];
+
+  /* 명궁(무주성이면 대궁 차성)의 주성 중 밝기가 가장 센 계열을 수호로 세운다.
+     같은 점수면 자미 → 태음 → 칠살 → 태양 순서로 정해져 결과가 흔들리지 않는다. */
+  function guardianOf(chart) {
+    var p = chart.ming;
+    var list = p.mains.length ? p.mains : (p.borrowed || []);
+    var best = null;
+    GUARDIAN_ORDER.forEach(function (k) {
+      var g = GUARDIAN[k];
+      var hits = list.filter(function (m) { return g.stars.indexOf(m.name) >= 0; });
+      if (!hits.length) return;
+      var score = hits.reduce(function (s, m) { return s + (m.score || 0); }, 0);
+      if (best && score <= best.score) return;
+      hits = hits.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+      best = { g: g, score: score, hits: hits };
+    });
+    var g = best ? best.g : GUARDIAN.ziwei;
+    var names = list.map(function (m) { return m.name; });
+    var star = best ? best.hits[0].name : (names[0] || '자미');
+    var joined = names.join('·');
+    return {
+      key: g.key, name: g.name, hanja: g.hanja, title: g.title, family: g.family,
+      role: g.role, desc: g.desc, stars: g.stars.slice(),
+      star: star, mainStars: names,
+      borrowed: !p.mains.length,
+      sentence: (p.mains.length
+        ? '명궁에 ' + iga(joined) + ' 앉아 '
+        : '명궁이 무주성이라 대궁의 별 ' + iga(joined) + ' 빌려 왔어. ') +
+        '수호는 ' + g.name + ' · ' + g.title + '.'
+    };
+  }
+
   /* ---------- 웹툰 컷 대본 ---------- */
   function story(chart) {
     var ming = chart.ming, jb = chart.palaceOf('jaebaek'), gr = chart.palaceOf('gwanrok'), bc = chart.palaceOf('bucheo');
@@ -1525,12 +1589,13 @@
     var lnGi = ln.sihua.filter(function (x) { return x.type === '기'; })[0];
     var nameBit = nm ? nm + ' ' : '';
     function st(n) { return STAR[n]; }
+    var guardian = chart.guardian || guardianOf(chart);
     var reads = r.readMin;
 
     var beats = [
       {
         id: 'open', shot: 'mid', mood: 'gold', expr: 'base', impact: 1,
-        chips: ['자미두수', chart.bureau.name, chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남'), chart.age + '세'].concat(pat.name !== '정격 없음' ? [pat.name] : []),
+        chips: ['자미두수', chart.bureau.name, chart.yinYang + (chart.input.gender === 'f' ? '녀' : '남'), chart.age + '세', '수호 ' + guardian.name].concat(pat.name !== '정격 없음' ? [pat.name] : []),
         lines: bub([
           nameBit + '자미두수 명반을 뽑았어. 음력 ' + chart.lunar.m + '월 ' + chart.lunar.d + '일 ' + chart.hourName + '생.',
           '사주가 여덟 글자라면, 자미두수는 열두 칸에 별을 얹은 판이야. 별이 어디 앉았는지부터 볼게.'
@@ -1641,7 +1706,7 @@
         ]
       }
     ];
-    return { cast: chart.input.char || 'chic', role: '자미두수 · 명반', beats: beats };
+    return { cast: guardian.key, role: guardian.role, beats: beats };
   }
 
   /* ---------- 컷 말풍선 강조 ---------- */
@@ -1660,6 +1725,7 @@
 
   var Ziwei = {
     GAN: GAN, JI: JI, MAIN: MAIN, PALACES: PALACES, STAR: STAR, MINOR: MINOR,
+    GUARDIAN: GUARDIAN, guardianOf: guardianOf,
     BRIGHT: BRIGHT, BRIGHT_KO: BRIGHT_KO, SIHUA: SIHUA, SIHUA_KO: SIHUA_KO, SIHUA_SHORT: SIHUA_SHORT,
     josa: josa, iga: iga, eun: eun, eul: eul, gwa: gwa, euro: euro,
     build: build, report: report, digest: digest, story: story,

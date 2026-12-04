@@ -1916,7 +1916,7 @@ select option { background: #141a2b; color: var(--cream); }
   height: var(--h, 90%);
   width: auto;
   max-width: none;
-  transform: translateX(-50%) scaleX(var(--fx, 1));
+  transform: translateX(-50%) scaleX(var(--fx, 1)) scale(var(--exs, 1));
   transform-origin: 50% 100%;
   filter: contrast(1.06) saturate(0.94) drop-shadow(0 20px 32px rgba(0, 0, 0, 0.55));
   user-select: none;
@@ -2835,6 +2835,27 @@ select option { background: #141a2b; color: var(--cream); }
 }
 .wt-beams { opacity: 0.42; }
 .wt-art .wt-ridge { opacity: 0.5; }
+
+/* 컷 성격(base·warm·sharp)에 맞춘 얼굴빛 — 표정 그림이 한 장이어도 컷마다 빛과 숨이 달라진다 */
+.wt-cut[data-expr="warm"] { --exs: 1.012; }
+.wt-cut[data-expr="warm"] .wt-glow { opacity: 0.82; filter: blur(28px); }
+.wt-cut[data-expr="warm"] .wt-grade {
+  opacity: 1;
+  background:
+    radial-gradient(120% 70% at 50% 8%, rgba(255, 214, 156, 0.4), transparent 68%),
+    linear-gradient(180deg, transparent 44%, var(--ridge) 100%);
+}
+.wt-cut[data-expr="sharp"] { --exs: 1.018; }
+.wt-cut[data-expr="sharp"] .wt-glow { opacity: 0.3; }
+.wt-cut[data-expr="sharp"] .wt-grade {
+  opacity: 0.95;
+  background:
+    radial-gradient(120% 70% at 50% 6%, rgba(150, 184, 232, 0.22), transparent 66%),
+    linear-gradient(180deg, transparent 40%, var(--ridge) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-cut[data-expr] .wt-char { transition: none; }
+}
 
 /* --- 캐릭터: 정방향 그대로, 얼굴이 크게 --- */
 .wt-figure {
@@ -4304,6 +4325,33 @@ body[data-page="result"] .digest {
 .zw-chars button span { font-weight: 600; letter-spacing: -0.02em; }
 .zw-chars button.on { border-color: rgba(216, 178, 106, 0.62); background: linear-gradient(180deg, rgba(216, 178, 106, 0.16), rgba(216, 178, 106, 0.04)); color: var(--gold-2); }
 .zw-chars button.on img { filter: none; box-shadow: 0 0 0 1px rgba(216, 178, 106, 0.5), 0 6px 16px rgba(216, 178, 106, 0.18); }
+
+/* 명궁 주성별 수호 4종 — 고르는 자리가 아니라 결과에서 만나는 얼굴들 */
+.zw-guardians { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.zw-guardians span {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 2px 7px; border-radius: 13px;
+  background: rgba(255, 255, 255, 0.028); border: 1px solid var(--line-soft);
+}
+.zw-guardians img {
+  width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-bottom: 2px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.zw-guardians b { font-size: 11.5px; font-weight: 700; color: var(--gold-2); letter-spacing: -0.02em; }
+.zw-guardians i { font-style: normal; font-size: 9px; color: var(--muted-2); letter-spacing: -0.04em; text-align: center; line-height: 1.25; }
+
+/* 한 장 정리 — 내 명궁을 지키는 수호 */
+.zwdg-guard {
+  display: flex; align-items: center; gap: 10px; margin: 2px 0 11px;
+  padding: 9px 11px; border-radius: 13px;
+  background: linear-gradient(120deg, rgba(216, 178, 106, 0.12), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(216, 178, 106, 0.26);
+}
+.zwdg-guard img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; box-shadow: 0 0 0 1px rgba(216, 178, 106, 0.45); }
+.zwdg-guard span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
+.zwdg-guard b { font-family: var(--serif); font-size: 14px; color: var(--gold-2); }
+.zwdg-guard i { font-style: normal; font-size: 11px; color: var(--muted); }
+.zwdg-guard em { flex: 0 0 100%; font-style: normal; font-size: 11.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
 
 #zw-form-sec.is-done { display: none; }
 

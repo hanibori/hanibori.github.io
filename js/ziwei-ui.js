@@ -11,9 +11,10 @@
   var PROFILE_KEY = 'ziwei-profile';
   var SHARE_URL = 'https://hanibori.github.io/ziwei.html';
   var CHARS = {
-    doryeong: { name: '도령', face: 'assets/char-doryeong-face.webp?v=3', body: 'assets/char-doryeong.webp?v=3' },
-    seonnyeo: { name: '선녀', face: 'assets/char-seonnyeo-face.webp?v=3', body: 'assets/char-seonnyeo.webp?v=3' },
-    chic: { name: '역술가', face: 'assets/char-chic-face.webp?v=3', body: 'assets/char-chic.webp?v=3' }
+    ziwei: { name: '자미', face: 'assets/char-ziwei-face.webp?v=1', body: 'assets/story-ziwei-base.webp?v=1', alt: '보랏빛 별을 손에 든 북극의 황제' },
+    taiyin: { name: '태음', face: 'assets/char-taiyin-face.webp?v=1', body: 'assets/story-taiyin-base.webp?v=1', alt: '초승달과 혼천의를 든 달빛 성좌' },
+    qisha: { name: '칠살', face: 'assets/char-qisha-face.webp?v=1', body: 'assets/story-qisha-base.webp?v=1', alt: '유성의 검광을 손에 쥔 무사' },
+    taiyang: { name: '태양', face: 'assets/char-taiyang-face.webp?v=1', body: 'assets/story-taiyang-base.webp?v=1', alt: '금빛 광휘를 두른 태양 성좌' }
   };
   var TINT = { gold: 'gold', jade: 'jade', blue: 'blue', steel: 'steel', rose: 'rose', sand: 'sand', crimson: 'crimson', violet: 'violet' };
   var current = null;
@@ -103,14 +104,6 @@
         b.classList.add('on');
       });
     });
-    $$('#zw-chars button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('#zw-chars button').forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-        var key = b.getAttribute('data-char');
-        $('#zw-head-char').src = CHARS[key].body;
-      });
-    });
     ['#year', '#month', '#leap'].forEach(function (s) {
       $(s).addEventListener('change', fillDays);
     });
@@ -133,8 +126,7 @@
       day: +$('#day').value,
       hour: $('#hour').value === '' ? null : +$('#hour').value,
       minute: +$('#minute').value || 0,
-      gender: $('#gender-seg .on').getAttribute('data-g'),
-      char: ($('#zw-chars .on') || { getAttribute: function () { return 'chic'; } }).getAttribute('data-char')
+      gender: $('#gender-seg .on').getAttribute('data-g')
     };
   }
   function saveProfile(p) {
@@ -148,7 +140,6 @@
     q.push('cal=' + p.calendar, 'g=' + p.gender);
     if (p.leap) q.push('leap=1');
     if (p.hour !== null && p.hour !== undefined && p.hour !== '') q.push('h=' + p.hour, 'mi=' + (p.minute || 0));
-    if (p.char) q.push('c=' + p.char);
     if (withName && p.name) q.push('n=' + encodeURIComponent(p.name));
     return q.join('&');
   }
@@ -169,7 +160,6 @@
       gender: sp.get('g') === 'f' ? 'f' : 'm',
       hour: sp.get('h') === null || sp.get('h') === '' ? null : +sp.get('h'),
       minute: +sp.get('mi') || 0,
-      char: sp.get('c') || 'chic',
       name: sp.get('n') ? sp.get('n') : ''
     };
     if (!(o.year >= 1900 && o.year <= 2035 && o.month >= 1 && o.month <= 12 && o.day >= 1 && o.day <= 31)) return null;
@@ -192,10 +182,6 @@
       $('#hour').value = String(p.hour);
       $('#minute').value = String(p.minute || 0);
       $('#minute').disabled = false;
-    }
-    if (p.char && CHARS[p.char]) {
-      $$('#zw-chars button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-char') === p.char); });
-      $('#zw-head-char').src = CHARS[p.char].body;
     }
   }
   function readProfile() {
@@ -220,10 +206,6 @@
       $('#minute').value = String(p.minute || 0);
       $('#minute').disabled = false;
     }
-    if (p.char && CHARS[p.char]) {
-      $$('#zw-chars button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-char') === p.char); });
-      $('#zw-head-char').src = CHARS[p.char].body;
-    }
   }
 
   /* ---------------- 결과 ---------------- */
@@ -240,6 +222,13 @@
     current = chart;
     saveProfile(opt);
     syncURL(opt);
+    /* 무대에 나설 수호 캐릭터를 위쪽 대표 그림에도 세운다 */
+    var g = chart.guardian;
+    var head = $('#zw-head-char');
+    if (head && g && CHARS[g.key]) {
+      head.src = CHARS[g.key].body;
+      head.alt = CHARS[g.key].alt;
+    }
     var res = $('#zw-result');
     res.hidden = false;
 
@@ -338,6 +327,7 @@
       '<div class="zw-c-rows">' +
       '<div><span>명궁</span><b>' + esc(chart.ming.ganji) + '</b></div>' +
       '<div><span>신궁</span><b>' + esc(chart.shen.roleName) + '</b></div>' +
+      '<div><span>수호</span><b>' + esc(chart.guardian.name + ' · ' + chart.guardian.title) + '</b></div>' +
       '<div><span>오행국</span><b>' + esc(chart.bureau.name) + '</b></div>' +
       '<div><span>자미성</span><b>' + esc(Z.JI[chart.ziweiIdx]) + '궁</b></div>' +
       '<div><span>격국</span><b>' + esc(chart.pattern.name) + '</b></div>' +
@@ -425,11 +415,14 @@
 
   function renderDigest(chart) {
     var d = Z.digest(chart);
+    var g = chart.guardian;
     var host = $('#zw-digest');
     host.innerHTML =
       '<div class="card zwdg">' +
       '<div class="zwdg-head"><span class="zwdg-kicker">한 장 정리</span><h3>내 자미두수 명반</h3>' +
       '<p class="zwdg-line">' + esc(d.oneLine) + '</p></div>' +
+      '<div class="zwdg-guard"><img src="' + CHARS[g.key].face + '" alt="" width="44" height="44">' +
+      '<span><b>' + esc(g.name) + '</b><i>' + esc(g.title) + '</i><em>' + esc(g.sentence) + '</em></span></div>' +
       '<div class="chips">' + d.keywords.map(function (k) { return '<span class="chip">' + esc(k) + '</span>'; }).join('') + '</div>' +
       '<div class="zwdg-pat"><div class="zwdg-pat-top"><b>' + esc(d.pattern.name) + '</b><em>' + esc(d.pattern.grade) + '(' + esc(d.pattern.gradeKo) + ')</em></div><p>' + esc(d.pattern.why) + '</p></div>' +
       '<div class="zwdg-grid">' +
@@ -502,6 +495,7 @@
     var y0 = chart.years && chart.years[0];
     var detail = '음력 ' + chart.lunar.m + '.' + chart.lunar.d + ' ' + chart.hourName + ' · ' + chart.bureau.name +
       '\n명궁 ' + s.ganji + ' · ' + main +
+      '\n수호 ' + chart.guardian.name + ' · ' + chart.guardian.title +
       '\n격국 ' + chart.pattern.name + '(' + chart.pattern.gradeKo + ')' +
       (y0 ? '\n' + y0.year + ' 유년 명궁 ' + y0.palace.roleName : '') +
       '\n사화 ' + chart.sihua.map(function (x) { return x.star + x.type; }).join(' ');
