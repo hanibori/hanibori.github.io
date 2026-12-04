@@ -112,6 +112,8 @@
       var n = $(v);
       if (n) n.hidden = v !== id;
     });
+    /* 결과 화면이 열린 뒤 애드센스 자리 채우기 (js/ads.js enabled=true 일 때만) */
+    if (window.Ads) window.Ads.mount();
   }
 
   function initPlay() {

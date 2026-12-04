@@ -569,3 +569,8 @@ input{font-family:inherit}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* ===== 애드센스 수동 광고 슬롯 (js/ads.js enabled=true 일 때만 표시) ===== */
+.ad-slot { display: none; margin: 26px 0; }
+.ad-slot[data-ad-on="1"] { display: block; }
+.ad-slot ins { display: block; width: 100%; }

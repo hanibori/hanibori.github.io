@@ -231,6 +231,8 @@
     }
     var res = $('#zw-result');
     res.hidden = false;
+    /* 결과가 열린 뒤 애드센스 자리 채우기 (js/ads.js enabled=true 일 때만) */
+    if (global.Ads) setTimeout(function () { global.Ads.mount(res); }, 0);
 
     renderStage(chart);
     renderBoard(chart);

@@ -4576,3 +4576,9 @@ body[data-page="result"] .digest {
 .zwb-grid i:nth-child(5) { background: rgba(216, 178, 106, 0.28); border-color: rgba(216, 178, 106, 0.8); }
 @media (max-width: 380px) { .zwb-grid { display: none; } }
 @media (min-width: 381px) { .zw-banner { padding-right: 66px; } }
+
+/* ===== 애드센스 수동 광고 슬롯 (js/ads.js enabled=true 일 때만 표시) ===== */
+.ad-slot { display: none; margin: 26px 0; }
+.ad-slot[data-ad-on="1"] { display: block; }
+.ad-slot ins { display: block; width: 100%; }
+.ad-slot + .ad-slot { margin-top: 0; }

@@ -1529,6 +1529,9 @@
         '<span class="chip">음양 ' + (ca.dayMaster.yang !== cb.dayMaster.yang ? '다름' : '같음') + '</span>' +
         '</div></div>';
 
+      /* 애드센스: 점수 카드와 리포트 사이 광고 자리 (js/ads.js enabled=true + 슬롯 ID 입력 시 표시) */
+      html += '<div class="ad-slot" data-ad-key="compat"></div>';
+
       html += '<button type="button" class="vn-report-toggle" id="vn-report-toggle" aria-expanded="false" aria-controls="vn-report">' +
         '<span>전체 리포트 한눈에 보기</span><span class="ar" aria-hidden="true">▾</span></button>' +
         '<div class="vn-report" id="vn-report" hidden>';
@@ -1558,6 +1561,7 @@
 
       host.innerHTML = html;
       host.classList.add('show');
+      if (global.Ads) global.Ads.mount(host);
       bindDeep(host);
       var setReport = setupReportToggle();
 
@@ -1697,6 +1701,9 @@
         '<span class="chip">' + (c.daeun.current ? '대운 ' + c.daeun.current.ganzi : '대운 전') + '</span>' +
         '</div></div>';
 
+      /* 애드센스: 흐름 지수 카드와 리포트 사이 광고 자리 */
+      html += '<div class="ad-slot" data-ad-key="newyear"></div>';
+
       html += '<button type="button" class="vn-report-toggle" id="vn-report-toggle" aria-expanded="false" aria-controls="vn-report">' +
         '<span>전체 리포트 한눈에 보기</span><span class="ar" aria-hidden="true">▾</span></button>' +
         '<div class="vn-report" id="vn-report" hidden>';
@@ -1724,6 +1731,7 @@
 
       host.innerHTML = html;
       host.classList.add('show');
+      if (global.Ads) global.Ads.mount(host);
       bindDeep(host);
       var setReport = setupReportToggle();
 
