@@ -921,3 +921,13 @@ body > noscript > div {
   color: rgba(232,201,138,.85); font-family: inherit; font-size: 10.5px;
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
+
+.vn-dialog.book::before { background: linear-gradient(90deg, transparent, rgba(183,156,255,.5) 18%, rgba(183,156,255,.5) 82%, transparent); }
+.vn-dialog.book .vn-name { color: rgba(190,166,255,.92); letter-spacing: .1em; }
+.vn-dialog.book .vn-name::before { background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+.vn-dialog.book .vn-text {
+  font-family: var(--serif);
+  font-size: 15.5px; line-height: 1.74;
+  color: #e6dcf7;
+  text-shadow: 0 1px 16px rgba(120, 90, 200, .25);
+}

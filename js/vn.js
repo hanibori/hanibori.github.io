@@ -280,8 +280,10 @@
     if (ch0) ch0.innerHTML = '';
     var card = $('#vn-card');
     if (card) card.innerHTML = '';
-    if (st.big) { $('#vn-name').textContent = ''; $('#vn-dialog').classList.add('narration'); }
-    else { $('#vn-name').textContent = st.who || '루미'; $('#vn-dialog').classList.remove('narration'); }
+    var dlg = $('#vn-dialog');
+    dlg.classList.toggle('book', !!st.book);
+    if (st.big) { $('#vn-name').textContent = ''; dlg.classList.add('narration'); }
+    else { $('#vn-name').textContent = st.book ? ('예언서 · ' + (st.label || '원국')) : (st.who || '루미'); dlg.classList.remove('narration'); }
     setExpr(st.ex);
     typeText(lineText(st, VN.f));
   }
@@ -508,7 +510,7 @@
 
     var deep = KIT.deepLines(VN.chart, sit.read, 4);
     deep.forEach(function (d, i) {
-      steps.push({ type: 'line', t: d.t, ex: i % 2 ? 'sharp' : 'warm', who: '루미' });
+      steps.push({ type: 'line', t: d.t, ex: i % 2 ? 'sharp' : 'warm', book: true, label: d.h });
     });
 
     if (sit.branch) {
