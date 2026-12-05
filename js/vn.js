@@ -37,7 +37,7 @@
   var audio = null, audioWant = false;
   function playVoice(name) {
     if (!VN.voiceOn || !name) return;
-    var src = 'assets/voice/' + name + '.mp3';
+    var src = 'assets/voice/' + name + '.mp3?v=2';
     if (!audio) { audio = new Audio(); audio.preload = 'auto'; }
     try {
       audio.pause();

@@ -1,5 +1,5 @@
 /* 이세계 사주 · 서비스 워커 */
-var VER = 'isekai-saju-v8';
+var VER = 'isekai-saju-v9';
 var SHELL = [
   './',
   './index.html',

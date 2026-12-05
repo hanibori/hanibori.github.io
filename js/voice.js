@@ -99,7 +99,7 @@
   function pathFor(key) {
     if (!key) return '';
     if (/^assets\//.test(key) || /^https?:/.test(key)) return key;
-    return 'assets/voice/' + key.replace(/[^a-z0-9-]/gi, '') + '.mp3';
+    return 'assets/voice/' + key.replace(/[^a-z0-9-]/gi, '') + '.mp3?v=2';
   }
 
   /* ---------- 재생 제어 ---------- */
