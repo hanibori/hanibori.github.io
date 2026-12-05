@@ -30,6 +30,8 @@
     voiceOn: true, typing: false, typeTimer: null, currentText: '',
     partner: null, ziwei: null, records: []
   };
+  /* 지금 고른 방 — 생년월일을 받기 전에도 기억해 둔다 */
+  var FLOW = { room: null };
 
   /* ---------------- 사운드 ---------------- */
   var audio = null, audioWant = false;
@@ -264,6 +266,15 @@
     VN.typing = false;
     var box = $('#vn-text');
     if (box) box.textContent = VN.currentText;
+    var ch = $('#vn-choices');
+    if (!ch || !ch.children.length) setNextHint(true);
+  }
+
+  /* 대화창 우측 하단 '터치해서 계속' 인디케이터 */
+  function setNextHint(on) {
+    var n = $('#vn-next');
+    if (!n) return;
+    n.classList.toggle('on', !!on);
   }
 
   function setDialogVisible(on) {
@@ -271,11 +282,13 @@
     if (d) d.classList.toggle('hidden', !on);
     var ch = $('#vn-choices');
     if (ch && !on) ch.innerHTML = '';
+    if (!on) setNextHint(false);
   }
 
   /* ---------------- 스텝 ---------------- */
   function stepLine(st) {
     setDialogVisible(true);
+    setNextHint(false);
     var ch0 = $('#vn-choices');
     if (ch0) ch0.innerHTML = '';
     var card = $('#vn-card');
@@ -285,27 +298,38 @@
     if (st.big) { $('#vn-name').textContent = ''; dlg.classList.add('narration'); }
     else { $('#vn-name').textContent = st.book ? ('예언서 · ' + (st.label || '원국')) : (st.who || '루미'); dlg.classList.remove('narration'); }
     setExpr(st.ex);
-    typeText(lineText(st, VN.f));
+    typeText(lineText(st, VN.f), function () {
+      var ch = $('#vn-choices');
+      if (!ch || !ch.children.length) setNextHint(true);
+    });
   }
 
   function stepChart(st) {
     setDialogVisible(true);
+    setNextHint(false);
     var chc = $('#vn-choices'); if (chc) chc.innerHTML = '';
     var card = $('#vn-card');
     if (card) card.innerHTML = st.html || '';
     card.classList.add('show');
     $('#vn-name').textContent = '루미';
     setExpr('sharp');
-    typeText(lineText(st, VN.f));
+    typeText(lineText(st, VN.f), function () {
+      var ch = $('#vn-choices');
+      if (!ch || !ch.children.length) setNextHint(true);
+    });
   }
 
   function stepChoice(st) {
     setDialogVisible(true);
+    setNextHint(false);
     var cardC = $('#vn-card');
     if (cardC) cardC.innerHTML = '';
     $('#vn-name').textContent = '루미';
     setExpr(st.ex || 'warm');
-    typeText(lineText(st, VN.f));
+    typeText(lineText(st, VN.f), function () {
+      var ch = $('#vn-choices');
+      if (!ch || !ch.children.length) setNextHint(true);
+    });
     var box = $('#vn-choices');
     box.dataset.busy = '';
     box.innerHTML = '';
@@ -374,7 +398,10 @@
     card.classList.add('show');
     $('#vn-name').textContent = '루미';
     setExpr('sharp');
-    typeText(lineText(st, VN.f));
+    typeText(lineText(st, VN.f), function () {
+      var ch = $('#vn-choices');
+      if (!ch || !ch.children.length) setNextHint(true);
+    });
   }
 
   function stepEnd(st) {
@@ -433,6 +460,7 @@
   }
   function next() {
     if (VN.idx >= VN.steps.length) return;
+    setNextHint(false);
     var st = VN.steps[VN.idx++];
     if (!st) return next();
     if (st.type === 'line') stepLine(st);
@@ -444,6 +472,8 @@
     else next();
   }
   function tapAdvance() {
+    if (doc.querySelector('.vn-sheet.on')) return;
+    if ($('#vn-select') && !$('#vn-select').hidden) return;
     if ($('#vn-seal') && !$('#vn-seal').hidden) return;
     if ($('#vn-end') && !$('#vn-end').hidden) return;
     var ch = $('#vn-choices');
@@ -458,6 +488,7 @@
   function startChapter(key) {
     var ch = C.chapters[key];
     if (!ch) return;
+    if (!VN.chart) { openBirth(key); return; }
     VN.chapter = ch;
     VN.sit = null;
     var card = $('#vn-card'); if (card) card.innerHTML = '';
@@ -485,7 +516,8 @@
     if (ch.needZiwei && !VN.ziwei) buildZiwei();
 
     var steps = [];
-    ch.enter.forEach(function (l) { steps.push({ type: 'line', t: l.t, ex: l.ex }); });
+    var enterLines = (ch.key === 'compat' && VN.partner) ? ch.enter.slice(1) : ch.enter;
+    enterLines.forEach(function (l) { steps.push({ type: 'line', t: l.t, ex: l.ex }); });
     steps.push({ type: 'chart', html: chartCard(VN.chart, VN.f), t: '어디 보자. ' + VN.f.ilju + ' 일주에 ' + VN.f.strength + '. …이 정도면 꽤 진한 사주인데.', ex: 'sharp' });
     if (ch.key === 'ziwei' && VN.ziwei) {
       var zPal = VN.ziwei.palaces[VN.ziwei.mingIdx];
@@ -612,36 +644,155 @@
     store(RECORD_KEY, VN.records);
   }
 
-  /* ---------------- 챕터 선택 ---------------- */
+  /* ---------------- 방 선택 (3D 카드) ---------------- */
+  /* 방 카드에 보여줄 짧은 한 줄 소개 */
+  var ROOM_DESC = {
+    total: '여덟 글자 전체를 한 번에',
+    love: '도화살부터 재회 타이밍',
+    money: '새는 구멍부터 역전까지',
+    packpok: '각오하고 들어와',
+    newyear: '정미년 · 대운의 전환',
+    compat: '상대 생일까지 받아서',
+    ziwei: '열두 궁과 연애 주성'
+  };
+
+  var ACCENTS = {
+    total: ['#f0cd92', '#a97d36'],
+    love: ['#f7b8cb', '#a04a67'],
+    money: ['#6ce3bd', '#12796a'],
+    packpok: ['#ffa878', '#a43a2a'],
+    newyear: ['#ffd88a', '#a8791f'],
+    compat: ['#93dcff', '#2a6f96'],
+    ziwei: ['#b0bcff', '#3b4c9e']
+  };
+
+  function roomCard(k, i) {
+    var c = C.chapters[k], a = ACCENTS[k] || ACCENTS.total;
+    return '<button type="button" class="vn-room' + (i === 0 ? ' featured' : '') + '" data-k="' + k + '"' +
+      ' style="--a1:' + a[0] + ';--a2:' + a[1] + '">' +
+      '<span class="room-bevel" aria-hidden="true"></span>' +
+      '<span class="room-glow" aria-hidden="true"></span>' +
+      '<span class="room-no" aria-hidden="true">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+      '<span class="room-glyph" aria-hidden="true"><i>' + c.glyph + '</i></span>' +
+      '<span class="room-txt"><b>' + esc(c.label) + '</b><i>' + esc(ROOM_DESC[k] || c.tag) + '</i></span>' +
+      (i === 0 ? '<span class="room-arrow" aria-hidden="true">›</span>' : '') +
+      '</button>';
+  }
+
   function openChapterSelect() {
     setDialogVisible(false);
+    setNextHint(false);
     var box = $('#vn-end');
     if (box) { box.hidden = true; box.classList.remove('on'); }
     var sel = $('#vn-select');
+    if (!sel) return;
     sel.hidden = false;
     sel.classList.add('on');
-    var list = Object.keys(C.chapters).map(function (k) {
-      var c = C.chapters[k];
-      return '<button type="button" class="vn-room" data-k="' + k + '">' +
-        '<span class="room-glyph">' + c.glyph + '</span>' +
-        '<span class="room-txt"><b>' + esc(c.label) + '</b><i>' + esc(c.tag) + '</i></span>' +
-        '<span class="room-arrow">›</span>' +
-        '</button>';
-    }).join('');
+    var keys = Object.keys(C.chapters);
+    var list = keys.map(roomCard).join('');
     sel.innerHTML = '' +
-      '<div class="select-card">' +
-      '<div class="select-kicker">오늘은 어느 문을 열어볼래?</div>' +
+      '<div class="select-card room-hall">' +
+      '<div class="hall-astro" aria-hidden="true"><span></span><span></span><span></span></div>' +
+      '<p class="select-kicker">FORTUNE ROOMS</p>' +
+      '<h2 class="select-title">어느 문을 열어볼래?</h2>' +
       '<p class="select-sub">일곱 개의 방 · 고른 방의 주제만 깊게 봐</p>' +
-      '<div class="room-list">' + list + '</div>' +
+      '<div class="room-grid">' + list + '</div>' +
       '<button type="button" class="select-close" id="sel-close">아지트에 그대로 있기</button>' +
       '</div>';
     sel.querySelectorAll('.vn-room').forEach(function (b) {
       b.addEventListener('click', function () {
+        if (b.dataset.busy) return;
+        b.dataset.busy = '1';
+        b.classList.add('picked');
         hideSheet('#vn-select');
-        startChapter(b.dataset.k);
+        setTimeout(function () { pickRoom(b.dataset.k); }, 160);
       });
     });
-    $('#sel-close').addEventListener('click', function () { hideSheet('#vn-select'); setDialogVisible(true); });
+    tiltCards(sel);
+    var close = $('#sel-close');
+    if (close) close.addEventListener('click', function () {
+      hideSheet('#vn-select');
+      run([{
+        type: 'choice', t: '음… 아직 마음에 드는 문이 없어?', ex: 'play',
+        options: [
+          { key: 'back', label: '다시 방 볼게' },
+          { key: 'stay', label: '그냥 여기 있을래' }
+        ],
+        onPick: function (k) {
+          if (k === 'back') { openChapterSelect(); return; }
+          run([{ type: 'line', t: '그래. 여기 앉아서 좀 쉬다 가. 별은 도망 안 가니까.', ex: 'warm' }]);
+        }
+      }]);
+    });
+  }
+
+  /* 카드 3D 틸트 — 마우스가 있는 화면에서만 */
+  function tiltCards(scope) {
+    if (!scope) return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    scope.querySelectorAll('.vn-room').forEach(function (card) {
+      card.addEventListener('pointermove', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--ry', ((x - 0.5) * 16).toFixed(2) + 'deg');
+        card.style.setProperty('--rx', ((0.5 - y) * 14).toFixed(2) + 'deg');
+        card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+      });
+      card.addEventListener('pointerleave', function () {
+        card.style.setProperty('--ry', '0deg');
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--mx', '50%');
+        card.style.setProperty('--my', '24%');
+      });
+    });
+  }
+
+  /* 방을 골랐을 때 — 생년월일이 있으면 확인, 없으면 입력 */
+  function pickRoom(k) {
+    if (!C.chapters[k]) { openChapterSelect(); return; }
+    FLOW.room = k;
+    if (VN.chart) { startChapter(k); return; }
+    var p = readProfile();
+    if (p && p.year) { askSaved(p, k); return; }
+    openBirth(k);
+  }
+
+  function profileLabel(p) {
+    var d = p.year + '년 ' + p.month + '월 ' + p.day + '일';
+    var t = (p.hour === null || p.hour === undefined || p.hour === '') ? '시간 모름' : (p.hour + '시' + (p.minute ? ' ' + p.minute + '분' : ''));
+    return d + ' · ' + (p.calendar === 'lunar' ? '음력' : '양력') + ' · ' + t;
+  }
+
+  function askSaved(p, k) {
+    var ch = C.chapters[k];
+    var label = profileLabel(p);
+    run([
+      {
+        type: 'choice',
+        t: '어, 네 냄새 기억나. ' + (p.name ? p.name + ', ' : '') + label + '이지. 이 생일 그대로 ' + ch.label + ' 방 열까?',
+        ex: 'play',
+        options: [
+          { key: 'go', label: '이 생일로 바로 볼게', note: label, trust: 4 },
+          { key: 'edit', label: '생일을 바꿀게', note: '저장된 값에서 고쳐서' }
+        ],
+        onPick: function (key) {
+          if (key === 'edit') { openBirth(k); return; }
+          startWithProfile(p, k);
+        }
+      }
+    ]);
+  }
+
+  function startWithProfile(p, k) {
+    var c = S.build(p);
+    if (c.error) { toast(c.error); openBirth(k); return; }
+    VN.chart = c;
+    VN.f = KIT.facts(c);
+    VN.ziwei = null;
+    addTrust(6);
+    startChapter(k);
   }
 
   /* ---------------- 궁합 / 자미두수 계산 ---------------- */
@@ -702,23 +853,31 @@
     } catch (e) { return {}; }
   }
 
-  /* ---------------- 입장 ---------------- */
+  /* ---------------- 입장 → 방 선택 → 생년월일 ---------------- */
   function enterApp() {
     var t = $('#vn-title');
     t.classList.add('gone');
     setTimeout(function () { t.hidden = true; }, 600);
     playVoice('intro');
-    var steps = [
-      { type: 'line', t: '어서 와. 여기까지 찾아온 영혼은 오랜만이네.', ex: 'warm' },
-      { type: 'line', t: '난 루미. 이세계에서 제일 유명한 점술가… 라고 하면, 좀 웃기려나.', ex: 'play' },
-      { type: 'line', t: '뭐, 이름보다 중요한 건 네 여덟 글자야. 태어난 날이랑 시각, 그거면 돼.', ex: 'warm' },
-      { type: 'line', t: '손 내밀어 봐. 아직 없으면 지금 적으면 되고.', ex: 'warm' }
-    ];
-    run(steps);
-    setTimeout(function () { openBirth(true); }, 900);
+    run([
+      { type: 'line', t: '어서 와. 문이 일곱 개나 있는데, 너만 그걸 지나서 왔네.', ex: 'warm' },
+      { type: 'line', t: '난 루미. 오늘은 네가 열 문부터 고르는 거야.', ex: 'play' }
+    ]);
+    setTimeout(function () {
+      var want = '';
+      try { want = new URLSearchParams(location.search).get('room') || ''; } catch (e) { }
+      if (want && C.chapters[want]) pickRoom(want);
+      else openChapterSelect();
+    }, 3600);
   }
 
-  function openBirth(first) {
+  function openBirth(k) {
+    if (k) FLOW.room = k;
+    var ch = FLOW.room && C.chapters[FLOW.room];
+    var kick = $('#vn-birth .sheet-kicker');
+    if (kick) kick.textContent = ch ? (ch.glyph + ' ' + ch.label + ' 방') : '영혼의 좌표';
+    var h2 = $('#vn-birth h2');
+    if (h2) h2.textContent = ch ? (ch.label + ' 방, 태어난 순간' ) : '태어난 순간을 알려줘';
     showSheet('#vn-birth');
     paintForm('main');
     hourOptions('main');
@@ -731,24 +890,13 @@
     if (c.error) { toast(c.error); return; }
     VN.chart = c;
     VN.f = KIT.facts(c);
+    VN.ziwei = null;
     saveProfile(p);
     hideSheet('#vn-birth');
-    VN.trust = Math.max(VN.trust, 0);
     addTrust(10);
-    var steps = [
-      { type: 'line', t: '좋아. 잠깐만…', ex: 'sharp' },
-      { type: 'chart', html: chartCard(c, VN.f), t: '어… 이거 생각보다 진한데? ' + VN.f.ilju + ' 일주에 ' + VN.f.strength + '이라니.', ex: 'sharp' },
-      { type: 'line', t: VN.f.dohwa ? '도화도 있고, ' + VN.f.top[0] + ' 기운도 세. 사람을 끄는 사주야.' : '도화는 없지만 ' + VN.f.top[0] + ' 기운이 세. 사람이 오래 붙는 쪽이야.', ex: 'sharp' },
-      { type: 'line', t: '이제 어느 문을 열어볼래? 고른 방의 주제만 깊게 볼 거야.', ex: 'warm' }
-    ];
-    run(steps);
-    var want = '';
-    try { want = new URLSearchParams(location.search).get('room') || ''; } catch (e2) { }
-    if (want && C.chapters[want]) {
-      setTimeout(function () { startChapter(want); }, 1200);
-    } else {
-      setTimeout(function () { openChapterSelect(); }, 1200);
-    }
+    var k = FLOW.room && C.chapters[FLOW.room] ? FLOW.room : 'total';
+    /* 탭 없이 곧바로 그 방의 상황 선택으로 */
+    setTimeout(function () { startChapter(k); }, 240);
   }
 
   /* ---------------- 초기 바인딩 ---------------- */
@@ -802,6 +950,19 @@
         stageEl.style.setProperty('--px', '0');
         stageEl.style.setProperty('--py', '0');
       });
+      /* 폰에서는 기기 기울기로 같은 깊이감 */
+      var tiltFrame = null;
+      global.addEventListener('deviceorientation', function (e) {
+        if (e.gamma == null) return;
+        if (tiltFrame) return;
+        tiltFrame = global.requestAnimationFrame(function () {
+          var x = Math.max(-1, Math.min(1, e.gamma / 26));
+          var y = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 30));
+          stageEl.style.setProperty('--px', x.toFixed(3));
+          stageEl.style.setProperty('--py', y.toFixed(3));
+          tiltFrame = null;
+        });
+      }, { passive: true });
     }
 
     var root = $('#vn');
@@ -856,7 +1017,7 @@
   }
 
   /* ---------------- 외부 공개 ---------------- */
-  VN.start = function () { if (VN.chart) openChapterSelect(); else openBirth(true); };
+  VN.start = function () { openChapterSelect(); };
   VN.facts = KIT.facts;
   VN.pick = function (k) { startChapter(k); };
   VN.compatExtras = compatExtras;

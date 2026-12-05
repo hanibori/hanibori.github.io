@@ -8,7 +8,7 @@
 <meta name="google-adsense-account" content="ca-pub-3523393668102318">
 <meta name="keywords" content="무료 사주풀이, 이세계 사주, 사주팔자, 도화살, 연애운, 재회 타이밍, 재물운, 팩폭사주, 2027 신년운세, 정미년, 자미두수, 궁합, 만세력, 오행">
 <meta name="author" content="운세도사">
-<meta name="theme-color" content="#0b0714">
+<meta name="theme-color" content="#06151a">
 <meta property="og:type" content="website">
 <meta property="og:title" content="이세계 사주 — 어린 허당 전설 점술가">
 <meta property="og:description" content="아지트에 들어오면 루미가 네 여덟 글자를 읽어준다. 고른 주제만 깊게, 참여형 무료 사주풀이.">
@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/vn.css?v=3">
+<link rel="stylesheet" href="css/vn.css?v=4">
 <link rel="preload" as="image" href="assets/vn/lumi-warm.webp">
 <link rel="preload" as="image" href="assets/vn/atelier.webp">
 <!-- Google AdSense (자동 광고) -->
@@ -79,6 +79,7 @@
     <div class="vn-bg">
       <img src="assets/vn/atelier.webp" alt="달빛이 드는 아늑한 서재 아지트" width="900" height="1600" fetchpriority="high">
       <span class="vn-glow" aria-hidden="true"></span>
+      <span class="vn-haze" aria-hidden="true"></span>
       <span class="vn-vignette" aria-hidden="true"></span>
     </div>
 
@@ -95,6 +96,19 @@
       <span class="vignette-ring"></span>
     </div>
 
+    <!-- 전경 레이어: 앞쪽 책상 테두리·촛불 빛망울·오행 빛 입자 -->
+    <div class="vn-fore" id="vn-fore" aria-hidden="true">
+      <span class="fdesk"></span>
+      <span class="fdesk-rim"></span>
+      <span class="fcandle fc1"></span>
+      <span class="fcandle fc2"></span>
+      <span class="fbokeh fb1"></span><span class="fbokeh fb2"></span><span class="fbokeh fb3"></span>
+      <span class="fbokeh fb4"></span><span class="fbokeh fb5"></span>
+      <span class="fmote e1"></span><span class="fmote e2"></span><span class="fmote e3"></span>
+      <span class="fmote e4"></span><span class="fmote e5"></span><span class="fmote e6"></span>
+      <span class="fmote e7"></span><span class="fmote e8"></span>
+    </div>
+
     <div class="vn-wave" id="vn-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 
@@ -104,13 +118,57 @@
     <div class="vn-dialog" id="vn-dialog">
       <div class="vn-name" id="vn-name">루미</div>
       <p class="vn-text" id="vn-text"></p>
-      <span class="vn-next" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vn-next" id="vn-next" aria-hidden="true"><span class="nx-txt">터치해서 계속</span><span class="nx-tri">▶</span></span>
     </div>
   </div>
 
   <!-- ================= 타이틀 ================= -->
   <div class="vn-title" id="vn-title">
     <div class="title-bg" aria-hidden="true"></div>
+    <div class="astro" aria-hidden="true">
+      <span class="astro-halo"></span>
+      <div class="astro-3d">
+        <svg class="astro-svg" viewBox="0 0 420 420" fill="none">
+          <defs>
+            <linearGradient id="agRing" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffeccb" stop-opacity=".95" />
+              <stop offset=".48" stop-color="#e9c07f" stop-opacity=".5" />
+              <stop offset="1" stop-color="#6ee6cd" stop-opacity=".65" />
+            </linearGradient>
+            <radialGradient id="agCore" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#fff8e6" stop-opacity=".9" />
+              <stop offset=".42" stop-color="#ffd89a" stop-opacity=".28" />
+              <stop offset="1" stop-color="#2fd0b0" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <g class="aring ring-outer">
+            <circle cx="210" cy="210" r="198" stroke="url(#agRing)" stroke-width="1.1" opacity=".7" />
+            <circle cx="210" cy="210" r="198" stroke="url(#agRing)" stroke-width="11" opacity=".6" stroke-dasharray="1 10" />
+          </g>
+          <g class="aring ring-mid">
+            <circle cx="210" cy="210" r="168" stroke="url(#agRing)" stroke-width="1.4" opacity=".85" />
+            <circle cx="210" cy="210" r="152" stroke="url(#agRing)" stroke-width="1" opacity=".55" stroke-dasharray="26 13" />
+            <path d="M210 52 L344 288 L76 288 Z" stroke="url(#agRing)" stroke-width="1" opacity=".34" />
+            <path d="M210 368 L76 132 L344 132 Z" stroke="url(#agRing)" stroke-width="1" opacity=".22" />
+          </g>
+          <g class="aring ring-inner">
+            <circle cx="210" cy="210" r="116" stroke="url(#agRing)" stroke-width="1.6" opacity=".95" />
+            <circle cx="210" cy="210" r="98" stroke="#7fe9d3" stroke-width="1.1" opacity=".5" stroke-dasharray="3 8" />
+            <circle cx="210" cy="94" r="3.4" fill="#ffe9c0" opacity=".9" />
+            <circle cx="326" cy="210" r="2.6" fill="#7fe9d3" opacity=".8" />
+            <circle cx="210" cy="326" r="2.6" fill="#ffe9c0" opacity=".7" />
+            <circle cx="94" cy="210" r="3.4" fill="#7fe9d3" opacity=".85" />
+          </g>
+          <g class="aring ring-ticks">
+            <circle cx="210" cy="210" r="182" stroke="#ffe9c0" stroke-width="1.1" opacity=".45" stroke-dasharray="2 30" />
+          </g>
+          <circle cx="210" cy="210" r="86" fill="url(#agCore)" />
+        </svg>
+      </div>
+      <span class="astro-star s1"></span><span class="astro-star s2"></span>
+      <span class="astro-star s3"></span><span class="astro-star s4"></span>
+      <span class="astro-star s5"></span><span class="astro-star s6"></span>
+    </div>
     <div class="title-char" aria-hidden="true"><img src="assets/vn/lumi-warm.webp" alt=""></div>
     <div class="title-inner">
       <p class="title-kicker">ANOTHER WORLD FORTUNE</p>
@@ -299,6 +357,6 @@
 <script src="js/vn-content.js?v=2"></script>
 <script src="js/vn-content2.js?v=2"></script>
 <script src="js/vn-content3.js?v=2"></script>
-<script src="js/vn.js?v=3"></script>
+<script src="js/vn.js?v=4"></script>
 </body>
 </html>
