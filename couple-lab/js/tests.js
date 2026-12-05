@@ -1,4 +1,4 @@
-/* 테스트 5종 데이터 + 채점 — 우리 사이, 몇 %? */
+/* 테스트 6종 데이터 + 채점 — 우리 사이, 몇 %? */
 (function (root, factory) {
   var api = factory(root);
   root.COUPLE_TESTS = api;
@@ -1607,7 +1607,377 @@
     compute: tetoCompute
   };
 
-  var LIST = [COUPLE, TETO, DARK, EMBER, MANUAL];
+  /* ─────────────────────────────────────────────
+     6) 연애 애착 레이더 테스트
+     축 3개(불안·회피·표현) × 각 4문항 → 8유형
+  ───────────────────────────────────────────── */
+  var ATTACH_QUESTIONS = [
+    {
+      axis: "anxiety", q: "연인이 3시간째 답장이 없어. 머릿속은?",
+      opts: [
+        { t: "바쁜가 보다 하고 내 할 일을 해요", v: 0 },
+        { t: "뭐 하고 있나 궁금하지만 참아요", v: 1 },
+        { t: "혹시 나한테 화난 건가 싶어 대화를 다시 봐요", v: 2 },
+        { t: "확인하고 싶어서 결국 카톡을 또 보내요", v: 3 }
+      ]
+    },
+    {
+      axis: "anxiety", q: "연인이 \"오늘 좀 피곤해\"라고만 보냈다.",
+      opts: [
+        { t: "\"그렇구나, 푹 쉬어\" 하고 넘겨요", v: 0 },
+        { t: "무슨 일인지 조금 궁금해요", v: 1 },
+        { t: "내가 뭘 잘못했나 싶어 대화를 다시 읽어요", v: 2 },
+        { t: "서운해서 \"나랑 얘기하기 싫어?\"라고 물어요", v: 3 }
+      ]
+    },
+    {
+      axis: "anxiety", q: "연인 폰이 뒤집혀 있고 알림이 계속 온다.",
+      opts: [
+        { t: "신경 안 써요. 각자의 폰이죠", v: 0 },
+        { t: "누구랑 톡 하나 살짝 궁금해요", v: 1 },
+        { t: "알림 소리가 계속 신경 쓰여요", v: 2 },
+        { t: "확인하고 싶은 마음이 확 올라와요", v: 3 }
+      ]
+    },
+    {
+      axis: "anxiety", q: "요즘 관계가 좋은데, 문득 드는 생각은?",
+      opts: [
+        { t: "이 정도면 잘 되고 있는 거죠", v: 0 },
+        { t: "이대로 계속 갔으면 좋겠어요", v: 1 },
+        { t: "혹시 식은 건 아닐까 싶어요", v: 2 },
+        { t: "좋을수록 언제 끝날지 불안해요", v: 3 }
+      ]
+    },
+    {
+      axis: "avoid", q: "연인이 \"우리 요즘 너무 붙어 있는 것 같지 않아?\"라고 한다.",
+      opts: [
+        { t: "서운해서 왜 그런 말을 하는지 물어요", v: 0 },
+        { t: "서운하지만 알겠다고 해요", v: 1 },
+        { t: "그렇다고 하고 적당히 거리를 둬요", v: 2 },
+        { t: "오히려 반가워요. 나도 그게 편해요", v: 3 }
+      ]
+    },
+    {
+      axis: "avoid", q: "연인이 하루 종일 보고 싶다고 한다.",
+      opts: [
+        { t: "나도 보고 싶으니까 바로 보자고 해요", v: 0 },
+        { t: "좋지만 내 시간도 필요하다고 말해요", v: 1 },
+        { t: "좋아도 적당히 만나자고 해요", v: 2 },
+        { t: "하루 종일은 좀 부담스러워요", v: 3 }
+      ]
+    },
+    {
+      axis: "avoid", q: "힘든 일이 생겼을 때 나는?",
+      opts: [
+        { t: "연인에게 바로 전화해서 다 얘기해요", v: 0 },
+        { t: "정리되면 말하려고 해요", v: 1 },
+        { t: "혼자 좀 삭히다가 나중에 말해요", v: 2 },
+        { t: "혼자 해결하는 게 편해요. 굳이 말 안 해요", v: 3 }
+      ]
+    },
+    {
+      axis: "avoid", q: "연인이 내 고민을 캐물을 때?",
+      opts: [
+        { t: "다 얘기하는 편이라 편해요", v: 0 },
+        { t: "아는 만큼 얘기해요", v: 1 },
+        { t: "얘기하다 보면 선을 긋게 돼요", v: 2 },
+        { t: "\"괜찮아\" 하고 화제를 돌려요", v: 3 }
+      ]
+    },
+    {
+      axis: "express", q: "좋아하는 마음이 커질 때 나는?",
+      opts: [
+        { t: "티 안 내는 게 편해요", v: 0 },
+        { t: "행동으로 은근히 보여줘요", v: 1 },
+        { t: "말하고 싶은데 한 박자 참아요", v: 2 },
+        { t: "바로 \"좋아\"라고 말해요", v: 3 }
+      ]
+    },
+    {
+      axis: "express", q: "서운한 일이 생겼을 때?",
+      opts: [
+        { t: "\"괜찮아\" 하고 넘겨요", v: 0 },
+        { t: "표정에 다 드러나요", v: 1 },
+        { t: "돌려서 말해요", v: 2 },
+        { t: "바로 \"나 이거 서운했어\"라고 말해요", v: 3 }
+      ]
+    },
+    {
+      axis: "express", q: "다툰 직후, 연락은?",
+      opts: [
+        { t: "먼저 연락하지 않아요. 시간이 약이죠", v: 0 },
+        { t: "괜찮은 척 짧게 보내요", v: 1 },
+        { t: "화해하고 싶다고 정리해서 보내요", v: 2 },
+        { t: "바로 \"우리 얘기하자\"고 전화해요", v: 3 }
+      ]
+    },
+    {
+      axis: "express", q: "연인이 다른 사람과 다정하게 얘기하는 걸 봤다.",
+      opts: [
+        { t: "별생각 없이 넘겨요", v: 0 },
+        { t: "조금 신경 쓰이지만 말 안 해요", v: 1 },
+        { t: "집에 가서 돌려서 말해요", v: 2 },
+        { t: "그 자리에서 \"나 좀 서운했어\"라고 말해요", v: 3 }
+      ]
+    }
+  ];
+
+  var ATTACH_TYPES = {
+    "attachment-secure": {
+      key: "attachment-secure", code: "안정 · 표현", emoji: "☀️", name: "안정형",
+      full: "흔들려도 돌아오는 안정형",
+      tagline: "좋아도 나를 잃지 않고, 서운하면 서운하다고 말하는 사람",
+      chips: ["단단한 중심", "솔직한 표현", "회복 탄력"],
+      summary: "애정이 커져도 내 중심을 잃지 않는 타입. 상대가 바쁘면 기다릴 줄 알고, 서운하면 돌려 말하지 않고 그 자리에서 꺼내요. 관계가 흔들려도 대화로 돌아오는 힘이 있어요.",
+      love: "연애에서 가장 큰 무기는 '확신'이에요. 상대의 애정을 의심하기보다 있는 그대로 받아들이고, 필요한 건 말로 정확히 전해요. 그래서 이 사람과 있으면 관계가 이상하게 안정돼요.",
+      signals: [
+        "연락이 늦으면 '바쁜가 보다' 하고 내 일을 해요.",
+        "좋으면 '좋다'고, 서운하면 '서운하다'고 바로 말해요.",
+        "싸운 뒤에도 '우리 이거 풀자'고 먼저 문을 열어요."
+      ],
+      mine: "솔직함이 때로는 상대에게 '너는 괜찮겠지'라는 부담으로 느껴질 수 있어요. 상대의 속도가 느릴 때 조급해하기.",
+      fix: "내가 편한 만큼 상대도 편한 건 아니에요. '지금 어때?'를 한 번 더 물어보면 안정감이 배로 전해져요.",
+      match: "불안 레이더형 📡 — 내가 흔들리지 않아서 상대의 불안을 가라앉혀 주는 조합",
+      clash: "밀당 혼란형 🎭 — 서로 확인하는 방식이 달라서 피곤해질 수 있어요",
+      tip: "안정형은 '안 흔들리는 사람'이 아니라, 흔들려도 돌아오는 사람이에요."
+    },
+    "attachment-balanced": {
+      key: "attachment-balanced", code: "안정 · 담백", emoji: "🌳", name: "현실 균형형",
+      full: "담백하게 오래 가는 현실 균형형",
+      tagline: "설렘보다 편안함, 이벤트보다 매일이 중요한 사람",
+      chips: ["담백함", "현실 감각", "오래 가는 온도"],
+      summary: "감정에 휩쓸리기보다 현실을 같이 보는 타입. 좋아하는 마음은 크지만 굳이 말로 요란하게 하지 않고, 챙길 건 조용히 챙겨요. 관계를 '오래 굴러가는 것'으로 생각해요.",
+      love: "데이트 코스를 짜고, 생활 리듬을 맞추고, 무리하지 않게 관계를 굴러가게 해요. 문제가 생기면 감정보다 해결 순서를 먼저 보는 편이라 연애가 길게 가요.",
+      signals: [
+        "연락은 필요한 만큼, 대신 약속은 잘 지켜요.",
+        "좋아한다는 말은 아끼지만 밥은 꼭 챙겨요.",
+        "갈등이 생기면 감정보다 해결 순서를 먼저 봐요."
+      ],
+      mine: "표현을 아끼다 보면 상대는 '나를 좋아하긴 하나' 확신이 없어질 수 있어요.",
+      fix: "하루 한 번은 이유 없이 '좋아한다'를 말해 주세요. 현실적인 사람의 고백은 그래서 더 묵직해요.",
+      match: "올인 과몰입형 🔥 — 내 담백함이 상대의 과열된 마음을 식혀주는 조합",
+      clash: "쿨내 진동 회피형 😎 — 둘 다 말을 아껴서 관계가 조용히 멀어질 수 있어요",
+      tip: "편안함은 설렘의 반대말이 아니라, 설렘이 오래 머무는 자리예요."
+    },
+    "attachment-allin": {
+      key: "attachment-allin", code: "불안 · 표현", emoji: "🔥", name: "올인 과몰입형",
+      full: "좋아하면 온몸으로 다 주는 올인 과몰입형",
+      tagline: "좋아하면 하루 종일 그 사람 생각만 가득한 사람",
+      chips: ["과몰입", "표현 폭발", "확인 욕구"],
+      summary: "마음이 커지는 만큼 표현도 커지는 타입. 상대의 하루가 궁금하고, 내 마음도 다 보여주고 싶어요. 그만큼 상처도 크게 받지만, 그만큼 깊게 사랑해요.",
+      love: "좋아하는 사람에게 내 모든 걸 맞춰요. 상대가 좋아하는 것, 싫어하는 것, 컨디션까지 다 기억하고 챙겨요. 관계가 내 하루의 중심이 되는 편이라, 답장 하나에 기분이 크게 흔들려요.",
+      signals: [
+        "좋아하면 '보고 싶어'를 하루에도 몇 번 말해요.",
+        "상대의 답장 속도에 내 기분이 같이 움직여요.",
+        "기념일과 이벤트를 내가 다 준비해요."
+      ],
+      mine: "표현이 앞서면 상대는 숨이 막힐 수 있어요. 확인을 요구하기 전에 한 박자 쉬어가기.",
+      fix: "내 마음의 100을 한 번에 다 보여주는 대신, 상대가 받을 수 있는 온도로 나눠서 주세요. 친구·취미로 채우는 시간도 꼭 필요해요.",
+      match: "안정형 ☀️ — 내 큰 마음을 받아주면서도 흔들리지 않는 조합",
+      clash: "동굴 잠수 회피형 🕳️ — 나는 다가가고 싶고 상대는 숨고 싶어서 서로 상처가 돼요",
+      tip: "많이 사랑하는 건 죄가 아니에요. 다만 그 사랑 안에 나도 꼭 넣어주세요."
+    },
+    "attachment-radar": {
+      key: "attachment-radar", code: "불안 · 감춤", emoji: "📡", name: "불안 레이더형",
+      full: "작은 변화를 다 읽는 불안 레이더형",
+      tagline: "상대의 작은 변화는 다 읽는데, 정작 내 마음은 못 꺼내는 사람",
+      chips: ["눈치 레이더", "혼자 상상", "말 대신 관찰"],
+      summary: "상대의 말투·답장 속도·이모티콘 개수까지 다 기억하는 타입. 이상 신호를 빨리 감지하지만, 확인하는 대신 혼자 상상하며 마음을 졸여요.",
+      love: "상대가 평소와 조금만 달라도 하루 종일 그 장면을 곱씹어요. 서운해도 '괜찮아'로 넘기고, 밤에 혼자 결론을 내려요. 사실 확인 없이 결론부터 내리는 게 제일 큰 함정이에요.",
+      signals: [
+        "답장이 평소와 다르면 대화를 처음부터 다시 읽어요.",
+        "'나 왜 이럴까' 혼자 분석하다가 결국 아무 말도 안 해요.",
+        "서운해도 '괜찮아'로 넘기고 밤에 혼자 생각해요."
+      ],
+      mine: "확인하지 않은 상상이 관계를 더 불안하게 만들어요. 사실과 상상을 구분하는 연습이 필요해요.",
+      fix: "'혹시 나한테 서운한 거 있어?'를 한 번만 물어보세요. 대부분의 불안은 확인 한 번으로 절반이 사라져요.",
+      match: "안정형 ☀️ — 내 레이더를 '과하다'가 아니라 '섬세하다'고 읽어주는 조합",
+      clash: "쿨내 진동 회피형 😎 — 내가 신호를 보내도 상대는 티를 안 내서 오해만 쌓여요",
+      tip: "네가 읽은 신호보다, 네가 물어보지 않은 게 더 문제일 때가 많아요."
+    },
+    "attachment-cool": {
+      key: "attachment-cool", code: "회피 · 표현", emoji: "😎", name: "쿨내 진동 회피형",
+      full: "좋아도 티 안 내는 쿨내 진동 회피형",
+      tagline: "좋아도 티 안 내고, 가까워질수록 한 발 물러서는 사람",
+      chips: ["쿨한 척", "거리 조절", "농담으로 방어"],
+      summary: "마음이 없는 게 아니라, 마음이 드러나는 게 부담스러운 타입. 진지한 대화가 길어지면 농담으로 넘기고, '너무 좋아하는 것 같다' 싶으면 스스로 거리를 둬요.",
+      love: "좋아할수록 일부러 한 박자 늦게 반응해요. 먼저 좋아한다는 게 들키는 게 싫어서 밀당을 하는 것처럼 보이지만, 속으로는 상대의 하루가 다 궁금해요.",
+      signals: [
+        "'보고 싶다' 대신 '뭐 해'라고 보내요.",
+        "진지한 얘기가 나오면 'ㅋㅋ'로 화제를 돌려요.",
+        "상대가 가까워지면 갑자기 약속이 생겨요."
+      ],
+      mine: "쿨한 척이 반복되면 상대는 '관심 없구나' 결론을 내려요. 그 전에 마음을 한 번은 보여줘야 해요.",
+      fix: "농담 한 번, 진심 한 번. '사실 너랑 있으면 좋아'를 장난처럼이라도 꺼내보세요.",
+      match: "안정형 ☀️ — 내 물러섬을 붙잡지 않고 기다려주는 조합",
+      clash: "올인 과몰입형 🔥 — 다가오는 속도와 물러나는 속도가 정반대라 서로 지쳐요",
+      tip: "쿨함은 매력이지만, 갑옷으로 쓰면 상대가 문을 못 찾아요."
+    },
+    "attachment-cave": {
+      key: "attachment-cave", code: "회피 · 감춤", emoji: "🕳️", name: "동굴 잠수 회피형",
+      full: "힘들면 혼자 들어가는 동굴 잠수 회피형",
+      tagline: "힘들면 말없이 동굴로 들어가 혼자 정리하는 사람",
+      chips: ["혼자 정리", "잠수", "말보다 시간"],
+      summary: "감정이 복잡해지면 대화보다 혼자만의 시간이 먼저 필요한 타입. 싸운 직후 연락이 끊기는 게 밉살이 아니라, 머릿속을 정리하는 방식이에요.",
+      love: "관계가 가까워질수록 내 공간이 필요해져요. 상대가 힘들어하는 걸 모르는 게 아니라, 어떻게 반응해야 할지 몰라 말없이 있어지는 거예요.",
+      signals: [
+        "싸우면 연락을 끊고 혼자 정리해요.",
+        "힘든 일이 있어도 '괜찮아'라고 하고 나중에 털어놔요.",
+        "연락이 뜸해졌다가 갑자기 평소처럼 돌아와요."
+      ],
+      mine: "잠수 중이라는 말을 안 하면 상대는 '버려진 것 같다'고 느껴요. 사라지기 전에 한 줄만 남기기.",
+      fix: "'나 좀 정리할 시간이 필요해, 내일 얘기하자' 한 줄이면 상대의 불안이 크게 줄어요.",
+      match: "현실 균형형 🌳 — 내 빈 시간을 이해하고 자기 일을 하는 조합",
+      clash: "불안 레이더형 📡 — 내 침묵이 상대에게는 최악의 상상이 돼요",
+      tip: "동굴은 나를 지키는 곳이에요. 다만 문을 잠그지는 마세요."
+    },
+    "attachment-chaos": {
+      key: "attachment-chaos", code: "불안 · 회피 · 표현", emoji: "🎭", name: "밀당 혼란형",
+      full: "가까우면 숨고 멀면 보고 싶은 밀당 혼란형",
+      tagline: "가까우면 숨고, 멀어지면 보고 싶은 사람",
+      chips: ["밀당", "감정 롤러코스터", "양가감정"],
+      summary: "애정과 두려움이 같이 움직이는 타입. 다가오면 부담스럽고, 멀어지면 불안해져요. 그래서 상대 눈에는 '오늘은 다정, 내일은 냉랭'으로 보여요.",
+      love: "좋아서 다가갔다가, 상대가 진짜 다가오면 갑자기 겁이 나요. 마음과 반대되는 말을 툭 던지고 나서 혼자 후회하는 일이 많아요. 밀당을 즐기는 게 아니라 스스로도 혼란스러운 거예요.",
+      signals: [
+        "연락이 뜸하면 불안해지고, 연락이 몰리면 잠깐 숨고 싶어요.",
+        "마음과 반대로 툭툭 던지는 말이 많아요.",
+        "관계가 진전될수록 이유 없이 회피하고 싶어져요."
+      ],
+      mine: "밀당이 계속되면 상대는 '나를 시험하는 건가'라고 느껴요. 관계에 지친 사람이 먼저 떠나요.",
+      fix: "끌어당기고 밀어내는 대신, 지금 내 감정을 한 문장으로 말해보세요. '나 지금 좀 불안해'만으로도 충분해요.",
+      match: "안정형 ☀️ — 내 흔들림을 탓하지 않고 중심을 잡아주는 조합",
+      clash: "츤데레 방어형 🦔 — 둘 다 진심을 숨겨서 관계가 영영 안 풀려요",
+      tip: "같이 있어도 외롭다면, 그건 밀당이 아니라 말이 부족한 거예요."
+    },
+    "attachment-guard": {
+      key: "attachment-guard", code: "회피 · 감춤 · 방어", emoji: "🦔", name: "츤데레 방어형",
+      full: "속으로는 다 좋은데 입 밖으로 안 나오는 츤데레 방어형",
+      tagline: "속으로는 다 좋은데, 입 밖으로는 안 나오는 사람",
+      chips: ["방어막", "말보다 행동", "은근한 다정"],
+      summary: "좋아하는 게 들킬까 봐 먼저 무뚝뚝해지는 타입. 하지만 챙길 건 다 챙기고, 상대가 힘들면 말없이 옆에 있어요. 진심은 통역이 필요해요.",
+      love: "다정한 말을 하려다가 '별거 아닌데'로 포장해요. 좋아하는 사람일수록 툭툭 대고, 그 사람이 다른 사람과 잘 지내면 괜히 말수가 줄어요. 그게 다 애정인데 티가 안 나요.",
+      signals: [
+        "'좋아해' 대신 '밥은 먹었어'라고 물어요.",
+        "칭찬은 '별거 아닌데…'로 포장해요.",
+        "서운하면 말 대신 말수가 줄어요."
+      ],
+      mine: "무뚝뚝함이 계속되면 상대는 '나를 미워하나' 오해해요. 특히 싸운 뒤 침묵이 가장 위험해요.",
+      fix: "하루 한 번은 포장 없이 말해보세요. '오늘 같이 있어서 좋았어'면 충분해요.",
+      match: "올인 과몰입형 🔥 — 내 무뚝뚝함을 애정으로 해석해주는 조합",
+      clash: "쿨내 진동 회피형 😎 — 둘 다 말을 아껴서 속마음이 영영 안 보여요",
+      tip: "방어막을 벗는 순간, 아껴둔 다정함이 제일 먼저 상대에게 닿아요."
+    }
+  };
+
+  function attachHigh(axisSum, last) {
+    return axisSum > 6 || (axisSum === 6 && last >= 2);
+  }
+
+  function attachCompute(answers) {
+    var axes = {
+      anxiety: { sum: 0, last: 0 },
+      avoid: { sum: 0, last: 0 },
+      express: { sum: 0, last: 0 }
+    };
+    ATTACH_QUESTIONS.forEach(function (q, i) {
+      var o = q.opts[answers[i]];
+      var a = axes[q.axis];
+      a.sum += o.v;
+      a.last = o.v;
+    });
+
+    var anxietyHigh = attachHigh(axes.anxiety.sum, axes.anxiety.last);
+    var avoidHigh = attachHigh(axes.avoid.sum, axes.avoid.last);
+    var expressHigh = attachHigh(axes.express.sum, axes.express.last);
+
+    var pct = function (sum) { return CL.clamp(R(sum / 12 * 100), 0, 100); };
+    var anxietyPct = pct(axes.anxiety.sum);
+    var avoidPct = pct(axes.avoid.sum);
+    var expressPct = pct(axes.express.sum);
+
+    var key = !anxietyHigh && !avoidHigh
+      ? (expressHigh ? "attachment-secure" : "attachment-balanced")
+      : anxietyHigh && !avoidHigh
+        ? (expressHigh ? "attachment-allin" : "attachment-radar")
+        : !anxietyHigh && avoidHigh
+          ? (expressHigh ? "attachment-cool" : "attachment-cave")
+          : (expressHigh ? "attachment-chaos" : "attachment-guard");
+    var type = ATTACH_TYPES[key];
+
+    var securePct = CL.clamp(100 - R((axes.anxiety.sum + axes.avoid.sum) / 24 * 100), 0, 100);
+
+    return {
+      kind: "single",
+      testId: "attachment",
+      hero: {
+        label: "나의 애착 안정 지수",
+        emoji: type.emoji,
+        title: type.name,
+        value: String(securePct),
+        valueSuffix: "%",
+        subtitle: type.tagline
+      },
+      chips: type.chips,
+      blocks: [
+        {
+          type: "text", title: "불안 " + anxietyPct + "% · 회피 " + avoidPct + "% · 표현 " + expressPct + "%",
+          body: type.summary
+        },
+        {
+          type: "bars", title: "내 애착 레이더",
+          items: [
+            { label: "불안 민감도", pct: anxietyPct, desc: anxietyHigh ? "작은 변화에도 마음이 크게 움직여요" : "상대의 속도와 내 마음을 분리해서 봐요" },
+            { label: "거리 두기(회피)", pct: avoidPct, desc: avoidHigh ? "가까워질수록 혼자만의 공간이 필요해요" : "가까워지는 게 편하고 자연스러워요" },
+            { label: "표현 온도", pct: expressPct, desc: expressHigh ? "좋으면 말로, 서운하면 그 자리에서 말해요" : "마음은 크지만 말로 꺼내는 건 서툴러요" }
+          ]
+        },
+        { type: "text", title: "연애할 때 이래요", body: type.love },
+        { type: "list", title: "내 연애 시그널", items: type.signals },
+        { type: "callout", title: "지뢰밭", tone: "warn", body: type.mine },
+        { type: "callout", title: "처방전", tone: "good", body: type.fix },
+        { type: "text", title: "찰떡 상대", body: type.match },
+        { type: "text", title: "안 맞는 유형", body: type.clash },
+        { type: "text", title: "기억할 한마디", body: type.tip }
+      ],
+      card: {
+        kind: "single",
+        kicker: "연애 애착 레이더 테스트",
+        emoji: type.emoji,
+        title: type.name,
+        subtitle: type.tagline,
+        chips: ["애착 안정 " + securePct + "%"].concat(type.chips),
+        value: String(securePct),
+        valueSuffix: "%",
+        bars: [
+          { label: "불안 민감도", pct: anxietyPct },
+          { label: "거리 두기(회피)", pct: avoidPct },
+          { label: "표현 온도", pct: expressPct }
+        ]
+      },
+      type: type,
+      anxietyPct: anxietyPct,
+      avoidPct: avoidPct,
+      expressPct: expressPct,
+      securePct: securePct
+    };
+  }
+
+  var ATTACHMENT = {
+    id: "attachment",
+    title: "연애 애착 레이더",
+    short: "애착 유형 테스트",
+    subtitle: "나는 회피형일까, 안정형일까?",
+    desc: "12문항으로 불안·회피·표현 세 축을 재서, 안정형부터 밀당 혼란형까지 8가지 연애 애착 유형 중 내 자리를 찾아요.",
+    emoji: "🧭",
+    cats: ["trend", "love"],
+    minutes: 3,
+    qcount: 12,
+    badge: "HOT",
+    questions: ATTACH_QUESTIONS,
+    compute: attachCompute
+  };
+
+  var LIST = [COUPLE, ATTACHMENT, TETO, DARK, EMBER, MANUAL];
   var BY_ID = {};
   LIST.forEach(function (t) { BY_ID[t.id] = t; });
 
@@ -1619,6 +1989,7 @@
     coupleTypes: COUPLE_TYPES,
     darkTypes: DIMS,
     manualTypes: MANUAL_TYPES,
-    tetoTypes: TETO_TYPES
+    tetoTypes: TETO_TYPES,
+    attachmentTypes: ATTACH_TYPES
   };
 });
