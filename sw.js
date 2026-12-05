@@ -1,9 +1,9 @@
 /* 이세계 사주 · 서비스 워커 */
-var VER = 'isekai-saju-v9';
+var VER = 'isekai-saju-v10';
 var SHELL = [
   './',
   './index.html',
-  './css/vn.css?v=4',
+  './css/vn.css?v=5',
   './assets/vn/atelier.webp',
   './assets/vn/lumi-warm.webp',
   './assets/vn/lumi-play.webp',
