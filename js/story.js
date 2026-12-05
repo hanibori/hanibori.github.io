@@ -2494,6 +2494,7 @@
             '<span class="wt-speck s1"></span><span class="wt-speck s2"></span><span class="wt-speck s3"></span>' +
           '</div>' +
           '<canvas class="wt-fx" id="wt-fx" aria-hidden="true"></canvas>' +
+          '<span class="wt-voice-aura" aria-hidden="true"></span>' +
           '<div class="wt-figure">' +
             '<img class="wt-char" data-layer="a" id="wt-char" style="opacity:1" src="' + cast.poses.base + '" alt="' + esc(cast.alt) + '" ' +
               'width="660" height="880" decoding="async" fetchpriority="high">' +
@@ -2508,6 +2509,7 @@
           '<span class="wt-step"><b id="wt-cur">1</b><i>/</i><span id="wt-total">' + beats.length + '</span></span>' +
           '<span class="wt-cue" id="wt-cue" aria-hidden="true">▸</span>' +
           '<div class="wt-dlg" id="wt-dlg">' +
+            '<div class="dr-voice-slot" id="wt-voice"></div>' +
             '<div class="wt-dlg-who"><b>' + esc(cast.name) + '</b><span>' + esc(opts.role || cast.role) + '</span></div>' +
             '<div class="wt-lines" id="wt-lines" aria-live="polite"></div>' +
           '</div>' +
@@ -2525,6 +2527,13 @@
     var $ = function (s) { return host.querySelector(s); };
     var cutEl = $('#wt-cut'), linesEl = $('#wt-lines'), dlgEl = $('#wt-dlg');
     var saidEl = $('#wt-said'), cueEl = $('#wt-cue'), nextEl = $('#wt-next'), jumpsEl = $('#wt-jumps'), prevEl = $('#wt-prev'), navEl = $('#wt-nav');
+
+    /* 중저음 아나운서 보이스 — 무대마다 하나. 첫 터치에 한 번 재생된다. */
+    try {
+      if (global.Voice && opts.voice) {
+        global.Voice.mountBar($('#wt-voice'), { key: opts.voice, autoplay: opts.autoplayVoice !== false });
+      }
+    } catch (e) {}
 
     /* 사용자 말 — 자리를 늘 잡아두고 투명도만 바꿔서 컷 높이가 흔들리지 않게 */
     function setSaid(text) {

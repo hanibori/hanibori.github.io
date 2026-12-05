@@ -235,6 +235,7 @@
     if (global.Ads) setTimeout(function () { global.Ads.mount(res); }, 0);
 
     renderStage(chart);
+    renderSecretLock(chart);
     renderBoard(chart);
     renderDigest(chart);
     renderReport(chart);
@@ -249,6 +250,33 @@
     }, 60);
   }
 
+  /* 시크릿 잠금 — 재백궁·대한·유년을 한 장에 */
+  function renderSecretLock(chart) {
+    var host = $('#zw-lock');
+    if (!host || !global.Dreamy || !global.Dreamy.lockHTML) return;
+    var d = Z.digest(chart);
+    var y0 = d.years && d.years[0], y1 = d.years && d.years[1];
+    host.innerHTML = global.Dreamy.lockHTML({
+      kicker: 'SECRET PALACE · 잠금',
+      title: '네 재백궁에서 돈이 새는 자리',
+      lead: '열두 칸 중 딱 한 칸이 돈의 구멍이야. 그 칸과 지금 대한, 2027 유년을 겹쳐서 볼게.',
+      lines: [
+        '명궁과 재백궁이 부딪히는 자리',
+        '지금 대한이 끝나고 다음 판이 열리는 나이',
+        '2027년에 새로 붙는 사화'
+      ],
+      secretTitle: '이 명반만의 시크릿 타이밍',
+      secretItems: [
+        '지금 대한 — ' + d.dahan,
+        y0 ? (y0.year + ' — ' + y0.line) : '',
+        y1 ? (y1.year + ' — ' + y1.line) : '',
+        '조심할 자리 — ' + (d.warn && d.warn[0] ? d.warn[0] : '명궁 삼방의 살성부터')
+      ].filter(Boolean),
+      voiceKey: 'lock-total'
+    });
+    global.Dreamy.bindLocks(host);
+  }
+
   function renderStage(chart) {
     var host = $('#zw-stage');
     host.innerHTML = '';
@@ -259,6 +287,7 @@
         cast: story.cast,
         role: story.role,
         beats: story.beats,
+        voice: 'ziwei',
         onAction: function (runKey) {
           if (runKey === 'chart') scrollTo('#zw-board-sec');
           else if (runKey === 'report') scrollTo('#zw-report');

@@ -1,0 +1,872 @@
+/* ============================================================
+   운세도사 · 몽환 달빛 · 3D 글래스 테마 레이어 (dreamy.css)
+   - 깊은 네이비 · 실버 미스트 · 페리윙클 오로라
+   - 다층 다크 글래스모피즘 · 프리즘 보더 · 3D 입체감
+   - 달빛/안개 앰비언트 · 보이스 파형 · 프리뷰 잠금 카드
+   ※ style.css 뒤에 로드되어 팔레트와 표면만 덧입힌다. 레이아웃은 건드리지 않는다.
+   ============================================================ */
+
+:root {
+  --ink: #05070f;
+  --ink-2: #070b18;
+  --ink-3: #0a1022;
+  --card: rgba(18, 25, 46, 0.62);
+  --card-2: rgba(26, 35, 62, 0.5);
+  --line: rgba(174, 194, 255, 0.17);
+  --line-soft: rgba(196, 210, 255, 0.08);
+  --gold: #b6c6f2;
+  --gold-2: #eaf0ff;
+  --gold-dim: #7686ad;
+  --cream: #eef2ff;
+  --text: #e2e8f8;
+  --muted: #a6b2cf;
+  --muted-2: #7b87a6;
+  --mok: #7fc9b0;
+  --hwa: #e28a9c;
+  --to: #d6c39a;
+  --geum: #c3cee6;
+  --su: #8fb4f0;
+  --radius: 20px;
+  --radius-sm: 13px;
+  --shadow: 0 22px 54px rgba(2, 5, 16, 0.58);
+  --glass: linear-gradient(158deg, rgba(22, 30, 56, 0.74), rgba(11, 16, 32, 0.66));
+  --prism: linear-gradient(142deg, rgba(198, 216, 255, 0.42), rgba(255, 255, 255, 0.05) 34%, rgba(168, 150, 255, 0.34) 68%, rgba(198, 216, 255, 0.28));
+  --moon: #eef4ff;
+  --aurora: rgba(150, 170, 255, 0.4);
+}
+
+html { scrollbar-color: rgba(160, 180, 230, 0.3) transparent; }
+
+body {
+  background: #04060d;
+  color: var(--text);
+}
+
+body::before {
+  background:
+    radial-gradient(900px 600px at 82% -8%, rgba(126, 148, 230, 0.20), transparent 62%),
+    radial-gradient(760px 640px at 6% 18%, rgba(102, 126, 208, 0.16), transparent 62%),
+    radial-gradient(900px 700px at 50% 112%, rgba(148, 128, 220, 0.12), transparent 66%),
+    #04060d;
+}
+
+body::after {
+  opacity: 0.4;
+  background-image:
+    radial-gradient(rgba(214, 226, 255, 0.5) 0.7px, transparent 1px),
+    radial-gradient(rgba(190, 206, 255, 0.32) 0.6px, transparent 1px);
+  background-size: 47px 47px, 83px 83px;
+  background-position: 0 0, 23px 31px;
+  animation: drStarDrift 90s linear infinite;
+}
+@keyframes drStarDrift {
+  from { background-position: 0 0, 23px 31px; }
+  to { background-position: 0 -470px, 23px -799px; }
+}
+
+/* ---------------- 앱 프레임 ---------------- */
+.app {
+  background:
+    linear-gradient(180deg, rgba(8, 12, 26, 0.86) 0%, rgba(5, 7, 16, 0.92) 44%, rgba(4, 6, 13, 0.96) 100%);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.app::before {
+  background:
+    radial-gradient(560px 340px at 88% -4%, rgba(150, 172, 255, 0.16), transparent 70%),
+    radial-gradient(460px 420px at -6% 12%, rgba(112, 138, 220, 0.13), transparent 70%),
+    radial-gradient(420px 360px at 50% 96%, rgba(146, 126, 222, 0.10), transparent 72%);
+}
+@media (min-width: 520px) {
+  .app {
+    border-left: 1px solid rgba(180, 200, 255, 0.14);
+    border-right: 1px solid rgba(180, 200, 255, 0.14);
+    box-shadow: 0 0 110px rgba(2, 4, 14, 0.85), 0 0 60px rgba(120, 146, 230, 0.08);
+  }
+}
+
+/* ---------------- 앰비언트 : 달 · 오로라 · 안개 ---------------- */
+.dr-atmos {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dr-moon {
+  position: absolute;
+  top: -64px;
+  right: -52px;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 32%, rgba(255, 255, 255, 0.96) 0%, #e6eeff 34%, #c0cdea 58%, #8f9fc4 74%, rgba(120, 136, 180, 0) 76%);
+  filter: blur(1.2px);
+  opacity: 0.34;
+  box-shadow: 0 0 120px 40px rgba(160, 186, 255, 0.16);
+  animation: drMoonFloat 26s ease-in-out infinite;
+}
+.dr-moon::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 62% 40%, rgba(120, 136, 176, 0.24) 0 8%, transparent 9%),
+    radial-gradient(circle at 40% 62%, rgba(120, 136, 176, 0.18) 0 6%, transparent 7%),
+    radial-gradient(circle at 30% 34%, rgba(120, 136, 176, 0.14) 0 5%, transparent 6%);
+  filter: blur(2px);
+}
+.dr-aurora {
+  position: absolute;
+  inset: -18% -10% auto -10%;
+  height: 68vh;
+  background:
+    radial-gradient(58% 40% at 24% 30%, rgba(126, 150, 255, 0.34), transparent 68%),
+    radial-gradient(46% 34% at 74% 16%, rgba(176, 150, 255, 0.28), transparent 70%),
+    radial-gradient(52% 30% at 52% 44%, rgba(122, 206, 230, 0.14), transparent 72%);
+  filter: blur(38px);
+  opacity: 0.72;
+  animation: drAurora 34s ease-in-out infinite alternate;
+}
+@keyframes drAurora {
+  0% { transform: translate3d(-2%, -1%, 0) scale(1.02) rotate(-1.5deg); }
+  50% { transform: translate3d(2%, 2%, 0) scale(1.07) rotate(1.5deg); }
+  100% { transform: translate3d(-1%, 3%, 0) scale(1.03) rotate(-1deg); }
+}
+@keyframes drMoonFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-10px, 12px, 0) scale(1.03); }
+}
+.dr-mist {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  height: 44vh;
+  background:
+    radial-gradient(60% 60% at 30% 50%, rgba(170, 190, 240, 0.14), transparent 70%),
+    radial-gradient(52% 52% at 72% 58%, rgba(150, 166, 226, 0.12), transparent 72%);
+  filter: blur(26px);
+  opacity: 0.8;
+}
+.dr-mist.m1 { bottom: -12vh; animation: drMist 46s ease-in-out infinite alternate; }
+.dr-mist.m2 { bottom: 18vh; opacity: 0.45; animation: drMist 62s ease-in-out infinite alternate-reverse; }
+@keyframes drMist {
+  0% { transform: translate3d(-3%, 0, 0) scale(1.02); }
+  100% { transform: translate3d(4%, -3%, 0) scale(1.08); }
+}
+@media (max-width: 519px) {
+  .dr-moon { width: 200px; height: 200px; top: -76px; right: -64px; opacity: 0.3; }
+  .dr-aurora { height: 56vh; opacity: 0.6; }
+}
+
+/* ---------------- 유리 표면 공통 ---------------- */
+.card,
+.quick form,
+.share-box,
+.digest,
+.deep-sec,
+.zwdg,
+.zw-board,
+.bp,
+.theme-banner,
+.saju-fold,
+.faq details,
+.ilju-grid .cell {
+  position: relative;
+  background: var(--glass);
+  border: 1px solid rgba(180, 200, 255, 0.14);
+  box-shadow: 0 20px 46px rgba(2, 5, 16, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.18);
+  backdrop-filter: blur(18px) saturate(1.18);
+}
+.card::before,
+.quick form::before,
+.share-box::before,
+.digest::before,
+.zwdg::before,
+.zw-board::before,
+.bp::before,
+.theme-banner::before,
+.saju-fold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--prism);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 3;
+}
+.card > *, .quick form > *, .digest > *, .zwdg > * { position: relative; z-index: 1; }
+.quick form { border-radius: 22px; padding: 16px 14px 15px; }
+.card { border-radius: 20px; }
+
+/* 상단 바 · 탭바 · 칩바 */
+.appbar, .rbar {
+  background: linear-gradient(180deg, rgba(8, 12, 26, 0.86), rgba(7, 10, 22, 0.72));
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+  border-bottom: 1px solid rgba(184, 202, 255, 0.10);
+}
+.appbar::after {
+  background: linear-gradient(90deg, transparent, rgba(186, 204, 255, 0.42), transparent);
+  opacity: 0.8;
+}
+.free-pill {
+  background: linear-gradient(150deg, #e8eeff, #b2c3ee 62%, #93a6d8);
+  color: #0a1226;
+  box-shadow: 0 4px 16px rgba(140, 164, 235, 0.3);
+}
+.brand-mark {
+  background:
+    radial-gradient(circle at 34% 30%, rgba(240, 246, 255, 0.96) 0%, rgba(198, 214, 255, 0.62) 42%, rgba(122, 146, 212, 0.24) 70%, rgba(90, 110, 170, 0.02) 100%);
+  border: 1px solid rgba(198, 216, 255, 0.34);
+  box-shadow: 0 0 18px rgba(150, 176, 255, 0.34), inset 0 0 14px rgba(210, 226, 255, 0.26);
+  color: #eef4ff;
+  overflow: hidden;
+}
+.brand-mark svg { width: 18px; height: 18px; display: block; }
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  width: 2.5px; height: 2.5px;
+  border-radius: 50%;
+  top: 6px; right: 7px;
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgba(226, 238, 255, 0.9);
+  animation: drTwinkle 4.2s ease-in-out infinite;
+}
+@keyframes drTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+.brand { letter-spacing: -0.02em; }
+
+.chipbar {
+  background: linear-gradient(180deg, rgba(6, 9, 19, 0.9), rgba(6, 9, 19, 0.62));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.chip-btn {
+  border: 1px solid rgba(180, 200, 255, 0.10);
+  background: rgba(255, 255, 255, 0.025);
+  color: rgba(206, 218, 244, 0.74);
+  transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.chip-btn.on {
+  color: #f2f6ff;
+  border-color: rgba(190, 208, 255, 0.46);
+  background: linear-gradient(160deg, rgba(150, 172, 240, 0.26), rgba(96, 116, 186, 0.18));
+  box-shadow: 0 6px 20px rgba(110, 136, 216, 0.28), inset 0 1px 0 rgba(230, 240, 255, 0.24);
+}
+.chips .chip, .chip {
+  border-color: rgba(182, 200, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(216, 226, 248, 0.88);
+}
+.seg {
+  border: 1px solid rgba(182, 200, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+.seg button.on {
+  background: linear-gradient(160deg, rgba(170, 190, 250, 0.34), rgba(96, 118, 190, 0.24));
+  color: #f2f6ff;
+  box-shadow: inset 0 1px 0 rgba(240, 246, 255, 0.3), 0 4px 14px rgba(90, 116, 196, 0.28);
+}
+
+/* 버튼 */
+.btn-primary {
+  background: linear-gradient(150deg, #e9efff 0%, #bcccf6 46%, #93a6dd 100%);
+  color: #0a1226;
+  border: 1px solid rgba(226, 236, 255, 0.5);
+  box-shadow: 0 16px 38px rgba(96, 124, 206, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  top: -60%; left: -30%;
+  width: 40%; height: 220%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: rotate(14deg);
+  animation: drSheen 5.6s ease-in-out infinite;
+}
+@keyframes drSheen {
+  0%, 62% { left: -40%; opacity: 0; }
+  70% { opacity: 0.9; }
+  88%, 100% { left: 120%; opacity: 0; }
+}
+.btn-primary:hover { color: #081020; box-shadow: 0 20px 46px rgba(104, 132, 214, 0.42); }
+.btn-ghost {
+  border: 1px solid rgba(182, 200, 255, 0.18);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(226, 234, 252, 0.9);
+}
+.btn-ghost:hover { border-color: rgba(198, 214, 255, 0.4); background: rgba(180, 200, 255, 0.08); color: #fff; }
+
+/* 하단 탭바 */
+.tabbar {
+  background: linear-gradient(180deg, rgba(8, 11, 23, 0.72), rgba(6, 8, 17, 0.94));
+  border-top: 1px solid rgba(184, 202, 255, 0.1);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+.tabbar::before { background: linear-gradient(90deg, transparent, rgba(186, 204, 255, 0.3), transparent); }
+.tabbar a.on svg { stroke: #dbe6ff; filter: drop-shadow(0 0 10px rgba(160, 186, 255, 0.65)); }
+.tabbar a.on { color: #eef3ff; }
+
+/* ---------------- 3D : 포스터 · 카드 ---------------- */
+.hp-card {
+  border: 1px solid rgba(196, 214, 255, 0.2);
+  border-radius: 24px;
+  background: #070a14;
+  box-shadow: 0 26px 58px rgba(2, 5, 16, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.045) inset, 0 24px 60px rgba(96, 124, 206, 0.1);
+  transform: perspective(1000px) rotateX(calc(var(--py, 0) * -2.4deg)) rotateY(calc(var(--px, 0) * 3.2deg));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s;
+  will-change: transform;
+}
+.hp-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(46% 36% at calc(50% + var(--px, 0) * 34%) calc(24% + var(--py, 0) * 24%),
+    rgba(226, 238, 255, 0.22), rgba(226, 238, 255, 0.05) 42%, transparent 68%);
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+.hp-card .hp-art { filter: saturate(0.92) contrast(1.04) brightness(1.02); }
+.hp-veil {
+  background:
+    linear-gradient(180deg, rgba(4, 6, 14, 0.62) 0%, rgba(4, 6, 14, 0.02) 26%, rgba(5, 7, 15, 0) 42%, rgba(5, 7, 16, 0.55) 66%, rgba(5, 7, 16, 0.94) 88%, #05070f 100%),
+    radial-gradient(66% 42% at 80% 14%, rgba(170, 192, 255, 0.24), transparent 72%);
+}
+.hp-rank {
+  background: linear-gradient(150deg, #e6eeff, #a9bcee);
+  color: #0a1226;
+  box-shadow: 0 6px 18px rgba(120, 148, 224, 0.36);
+  font-weight: 800;
+}
+.hp-cta {
+  background: linear-gradient(150deg, rgba(238, 244, 255, 0.96), rgba(184, 202, 246, 0.9) 58%, rgba(146, 166, 216, 0.9));
+  color: #0a1226;
+  box-shadow: 0 14px 32px rgba(96, 124, 206, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(230, 240, 255, 0.4);
+}
+.hp-kicker { color: rgba(206, 222, 255, 0.92); letter-spacing: 0.12em; text-shadow: 0 0 18px rgba(130, 160, 255, 0.5); }
+.hp-title { color: #f5f8ff; text-shadow: 0 8px 30px rgba(12, 20, 44, 0.9); }
+.hp-line { color: rgba(224, 234, 255, 0.78); }
+
+.pcard {
+  border: 1px solid rgba(190, 208, 255, 0.14);
+  border-radius: 17px;
+  background: #070a14;
+  transform: perspective(760px) rotateX(calc(var(--py, 0) * -3deg)) rotateY(calc(var(--px, 0) * 4deg));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.3s;
+  box-shadow: 0 14px 32px rgba(2, 5, 16, 0.5);
+}
+.pcard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(52% 40% at calc(50% + var(--px, 0) * 38%) calc(22% + var(--py, 0) * 26%),
+    rgba(224, 236, 255, 0.2), transparent 66%);
+  mix-blend-mode: screen;
+}
+.pcard .pcard-art { filter: saturate(0.9) brightness(1.02); }
+.pcard:hover { border-color: rgba(198, 214, 255, 0.4); box-shadow: 0 20px 44px rgba(2, 5, 16, 0.6), 0 0 26px rgba(120, 148, 230, 0.18); }
+.pcard-glyph { display: none; }
+.pcard-badge .badge.best, .pcard-badge .badge.pop, .pcard-badge .badge.rec {
+  background: rgba(10, 16, 32, 0.62);
+  border: 1px solid rgba(200, 216, 255, 0.4);
+  color: #eaf0ff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(2, 6, 18, 0.4);
+}
+
+/* 테마 배너 — 한자 대신 달빛 문양 */
+.theme-banner { border-radius: 20px; overflow: hidden; }
+.tb-glyph { display: none; }
+.theme-banner::after {
+  content: '☾';
+  position: absolute;
+  right: 12px;
+  top: 6px;
+  font-size: 46px;
+  line-height: 1;
+  color: rgba(196, 214, 255, 0.26);
+  text-shadow: 0 0 26px rgba(150, 176, 255, 0.5);
+  pointer-events: none;
+}
+.theme-banner .tb-cat { color: rgba(200, 216, 255, 0.72); }
+.theme-banner .tb-name { color: #f3f7ff; }
+
+/* 오행 게이지 · 원국표 입체감 */
+.elem-track {
+  height: 9px;
+  background: rgba(8, 12, 24, 0.7);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.elem-fill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 58%);
+  box-shadow: 0 0 14px currentColor, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.pillars { perspective: 900px; }
+.pillars .pillar, .pillars > * {
+  border-color: rgba(190, 208, 255, 0.16);
+  background: linear-gradient(165deg, rgba(26, 35, 62, 0.72), rgba(10, 15, 30, 0.7));
+  box-shadow: 0 14px 30px rgba(2, 5, 16, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* ---------------- 무대 : 살아 있는 캐릭터 모션 ---------------- */
+.wt-cut {
+  border: 1px solid rgba(176, 198, 255, 0.18);
+  box-shadow:
+    0 30px 70px rgba(2, 5, 16, 0.72),
+    0 0 0 1px rgba(190, 210, 255, 0.08) inset,
+    0 0 70px rgba(112, 140, 220, 0.16);
+}
+.wt-char {
+  animation: drBreathe 7.2s ease-in-out infinite;
+  scale: 1;
+  translate: 0 0;
+  will-change: scale, translate;
+}
+.wt-char[data-layer="b"] { animation-delay: -3.4s; }
+@keyframes drBreathe {
+  0%, 100% { scale: 1; translate: 0 0; }
+  38% { scale: 1.014; translate: 0 -0.5%; }
+  62% { scale: 1.008; translate: 0.4% -0.2%; }
+}
+/* 얼굴 쪽에 아주 옅은 달빛 글린트 — 눈이 살아 있는 느낌 */
+.wt-figure::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  width: 58%;
+  aspect-ratio: 1.25;
+  transform: translate(-50%, 0);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(214, 230, 255, 0.16), transparent 72%);
+  filter: blur(8px);
+  mix-blend-mode: screen;
+  opacity: calc(0.5 + var(--voice, 0) * 0.5);
+  animation: drGlint 6.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+@keyframes drGlint {
+  0%, 100% { opacity: 0.34; transform: translate(-50%, 0) scale(0.98); }
+  46% { opacity: 0.62; transform: translate(-50%, -1.2%) scale(1.03); }
+}
+/* 목소리에 맞춰 맥동하는 달빛 아우라 링 */
+.wt-voice-aura {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: 64%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1px solid rgba(196, 216, 255, 0.28);
+  box-shadow:
+    0 0 24px rgba(160, 186, 255, calc(0.14 + var(--voice, 0) * 0.36)),
+    inset 0 0 30px rgba(150, 176, 255, calc(0.08 + var(--voice, 0) * 0.22));
+  opacity: calc(0.34 + var(--voice, 0) * 0.66);
+  transform-origin: 50% 60%;
+  scale: calc(1 + var(--voice, 0) * 0.08);
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.12s linear, scale 0.12s linear;
+}
+.wt-dlg {
+  background: linear-gradient(160deg, rgba(14, 20, 38, 0.72), rgba(8, 12, 24, 0.66));
+  border: 1px solid rgba(200, 216, 255, 0.16);
+  box-shadow: 0 18px 40px rgba(2, 5, 16, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  backdrop-filter: blur(20px) saturate(1.25);
+}
+.wt-dlg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--prism);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.wt-dlg-who b { color: #dbe6ff; }
+.wt-line { color: #eef3ff; }
+.wt-line + .wt-line { color: rgba(226, 236, 255, 0.82); }
+.wt-line em { color: #cfe0ff; }
+.wt-line.pop { animation: drLineIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0s); }
+@keyframes drLineIn {
+  from { opacity: 0; translate: 0 10px; filter: blur(4px); }
+  to { opacity: 1; translate: 0 0; filter: blur(0); }
+}
+.wt-next {
+  border: 1px solid rgba(198, 214, 255, 0.34);
+  background: linear-gradient(160deg, rgba(140, 164, 236, 0.2), rgba(70, 90, 156, 0.14));
+  color: #eaf0ff;
+  box-shadow: 0 10px 24px rgba(70, 96, 176, 0.2), inset 0 1px 0 rgba(230, 240, 255, 0.2);
+}
+.wt-next:hover { background: rgba(170, 190, 255, 0.16); }
+.wt-prev { border-color: rgba(190, 208, 255, 0.14); color: rgba(214, 226, 250, 0.8); }
+.wt-bar i { background: linear-gradient(90deg, rgba(190, 208, 255, 0.7), rgba(230, 240, 255, 0.9)); box-shadow: 0 0 10px rgba(150, 176, 255, 0.6); }
+
+/* 무대 무드 팔레트 — 금색 점집 톤을 달빛 팔레트로 */
+.wt-cut,
+.wt-cut[data-mood="night"] { --sky-a: #080c1c; --sky-b: #22305c; --sky-c: #04060f; --orb: #f2f6ff; --orb-2: rgba(170, 192, 255, 0.34); }
+.wt-cut[data-mood="gold"] { --sky-a: #0c1024; --sky-b: #3a3560; --sky-c: #06080f; --orb: #f6efdd; --orb-2: rgba(214, 200, 255, 0.32); }
+.wt-cut[data-mood="dawn"] { --sky-a: #120e22; --sky-b: #4a2f4a; --sky-c: #080612; --orb: #ffe2d2; --orb-2: rgba(255, 170, 180, 0.26); }
+.wt-cut[data-mood="crimson"] { --sky-a: #120612; --sky-b: #3c1630; --sky-c: #08040a; --orb: #ffb9c4; --orb-2: rgba(230, 90, 130, 0.22); }
+.wt-cut[data-mood="rose"] { --sky-a: #140a18; --sky-b: #3e2044; --sky-c: #09050d; --orb: #ffd0e4; --orb-2: rgba(226, 140, 190, 0.24); }
+.wt-cut[data-mood="sand"] { --sky-a: #100e14; --sky-b: #38304a; --sky-c: #07060b; --orb: #f4ecdc; --orb-2: rgba(210, 196, 230, 0.24); }
+.wt-cut[data-mood="jade"] { --sky-a: #05121a; --sky-b: #123a44; --sky-c: #03080d; --orb: #d8f4f2; --orb-2: rgba(120, 208, 200, 0.2); }
+.wt-cut[data-mood="blue"] { --sky-a: #050b1c; --sky-b: #142a54; --sky-c: #03050c; --orb: #dcebff; --orb-2: rgba(120, 166, 235, 0.28); }
+.wt-halo { background: radial-gradient(circle, rgba(226, 238, 255, 0.3) 0%, var(--orb-2) 42%, transparent 70%); }
+.wt-beams {
+  background:
+    linear-gradient(102deg, transparent 30%, rgba(222, 234, 255, 0.09) 34%, transparent 40%),
+    linear-gradient(96deg, transparent 52%, rgba(222, 234, 255, 0.06) 56%, transparent 62%);
+}
+
+/* ---------------- 보이스 바 ---------------- */
+.dr-voice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 8px;
+  padding: 7px 9px 7px 7px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, rgba(26, 36, 66, 0.66), rgba(10, 15, 30, 0.58));
+  border: 1px solid rgba(196, 214, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px rgba(2, 5, 16, 0.36);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  overflow: hidden;
+}
+.dr-voice::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--prism);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.dr-voice-play {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(214, 228, 255, 0.4);
+  background: radial-gradient(circle at 34% 28%, rgba(236, 244, 255, 0.92), rgba(168, 188, 240, 0.6) 62%, rgba(110, 132, 200, 0.4));
+  color: #0a1226;
+  box-shadow: 0 6px 16px rgba(96, 124, 206, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  padding: 0;
+}
+.dr-voice-play svg { width: 13px; height: 13px; fill: currentColor; }
+.dr-voice-play .ic-pause { display: none; }
+.dr-voice.is-playing .dr-voice-play .ic-play { display: none; }
+.dr-voice.is-playing .dr-voice-play .ic-pause { display: block; }
+.dr-voice-mid { flex: 1 1 auto; min-width: 0; }
+.dr-voice-label {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: rgba(198, 214, 250, 0.72);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dr-voice-label b { color: #e2ebff; font-weight: 700; letter-spacing: 0.02em; }
+.dr-voice-wave {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 15px;
+}
+.dr-voice-wave i {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(224, 236, 255, 0.9), rgba(150, 176, 240, 0.5));
+  transform: scaleY(0.22);
+  transform-origin: 50% 50%;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.dr-voice.is-playing .dr-voice-wave i {
+  opacity: 1;
+  animation: drWave 1.05s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.075s);
+}
+@keyframes drWave {
+  0% { transform: scaleY(0.2); }
+  55% { transform: scaleY(calc(0.4 + var(--voice, 0.3) * 0.6)); }
+  100% { transform: scaleY(0.28); }
+}
+.dr-voice-mute {
+  flex: 0 0 auto;
+  width: 24px; height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(190, 208, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(200, 214, 246, 0.7);
+  cursor: pointer;
+  padding: 0;
+}
+.dr-voice-mute svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.dr-voice-mute[aria-pressed="true"] { color: rgba(255, 176, 186, 0.9); border-color: rgba(255, 170, 180, 0.3); }
+.dr-voice.is-playing { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 26px rgba(70, 100, 186, 0.24); }
+
+/* ---------------- 프리뷰 잠금 카드 ---------------- */
+.dr-lock {
+  position: relative;
+  margin: 14px 0 4px;
+  padding: 18px 16px 16px;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(140, 166, 245, 0.2), transparent 62%),
+    linear-gradient(158deg, rgba(24, 33, 62, 0.8), rgba(9, 13, 28, 0.82));
+  border: 1px solid rgba(196, 214, 255, 0.24);
+  box-shadow: 0 26px 60px rgba(2, 5, 16, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 50px rgba(110, 140, 226, 0.12);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+  isolation: isolate;
+}
+.dr-lock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--prism);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 4;
+}
+.dr-lock::after {
+  content: '';
+  position: absolute;
+  right: -46px;
+  top: -62px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(206, 224, 255, 0.22), transparent 66%);
+  filter: blur(4px);
+  pointer-events: none;
+  animation: drMoonFloat 18s ease-in-out infinite;
+}
+.dr-lock > * { position: relative; z-index: 2; }
+.dr-lock-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: rgba(196, 214, 255, 0.82);
+  margin-bottom: 7px;
+}
+.dr-lock-kicker::before {
+  content: '☾';
+  font-size: 13px;
+  color: #e6efff;
+  text-shadow: 0 0 12px rgba(160, 190, 255, 0.8);
+}
+.dr-lock h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.32;
+  letter-spacing: -0.03em;
+  color: #f4f8ff;
+}
+.dr-lock-lead {
+  margin: 0 0 12px;
+  font-size: 12.6px;
+  line-height: 1.66;
+  color: rgba(214, 226, 252, 0.76);
+  word-break: keep-all;
+}
+.dr-lock-lines { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 7px; }
+.dr-lock-lines li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: rgba(228, 236, 255, 0.9);
+  word-break: keep-all;
+}
+.dr-lock-lines li i {
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: rgba(178, 198, 250, 0.66);
+}
+.dr-lock-secret {
+  position: relative;
+  padding: 12px 13px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, rgba(16, 23, 44, 0.72), rgba(9, 13, 26, 0.6));
+  border: 1px solid rgba(190, 208, 255, 0.14);
+  transition: filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dr-lock-secret h4 {
+  margin: 0 0 7px;
+  font-size: 12.4px;
+  letter-spacing: 0.01em;
+  color: #dfe9ff;
+}
+.dr-lock-secret ul { margin: 0; padding-left: 15px; }
+.dr-lock-secret li {
+  font-size: 12.4px;
+  line-height: 1.72;
+  color: rgba(220, 231, 255, 0.86);
+  word-break: keep-all;
+}
+.dr-lock-secret li + li { margin-top: 4px; }
+.dr-lock-secret b { color: #f2f7ff; }
+.dr-lock.locked .dr-lock-secret {
+  filter: blur(7.5px) saturate(0.7);
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.9;
+  max-height: 150px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  transition: max-height 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dr-lock.locked .dr-lock-secret::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(8, 12, 26, 0.06), rgba(8, 12, 26, 0.5)),
+    repeating-linear-gradient(115deg, rgba(200, 218, 255, 0.05) 0 2px, transparent 2px 9px);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+}
+.dr-lock.locked .dr-lock-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #eaf1ff;
+  background: rgba(10, 16, 34, 0.62);
+  border: 1px solid rgba(204, 220, 255, 0.34);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+  z-index: 3;
+  box-shadow: 0 8px 22px rgba(2, 6, 18, 0.5);
+}
+.dr-lock:not(.locked) .dr-lock-hint { display: none; }
+.dr-lock-btn {
+  width: 100%;
+  margin-top: 12px;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid rgba(226, 236, 255, 0.5);
+  background: linear-gradient(150deg, #eaf1ff, #bccdf6 52%, #95a9e2);
+  color: #0a1226;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(96, 124, 206, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: transform 0.18s, box-shadow 0.25s, opacity 0.3s;
+}
+.dr-lock-btn:hover { transform: translateY(-1px); box-shadow: 0 18px 40px rgba(110, 136, 220, 0.42); }
+.dr-lock-btn:active { transform: translateY(0) scale(0.995); }
+.dr-lock.unlocking .dr-lock-secret { filter: blur(0); }
+.dr-lock.unlocked .dr-lock-btn {
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(214, 228, 255, 0.72);
+  border-color: rgba(190, 208, 255, 0.2);
+  box-shadow: none;
+  cursor: default;
+}
+.dr-lock-foot {
+  margin: 9px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: rgba(178, 194, 232, 0.56);
+}
+
+/* ---------------- 스크롤 등장 ---------------- */
+.dr-reveal { opacity: 0; transform: translate3d(0, 18px, 0); transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.dr-reveal.dr-in { opacity: 1; transform: none; }
+
+/* ---------------- 접근성 · 성능 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .dr-moon, .dr-aurora, .dr-mist, body::after { animation: none !important; }
+  .wt-char, .wt-figure::after, .dr-voice-wave i, .btn-primary::after { animation: none !important; }
+  .dr-reveal { opacity: 1; transform: none; transition: none; }
+  .hp-card, .pcard { transform: none; }
+}
+
+/* ---------------- 가독성 미세 조정 ---------------- */
+.sec-kicker, .row-kicker, .report-kicker { color: rgba(186, 204, 255, 0.82); }
+.row-sub, .sec-head p, .feed-sec p.note { color: rgba(190, 202, 226, 0.78); }
+.pcard-name { color: #eef4ff; }
+.pcard-line { color: rgba(198, 210, 236, 0.72); }
+.qh-sub, .quick-note { color: rgba(174, 188, 216, 0.72); }
+.steps li p, .faq p { color: rgba(196, 208, 232, 0.8); }
+.app-foot p { color: rgba(168, 182, 210, 0.66); }

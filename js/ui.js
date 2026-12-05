@@ -17,6 +17,26 @@
   var PROFILE_KEY = 'saju-profile';
   var pendingTheme = null;
 
+
+  /* ---------- 몽환 레이어 : 보이스 키 · 잠금 카드 ---------- */
+  var VOICE_BY_CAT = { jeontong: 'total', love: 'love', money: 'money', packpok: 'packpok', newyear: 'newyear' };
+  function voiceKeyFor(themeKey) {
+    if (!themeKey || !T || !T.map || !T.map[themeKey]) return 'total';
+    return VOICE_BY_CAT[T.map[themeKey].cat] || 'total';
+  }
+  function lockBlockHTML(o) {
+    return (global.Dreamy && global.Dreamy.lockHTML) ? global.Dreamy.lockHTML(o) : '';
+  }
+  function firstLine(s) {
+    var t = String(s || '');
+    var cut = t.search(/[.。!?]\s/);
+    if (cut > 8) t = t.slice(0, cut + 1);
+    return t.slice(0, 64);
+  }
+  function listMonths(arr) {
+    return (arr || []).map(function (m) { return m.m + '월'; }).join('·');
+  }
+
   /* 풀이는 전용 전체화면 페이지(result.html)에서 연다 — 홈에는 결과 무대를 두지 않는다 */
   function goResult(key) {
     location.href = 'result.html' + (key ? '?theme=' + encodeURIComponent(key) : '');
@@ -387,7 +407,52 @@
 
     /* 📋 내 사주 종합정리본 — 컷 바로 아래에 펼쳐서 보여준다 */
     var digest = F.digest ? F.digest(chart, themeKey) : null;
-    if (digest) html += digestHTML(digest, chart, secs.length);
+    if (digest) {
+      var catKey = theme ? theme.cat : 'jeontong';
+      var LOCK_COPY = {
+        jeontong: {
+          title: '네가 조심해야 할 달은 따로 있어',
+          lead: '사주는 좋고 나쁨보다 때가 먼저야. 문이 열리는 달과 닫히는 달부터 볼게.'
+        },
+        love: {
+          title: '인연이 끊기는 달, 다시 이어지는 달',
+          lead: '끌림은 이유가 있고, 헤어짐도 달이 있어. 네 사주에 적힌 그 구간이야.'
+        },
+        money: {
+          title: '돈이 새는 진짜 구멍은 여기야',
+          lead: '버는 힘보다 새는 자리를 먼저 막아야 해. 이 사주는 딱 한 군데에서 새.'
+        },
+        packpok: {
+          title: '네가 평생 반복한 그 패턴',
+          lead: '이 다음부터는 좀 아플 거야. 그래도 피하는 법을 알면 끝나는 얘기야.'
+        },
+        newyear: {
+          title: '2027, 딱 두 달만 조심하면 돼',
+          lead: '정미년의 문은 넓게 열려. 어디서 뛰고 어디서 멈출지, 달로 갈라서 볼게.'
+        }
+      };
+      var lc = LOCK_COPY[catKey] || LOCK_COPY.jeontong;
+      var t = digest.timing;
+      html += lockBlockHTML({
+        kicker: 'SECRET TIMING · 잠금',
+        title: lc.title,
+        lead: lc.lead,
+        lines: [
+          '이 사주에서 뛸 달과 조심할 달이 갈린다',
+          '지금 대운이 어디까지 왔는지',
+          '2027년, 네 자리에 들어오는 기운'
+        ],
+        secretTitle: '이 사주만의 시크릿 타이밍',
+        secretItems: [
+          t.months,
+          t.now + ' — ' + t.nowText,
+          t.y2027,
+          '지금 할 것 — ' + firstLine((t.do || [])[0]) + ' / 피할 것 — ' + firstLine((t.dont || [])[0])
+        ],
+        voiceKey: 'lock-' + catKey
+      });
+      html += digestHTML(digest, chart, secs.length);
+    }
 
     /* 사주 원국 · 심층 리포트는 접이식 패널로 아래에 따로 보관한다 */
     var pillarPreview = [chart.pillars.year, chart.pillars.month, chart.pillars.day, chart.pillars.hour]
@@ -555,6 +620,7 @@
           cast: story.cast,
           role: story.role,
           beats: story.beats,
+          voice: voiceKeyFor(themeKey),
           onAction: function (run) {
             if (run === 'card') saveCard(chart);
             else if (run === 'share') shareOrCopy('index', sajuShareText(chart));
@@ -1529,6 +1595,23 @@
         '<span class="chip">음양 ' + (ca.dayMaster.yang !== cb.dayMaster.yang ? '다름' : '같음') + '</span>' +
         '</div></div>';
 
+      /* 시크릿 잠금 — 두 사람이 제일 궁금한 '오래 가는 조건'과 '어긋나는 자리' */
+      html += lockBlockHTML({
+        kicker: 'SECRET CHEMISTRY · 잠금',
+        title: '우리 사이, 오래 가는 조건',
+        lead: '점수는 참고고, 진짜는 어디서 부딪히고 어떻게 풀지야. 아래에 그 자리만 적어뒀어.',
+        lines: [
+          '두 사람이 반복해서 부딪히는 지점',
+          '이 관계가 끊기기 쉬운 순간',
+          '지금 말해두면 달라지는 한 가지'
+        ],
+        secretTitle: '이 두 사람만의 시크릿 케미',
+        secretItems: r.notes.slice(1, 4).map(function (n) { return n.text; }).concat([
+          '안정도 ' + r.gauges[3].value + ' · 대화 ' + r.gauges[1].value + ' — ' + (r.gauges[3].value < 62 ? '생활 규칙을 먼저 정하면 훨씬 편해져.' : '생활 리듬은 잘 맞는 편이야. 돈 얘기만 미루지 마.')
+        ]),
+        voiceKey: 'lock-love'
+      });
+
       /* 애드센스: 점수 카드와 리포트 사이 광고 자리 (js/ads.js enabled=true + 슬롯 ID 입력 시 표시) */
       html += '<div class="ad-slot" data-ad-key="compat"></div>';
 
@@ -1570,6 +1653,7 @@
           host: qs('#compat-stage'),
           cast: story.cast,
           beats: story.beats,
+          voice: 'compat',
           onAction: function (run) {
             if (run === 'report') setReport(true);
             else if (run === 'share') { var sb = qs('#compat-share'); if (sb) sb.click(); }
@@ -1701,6 +1785,26 @@
         '<span class="chip">' + (c.daeun.current ? '대운 ' + c.daeun.current.ganzi : '대운 전') + '</span>' +
         '</div></div>';
 
+      /* 시크릿 잠금 — 2027년에 딱 두 달, 뛸 달과 버틸 달 */
+      var spendTop = (r.spendMonths || [])[0];
+      html += lockBlockHTML({
+        kicker: 'SECRET 2027 · 잠금',
+        title: '2027년, 딱 두 달만 조심하면 돼',
+        lead: '정미년은 문이 넓게 열리는 해야. 대신 새는 달이 정해져 있어. 그 달만 피하면 돼.',
+        lines: [
+          '돈이 들어오는 달과 새는 달',
+          '인연이 붙는 달, 정리되는 달',
+          '가장 조심해야 할 그 달'
+        ],
+        secretTitle: '이 사주에 들어오는 2027 시크릿 타이밍',
+        secretItems: [
+          '돈이 트이는 달 — ' + (listMonths(r.moneyMonths) || '아직 없음') + ' / 지출 주의 — ' + (listMonths(r.spendMonths) || '없음'),
+          '인연이 붙는 달 — ' + (listMonths(r.loveMonths) || '없음'),
+          spendTop ? ('가장 조심할 달 — ' + spendTop.m + '월 · ' + spendTop.keyword + '. 큰 지출과 계약은 이 달만 넘기면 돼.') : '이 사주는 2027년 지출 충돌이 크지 않아. 대신 벌어들인 걸 굴리는 쪽에 힘을 써.'
+        ],
+        voiceKey: 'lock-newyear'
+      });
+
       /* 애드센스: 흐름 지수 카드와 리포트 사이 광고 자리 */
       html += '<div class="ad-slot" data-ad-key="newyear"></div>';
 
@@ -1740,6 +1844,7 @@
           host: qs('#newyear-stage'),
           cast: story.cast,
           beats: story.beats,
+          voice: 'newyear',
           onAction: function (run) {
             if (run === 'report') setReport(true);
             else if (run === 'share') { var sb = qs('#ny-share'); if (sb) sb.click(); }

@@ -1,0 +1,25 @@
+{
+  "name": "이세계 사주 — 무료 사주풀이",
+  "short_name": "이세계사주",
+  "description": "이세계 점술가 루미가 읽어주는 참여형 사주풀이. 총운·연애·재물·팩폭·2027·궁합·자미두수.",
+  "lang": "ko-KR",
+  "dir": "ltr",
+  "start_url": "./index.html?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#07040d",
+  "theme_color": "#0b0714",
+  "categories": ["lifestyle", "entertainment"],
+  "icons": [
+    { "src": "assets/vn/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/vn/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/vn/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "연애·도화", "url": "./index.html?room=love" },
+    { "name": "재물·직업", "url": "./index.html?room=money" },
+    { "name": "2027 대운", "url": "./index.html?room=newyear" }
+  ]
+}
