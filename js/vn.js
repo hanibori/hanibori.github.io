@@ -388,9 +388,10 @@
       '<button type="button" class="eb" id="end-share">결과 공유</button>' +
       '<button type="button" class="eb" id="end-report">정밀 리포트 보기</button>' +
       '</div>' +
-      '<p class="end-hint">기록 ' + rec + '개 · 신뢰도 ' + VN.trust + '%</p>' +
+      '<p class="end-hint">기록 ' + rec + '개 · 신뢰도 ' + VN.trust + '% <button type="button" class="end-rec" id="end-rec">기록 보기</button></p>' +
       '</div>';
-    var again = $('#end-again'), share = $('#end-share'), report = $('#end-report');
+    var again = $('#end-again'), share = $('#end-share'), report = $('#end-report'), recBtn = $('#end-rec');
+    if (recBtn) recBtn.addEventListener('click', function (e) { e.stopPropagation(); openRecords(); });
     if (again) again.addEventListener('click', function () { box.hidden = true; box.classList.remove('on'); openChapterSelect(); });
     if (share) share.addEventListener('click', function () { shareLink(); });
     if (report) report.addEventListener('click', function () {

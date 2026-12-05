@@ -907,3 +907,9 @@ body > noscript > div {
   cursor: pointer;
 }
 .menu-rooms i { font-style: normal; font-size: 18px; color: rgba(232,201,138,.7); }
+
+.end-rec {
+  margin-left: 6px; padding: 0; border: 0; background: none;
+  color: rgba(232,201,138,.85); font-family: inherit; font-size: 10.5px;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
