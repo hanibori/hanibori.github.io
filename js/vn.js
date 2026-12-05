@@ -358,7 +358,6 @@
           box.classList.remove('on');
           box.hidden = true;
           stage.classList.remove('awakening');
-          setExpr('sharp');
           st.after();
         }, 620);
       }, 720);
@@ -577,7 +576,7 @@
     var sit = VN.sitObj, f = VN.f;
     var steps = [];
     function put(o, ex) { steps.push({ type: 'line', t: o, ex: ex || 'sharp' }); }
-    put(sit.seal.point, 'sharp');
+    put(sit.seal.point, 'awaken');
     put(sit.seal.trap, 'sharp');
     put(sit.seal.word, 'warm');
     steps.push({ type: 'line', t: closeLine(), ex: 'warm' });
