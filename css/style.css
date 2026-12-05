@@ -4582,3 +4582,69 @@ body[data-page="result"] .digest {
 .ad-slot[data-ad-on="1"] { display: block; }
 .ad-slot ins { display: block; width: 100%; }
 .ad-slot + .ad-slot { margin-top: 0; }
+
+/* ============================================================
+   [ SYSTEM ] 정밀 리포트 헤드 — 캐릭터 없이 글·표·핵심 분석만 (2026-12-05)
+   ============================================================ */
+.sys-head {
+  margin: 0 0 12px;
+  padding: 16px 16px 15px;
+  border: 1px solid rgba(120, 190, 255, 0.24);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 50% -20%, rgba(90, 200, 255, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(18, 26, 44, 0.94), rgba(9, 13, 22, 0.94));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.sys-head-k {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #8fd3ff;
+  text-shadow: 0 0 14px rgba(90, 190, 255, 0.45);
+}
+.sys-head-k--solo { display: block; margin: 0 0 9px; padding-left: 2px; }
+.sys-head-t {
+  margin: 9px 0 7px;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f2f7ff;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+.sys-head-lead {
+  margin: 0 0 11px;
+  font-size: 14px;
+  line-height: 1.78;
+  color: #cfe0f5;
+  word-break: keep-all;
+}
+.sys-head-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.sys-head-chips span {
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 200, 255, 0.24);
+  background: rgba(90, 160, 255, 0.08);
+  color: #cfe4ff;
+  white-space: nowrap;
+}
+.sys-note {
+  margin: 14px 0;
+  padding: 11px 13px;
+  border-left: 2px solid #8fd3ff;
+  background: rgba(90, 160, 255, 0.07);
+  border-radius: 0 10px 10px 0;
+}
+.sys-note-k {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #8fd3ff;
+  margin-bottom: 3px;
+}
+.sys-note p { margin: 0; font-size: 13.2px; line-height: 1.78; color: #dbe7f8; word-break: keep-all; }

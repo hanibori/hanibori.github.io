@@ -10,12 +10,6 @@
   var Z = global.Ziwei;
   var PROFILE_KEY = 'ziwei-profile';
   var SHARE_URL = 'https://hanibori.github.io/ziwei.html';
-  var CHARS = {
-    ziwei: { name: '자미', face: 'assets/char-ziwei-face.webp?v=1', body: 'assets/story-ziwei-base.webp?v=1', alt: '보랏빛 별을 손에 든 북극의 황제' },
-    taiyin: { name: '태음', face: 'assets/char-taiyin-face.webp?v=1', body: 'assets/story-taiyin-base.webp?v=1', alt: '초승달과 혼천의를 든 달빛 성좌' },
-    qisha: { name: '칠살', face: 'assets/char-qisha-face.webp?v=1', body: 'assets/story-qisha-base.webp?v=1', alt: '유성의 검광을 손에 쥔 무사' },
-    taiyang: { name: '태양', face: 'assets/char-taiyang-face.webp?v=1', body: 'assets/story-taiyang-base.webp?v=1', alt: '금빛 광휘를 두른 태양 성좌' }
-  };
   var TINT = { gold: 'gold', jade: 'jade', blue: 'blue', steel: 'steel', rose: 'rose', sand: 'sand', crimson: 'crimson', violet: 'violet' };
   var current = null;
 
@@ -222,13 +216,6 @@
     current = chart;
     saveProfile(opt);
     syncURL(opt);
-    /* 무대에 나설 수호 캐릭터를 위쪽 대표 그림에도 세운다 */
-    var g = chart.guardian;
-    var head = $('#zw-head-char');
-    if (head && g && CHARS[g.key]) {
-      head.src = CHARS[g.key].body;
-      head.alt = CHARS[g.key].alt;
-    }
     var res = $('#zw-result');
     res.hidden = false;
     /* 결과가 열린 뒤 애드센스 자리 채우기 (js/ads.js enabled=true 일 때만) */
@@ -277,26 +264,24 @@
     global.Dreamy.bindLocks(host);
   }
 
+  /* [ SYSTEM ] 정밀 리포트 헤드 — 캐릭터 없이 명반 요약만 */
   function renderStage(chart) {
     var host = $('#zw-stage');
-    host.innerHTML = '';
-    var story = Z.story(chart);
-    try {
-      global.Story.mount({
-        host: host,
-        cast: story.cast,
-        role: story.role,
-        beats: story.beats,
-        voice: 'ziwei',
-        onAction: function (runKey) {
-          if (runKey === 'chart') scrollTo('#zw-board-sec');
-          else if (runKey === 'report') scrollTo('#zw-report');
-          else if (runKey === 'share') shareChart(chart);
-        }
-      });
-    } catch (e) {
-      host.innerHTML = '<p class="note">무대를 그리지 못했어요. 아래 명반과 리포트로 봐 주세요.</p>';
-    }
+    if (!host) return;
+    var g = chart.guardian || {};
+    var d = Z.digest(chart);
+    var dahan = chart.dahan && chart.dahan[chart.curDahan] ? chart.dahan[chart.curDahan] : null;
+    host.innerHTML = '<section class="sys-head">' +
+      '<div class="sys-head-k">[ SYSTEM // 정밀 자미두수 리포트 ]</div>' +
+      '<h2 class="sys-head-t">' + (chart.input.name ? esc(chart.input.name) + '님의 ' : '내 ') + '명반</h2>' +
+      (d && d.oneLine ? '<p class="sys-head-lead">' + esc(d.oneLine) + '</p>' : '') +
+      '<div class="sys-head-chips">' +
+      '<span>명궁 ' + esc(chart.ming.ganji) + '</span>' +
+      (g.name ? '<span>수호 ' + esc(g.name) + '</span>' : '') +
+      '<span>' + esc(chart.bureau ? chart.bureau.name : '') + '</span>' +
+      '<span>격국 ' + esc(chart.pattern ? chart.pattern.name : '') + '</span>' +
+      (dahan ? '<span>' + esc(chart.age) + '세 · ' + esc(dahan.roleName) + '</span>' : '') +
+      '</div></section>';
   }
 
   function scrollTo(sel) {
@@ -452,8 +437,7 @@
       '<div class="card zwdg">' +
       '<div class="zwdg-head"><span class="zwdg-kicker">한 장 정리</span><h3>내 자미두수 명반</h3>' +
       '<p class="zwdg-line">' + esc(d.oneLine) + '</p></div>' +
-      '<div class="zwdg-guard"><img src="' + CHARS[g.key].face + '" alt="" width="44" height="44">' +
-      '<span><b>' + esc(g.name) + '</b><i>' + esc(g.title) + '</i><em>' + esc(g.sentence) + '</em></span></div>' +
+      '<div class="zwdg-guard zwdg-guard--text"><span><b>' + esc(g.name) + '</b><i>' + esc(g.title) + '</i><em>' + esc(g.sentence) + '</em></span></div>' +
       '<div class="chips">' + d.keywords.map(function (k) { return '<span class="chip">' + esc(k) + '</span>'; }).join('') + '</div>' +
       '<div class="zwdg-pat"><div class="zwdg-pat-top"><b>' + esc(d.pattern.name) + '</b><em>' + esc(d.pattern.grade) + '(' + esc(d.pattern.gradeKo) + ')</em></div><p>' + esc(d.pattern.why) + '</p></div>' +
       '<div class="zwdg-grid">' +

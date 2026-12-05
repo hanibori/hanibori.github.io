@@ -17,12 +17,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://hanibori.github.io/assets/vn/og-isekai-saju.jpg?v=2">
 <meta name="theme-color" content="#08090f">
-<link rel="icon" href="favicon.png?v=4" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="icon" href="favicon.png?v=5" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=29">
+<link rel="stylesheet" href="css/style.css?v=30">
 <link rel="stylesheet" href="css/dreamy.css?v=1">
 <!-- Google AdSense (자동 광고) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3523393668102318" crossorigin="anonymous"></script>
@@ -58,13 +58,12 @@
 
   <main class="app-main">
 
-    <section class="page-head with-char">
+    <section class="page-head">
       <div class="ph-copy">
         <span class="eyebrow">열두 칸에 별을 얹다</span>
         <h1>네 팔자,<br><span class="gold">열두 궁</span>으로<br>펼쳐 볼까</h1>
         <p>사주가 여덟 글자라면 자미두수는 열두 칸짜리 판이야. 태어난 달과 시각으로 명궁을 잡고, 별을 앉혀서 어디서 힘이 붙고 어디가 자꾸 막히는지 본다.</p>
       </div>
-      <div class="ph-char"><span class="char-frame"><img class="char-img" id="zw-head-char" src="assets/char-chic.webp?v=3" alt="자미두수 명반을 펼치는 역술가 캐릭터" width="300" height="380" decoding="async"></span></div>
     </section>
 
     <section class="page-sec" id="zw-form-sec">
@@ -114,12 +113,12 @@
         <div class="qf-row">
           <span class="label" style="display:block;font-size:12px;color:var(--gold);margin-bottom:7px">네 명궁을 지키는 수호</span>
           <div class="zw-guardians" id="zw-guardians">
-            <span><img src="assets/char-ziwei-face.webp?v=1" alt="" width="48" height="48" loading="lazy"><b>자미</b><i>북극의 황제</i></span>
-            <span><img src="assets/char-taiyin-face.webp?v=1" alt="" width="48" height="48" loading="lazy"><b>태음</b><i>달빛 성좌</i></span>
-            <span><img src="assets/char-qisha-face.webp?v=1" alt="" width="48" height="48" loading="lazy"><b>칠살</b><i>유성 무사</i></span>
-            <span><img src="assets/char-taiyang-face.webp?v=1" alt="" width="48" height="48" loading="lazy"><b>태양</b><i>태양 성좌</i></span>
+            <span><b>자미</b><i>북극의 황제</i></span>
+            <span><b>태음</b><i>달빛 성좌</i></span>
+            <span><b>칠살</b><i>유성 무사</i></span>
+            <span><b>태양</b><i>태양 성좌</i></span>
           </div>
-          <p class="quick-note" style="margin-top:7px">명궁에 앉은 주성에 따라 수호가 정해져. 자미·천부·천상은 <b>자미</b>, 태음·천기·천동·천량은 <b>태음</b>, 칠살·파군·탐랑은 <b>칠살</b>, 태양·거문·염정·무곡은 <b>태양</b>이 컷에 나와.</p>
+          <p class="quick-note" style="margin-top:7px">명궁에 앉은 주성에 따라 수호가 정해져. 자미·천부·천상은 <b>자미</b>, 태음·천기·천동·천량은 <b>태음</b>, 칠살·파군·탐랑은 <b>칠살</b>, 태양·거문·염정·무곡은 <b>태양</b>으로 읽어.</p>
         </div>
 
         <p class="quick-note" id="zw-error" hidden style="color:#e0a097"></p>
@@ -131,7 +130,7 @@
 
     <section id="zw-result" hidden aria-live="polite">
 
-      <!-- 웹툰 컷 무대 -->
+      <!-- 웹툰 컷 무대 → [ SYSTEM ] 정밀 리포트 헤드 (캐릭터 없음) -->
       <div id="zw-stage" class="zw-stage"></div>
 
       <!-- 시크릿 잠금 — 명반에서 제일 궁금한 자리 -->
@@ -258,9 +257,8 @@
 <script src="js/lunar-data.js?v=4"></script>
 <script src="js/saju.js?v=6"></script>
 <script src="js/fx.js?v=6"></script>
-<script src="js/story.js?v=20"></script>
 <script src="js/ziwei.js?v=6"></script>
-<script src="js/ziwei-ui.js?v=8"></script>
+<script src="js/ziwei-ui.js?v=9"></script>
 <script src="js/ads.js?v=2"></script>
 <script src="js/dreamy.js?v=1"></script>
 </body>

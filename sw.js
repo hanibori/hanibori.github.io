@@ -1,9 +1,9 @@
 /* 이세계 사주 · 서비스 워커 */
-var VER = 'isekai-saju-v11';
+var VER = 'isekai-saju-v12';
 var SHELL = [
   './',
   './index.html',
-  './css/vn.css?v=6',
+  './css/vn.css?v=7',
   './assets/vn/atelier.webp',
   './assets/vn/lumi-warm.webp',
   './assets/vn/lumi-play.webp',
@@ -14,7 +14,8 @@ var SHELL = [
   './js/vn-content.js?v=2',
   './js/vn-content2.js?v=2',
   './js/vn-content3.js?v=2',
-  './js/vn.js?v=5',
+  './js/vn.js?v=6',
+  './js/vn-report.js?v=1',
   './assets/vn/icons/total.webp?v=1',
   './assets/vn/icons/love.webp?v=1',
   './assets/vn/icons/money.webp?v=1',

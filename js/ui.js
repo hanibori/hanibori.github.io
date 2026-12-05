@@ -248,10 +248,9 @@
   }
 
   function dosaInline(text, label) {
-    return '<div class="dosa-inline">' +
-      '<span class="dosa-avatar"><img src="' + charFace(currentChar) + '" alt="" width="120" height="120" loading="lazy" decoding="async"></span>' +
-      '<div class="dosa-inline-body"><span class="dosa-inline-label">' + esc(label) + '</span>' +
-      '<p>' + esc(text) + '</p></div></div>';
+    return '<div class="sys-note">' +
+      '<span class="sys-note-k">' + esc(label) + '</span>' +
+      '<p>' + esc(text) + '</p></div>';
   }
 
   function deepSectionHTML(s, i, total, nextTitle) {
@@ -335,7 +334,6 @@
   }
 
   function renderResult(chart, themeKey) {
-    currentChar = charOfTheme(themeKey);
     lastChart = chart;
     lastLines = F.mascotLines(chart);
     var deep = F.deep(chart);
@@ -402,8 +400,20 @@
     /* 화면에 놓이는 순서대로 01, 02 … 번호를 다시 매긴다 (목차가 03 → 06 으로 건너뛰지 않게) */
     secs.forEach(function (s, i) { s.no = String(i + 1).padStart(2, '0'); });
 
-    /* 웹툰 한 컷 스테이지 (도사가 컷 안에서 직접 말을 건다) */
-    html += '<div id="vn-root"></div>';
+    /* [ SYSTEM ] 정밀 사주 리포트 — 캐릭터 없는 문서형 헤드 */
+    var dgForHead = F.digest ? F.digest(chart, themeKey) : null;
+    html += '<section class="sys-head">' +
+      '<div class="sys-head-k">[ SYSTEM // 정밀 사주 리포트 ]</div>' +
+      '<h2 class="sys-head-t">' + (chart.input.name ? esc(name) + '님의 ' : '내 ') + (theme ? esc(theme.name) : '사주팔자') + '</h2>' +
+      (dgForHead ? '<p class="sys-head-lead">' + esc(dgForHead.oneLine) + '</p>' : '') +
+      '<div class="sys-head-chips">' +
+      '<span>' + esc(chart.dayMaster.ilju) + ' 일주</span>' +
+      '<span>' + esc(chart.dayMaster.animal) + '띠</span>' +
+      '<span>' + esc(chart.strength) + '</span>' +
+      '<span>용신 ' + esc(chart.yongsin.elem) + '</span>' +
+      '<span>' + (d.current ? '대운 ' + esc(d.current.ganzi) : '대운 전') + '</span>' +
+      '<span>2027 ' + esc(y27.ganSipsin) + '</span>' +
+      '</div></section>';
 
     /* 📋 내 사주 종합정리본 — 컷 바로 아래에 펼쳐서 보여준다 */
     var digest = F.digest ? F.digest(chart, themeKey) : null;
@@ -611,31 +621,7 @@
       });
     }
 
-    /* 무대에 도사를 세운다 */
-    try {
-      var story = global.Story ? global.Story.indexBeats(chart, themeKey) : null;
-      if (story && global.Story) {
-        global.Story.mount({
-          host: qs('#vn-root'),
-          cast: story.cast,
-          role: story.role,
-          beats: story.beats,
-          voice: voiceKeyFor(themeKey),
-          onAction: function (run) {
-            if (run === 'card') saveCard(chart);
-            else if (run === 'share') shareOrCopy('index', sajuShareText(chart));
-            else if (run === 'theme') {
-              var sw = qs('.theme-switch');
-              if (sw) sw.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else if (run === 'again') {
-              location.href = 'index.html#form-section';
-            }
-          }
-        });
-      }
-    } catch (err) {
-      if (global.console && global.console.error) global.console.error('[story]', err);
-    }
+    /* 웹툰 무대(캐릭터 컷)는 걷어냈다 — 정밀 리포트는 글·표·핵심 분석만 */
 
     /* 전체 리포트 토글 */
     var repBtn = qs('#vn-report-toggle');
@@ -1043,25 +1029,7 @@
     var ctx = cv.getContext('2d');
 
     var ready = doc.fonts && doc.fonts.load ? doc.fonts.load('700 60px "Noto Serif KR"', '가나다') : Promise.resolve();
-    var mi = new Image();
-    var mascotReady = new Promise(function (res) {
-      mi.onload = function () { res(true); };
-      mi.onerror = function () { res(false); };
-      mi.src = charFace(currentChar);
-    });
-    /* file:// 로 열면 이미지를 캔버스에 그릴 때 보안 오류가 나므로 미리 확인한다 */
-    function canDraw(img) {
-      try {
-        var t = doc.createElement('canvas');
-        t.width = t.height = 1;
-        var c2 = t.getContext('2d');
-        c2.drawImage(img, 0, 0, 1, 1);
-        c2.getImageData(0, 0, 1, 1);
-        return true;
-      } catch (e) { return false; }
-    }
-    Promise.all([ready.catch(function () { }), mascotReady]).then(function (r) {
-      var hasMascot = r[1] && canDraw(mi);
+    Promise.resolve(ready.catch(function () { })).then(function () {
       var g = ctx.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, '#0d1220');
       g.addColorStop(0.55, '#121a2c');
@@ -1082,29 +1050,6 @@
       ctx.strokeStyle = 'rgba(216,178,106,0.18)';
       roundRect(ctx, 56, 56, W - 112, H - 112, 26);
       ctx.stroke();
-
-      if (hasMascot) {
-        /* 얼굴 크롭을 원형 프레임으로 (카드 배경과 자연스럽게 이어지도록) */
-        var rad = 104, ccx = W - 92 - rad, ccy = 44 + rad;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(ccx, ccy, rad, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-        var sw = mi.width, sh = mi.height, side = Math.min(sw, sh);
-        ctx.drawImage(mi, (sw - side) / 2, (sh - side) / 2, side, side, ccx - rad, ccy - rad, rad * 2, rad * 2);
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(216,178,106,0.6)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(ccx, ccy, rad - 1, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(216,178,106,0.18)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(ccx, ccy, rad + 8, 0, Math.PI * 2);
-        ctx.stroke();
-      }
 
       ctx.fillStyle = '#d8b268';
       ctx.font = '600 26px "Noto Sans KR", sans-serif';
@@ -1328,54 +1273,6 @@
     renderResult(chart, key);
   }
 
-  /* ---------- 캐릭터 ---------- */
-  var CHARS = {
-    doryeong: { file: 'assets/char-doryeong.webp?v=3', face: 'assets/char-doryeong-face.webp?v=3', label: '도령' },
-    seonnyeo: { file: 'assets/char-seonnyeo.webp?v=3', face: 'assets/char-seonnyeo-face.webp?v=3', label: '선녀' },
-    chic: { file: 'assets/char-chic.webp?v=3', face: 'assets/char-chic-face.webp?v=3', label: '역술가' }
-  };
-  function charOfCat(cat) {
-    return cat === 'love' ? 'seonnyeo' : cat === 'jeontong' ? 'doryeong' : 'chic';
-  }
-  function charOfTheme(key) {
-    var t = T && T.map ? T.map[key] : null;
-    return t ? charOfCat(t.cat) : 'doryeong';
-  }
-  function charFace(key) { return (CHARS[key] || CHARS.doryeong).face; }
-  function charFile(key) { return (CHARS[key] || CHARS.doryeong).file; }
-  var currentChar = 'doryeong';
-
-  /* ---------- 공용 : 심층 리포트 조각 ---------- */
-  function talkBoxHTML(talk, label, charKey) {
-    return '<div class="card dosa-talk">' +
-      '<div class="stage"><span class="char-frame char-frame-sm">' +
-      '<img class="char-img" src="' + charFace(charKey) + '" alt="' + esc((CHARS[charKey] || CHARS.doryeong).label) + '" width="120" height="120" loading="lazy" decoding="async">' +
-      '</span></div>' +
-      '<div><div class="bubble"><div class="who"><i></i>' + esc(label) + '</div>' +
-      '<div id="talk-text" style="min-height:74px"></div></div>' +
-      '<div class="talk-tabs" id="talk-tabs">' +
-      talk.map(function (t, i) {
-        return '<button type="button" data-k="' + t.key + '"' + (i === 0 ? ' class="on"' : '') + '>' + esc(t.label) + '</button>';
-      }).join('') +
-      '</div>' +
-      '<p class="talk-hint">항목을 누르면 그 자리의 핵심을 짚어줍니다. 자세한 풀이는 아래 심층 리포트에 이어집니다.</p>' +
-      '</div></div>';
-  }
-  function bindTalk(talk) {
-    var box = qs('#talk-text');
-    if (!box) return;
-    function show(key) {
-      for (var i = 0; i < talk.length; i++) if (talk[i].key === key) { typeText(box, talk[i].text, 16); return; }
-    }
-    qsa('#talk-tabs button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        qsa('#talk-tabs button').forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-        show(b.getAttribute('data-k'));
-      });
-    });
-    show(talk[0].key);
-  }
   function gaugeGridHTML(gs) {
     return '<div class="gauge-grid">' + gs.map(function (g) {
       return '<div class="gauge">' +
@@ -1547,7 +1444,6 @@
   function initCompat() {
     var form = qs('#compat-form');
     if (!form) return;
-    currentChar = 'seonnyeo';
     var A = buildDateSet('a');
     var B = buildDateSet('b');
 
@@ -1580,8 +1476,7 @@
       var host = qs('#compat-result');
 
       var html = '';
-      var story = global.Story && global.Story.compatBeats ? global.Story.compatBeats(ca, cb, r) : null;
-      if (story) html += '<div id="compat-stage"></div>';
+      html += '<div class="sys-head-k sys-head-k--solo">[ SYSTEM // 정밀 궁합 리포트 ]</div>';
       html += '<div class="card compat-score">' +
         '<div class="cs-num">' + r.score + '<span>점</span></div>' +
         '<div class="cs-grade">' + esc(r.grade) + '</div>' +
@@ -1647,24 +1542,6 @@
       if (global.Ads) global.Ads.mount(host);
       bindDeep(host);
       var setReport = setupReportToggle();
-
-      if (story && global.Story) {
-        global.Story.mount({
-          host: qs('#compat-stage'),
-          cast: story.cast,
-          beats: story.beats,
-          voice: 'compat',
-          onAction: function (run) {
-            if (run === 'report') setReport(true);
-            else if (run === 'share') { var sb = qs('#compat-share'); if (sb) sb.click(); }
-            else if (run === 'again') {
-              setReading(false);
-              var f = qs('#compat-form');
-              if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          }
-        });
-      }
 
       var sum = compatShareText(nmA, nmB, r);
       var sh = qs('#compat-share');
@@ -1745,7 +1622,6 @@
     }
     var form = qs('#newyear-form');
     if (!form) return;
-    currentChar = 'chic';
     var D = buildDateSet('n');
     var saved = readProfile();
     var filled = false;
@@ -1770,8 +1646,7 @@
       var y27 = c.years[1];
 
       var html = '';
-      var story = global.Story && global.Story.newyearBeats ? global.Story.newyearBeats(c, r) : null;
-      if (story) html += '<div id="newyear-stage"></div>';
+      html += '<div class="sys-head-k sys-head-k--solo">[ SYSTEM // 2027 정밀 리포트 ]</div>';
       html += '<div class="card compat-score">' +
         '<div class="cs-num">' + r.index + '<span>점</span></div>' +
         '<div class="cs-grade">2027 흐름 지수 · ' + esc(y27.ganzi) + '년</div>' +
@@ -1838,24 +1713,6 @@
       if (global.Ads) global.Ads.mount(host);
       bindDeep(host);
       var setReport = setupReportToggle();
-
-      if (story && global.Story) {
-        global.Story.mount({
-          host: qs('#newyear-stage'),
-          cast: story.cast,
-          beats: story.beats,
-          voice: 'newyear',
-          onAction: function (run) {
-            if (run === 'report') setReport(true);
-            else if (run === 'share') { var sb = qs('#ny-share'); if (sb) sb.click(); }
-            else if (run === 'again') {
-              setReading(false);
-              var f = qs('#newyear-form');
-              if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          }
-        });
-      }
 
       var sum = newyearShareText(nm, r, y27);
       var sh = qs('#ny-share');

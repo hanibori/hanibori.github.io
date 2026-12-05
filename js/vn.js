@@ -360,8 +360,36 @@
     });
   }
 
-  function stepBoard(st) {
-    setDialogVisible(true);
+  /* 정밀 사주 리포트 — 캐릭터를 내리고 문서로 쭉 읽는 화면 */
+  function stepReport(st) {
+    setDialogVisible(false);
+    setNextHint(false);
+    var card = $('#vn-card'); if (card) { card.innerHTML = ''; card.classList.remove('show'); }
+    var host = $('#vn-report');
+    if (!host) return;
+    host.innerHTML = st.html || '';
+    host.hidden = false;
+    host.scrollTop = 0;
+    doc.body.classList.add('report-mode');
+    setExpr('warm');
+    global.requestAnimationFrame(function () { host.classList.add('on'); });
+    var again = $('#pr-again');
+    if (again) again.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeReport();
+      openChapterSelect();
+    });
+  }
+
+  function closeReport() {
+    var host = $('#vn-report');
+    if (!host) return;
+    host.classList.remove('on');
+    setTimeout(function () { host.hidden = true; host.innerHTML = ''; }, 260);
+    doc.body.classList.remove('report-mode');
+  }
+
+  function stepBoard(st) {    setDialogVisible(true);
     var chb = $('#vn-choices'); if (chb) chb.innerHTML = '';
     var card = $('#vn-card');
     card.innerHTML = st.html;
@@ -438,11 +466,13 @@
     else if (st.type === 'choice') stepChoice(st);
     else if (st.type === 'seal') stepSeal(st);
     else if (st.type === 'board') stepBoard(st);
+    else if (st.type === 'report') stepReport(st);
     else if (st.type === 'end') stepEnd(st);
     else next();
   }
   function tapAdvance() {
     if (doc.querySelector('.vn-sheet.on')) return;
+    if (doc.body.classList.contains('report-mode')) return;
     if ($('#vn-select') && !$('#vn-select').hidden) return;
     if ($('#vn-seal') && !$('#vn-seal').hidden) return;
     if ($('#vn-end') && !$('#vn-end').hidden) return;
@@ -461,6 +491,8 @@
     if (!VN.chart) { openBirth(key); return; }
     VN.chapter = ch;
     VN.sit = null;
+    VN.branchLabel = '';
+    VN.feelLabel = '';
     var card = $('#vn-card'); if (card) card.innerHTML = '';
     $('#vn-choices').innerHTML = '';
     var stage = $('#vn-stage');
@@ -524,6 +556,7 @@
         ],
         onPick: function (k) {
           var opt = b[k];
+          VN.branchLabel = opt && opt.label ? C.fill(opt.label, VN.f) : '';
           var s2 = opt.lines.map(function (l) { return { type: 'line', t: l.t, ex: l.ex || 'sharp' }; });
           s2 = s2.concat(branchTail());
           run(s2);
@@ -547,6 +580,7 @@
         ],
         onPick: function (k) {
           var o = sit.feel[k];
+          VN.feelLabel = o && o.label ? C.fill(o.label, VN.f) : '';
           var s2 = o.lines.map(function (l) { return { type: 'line', t: l.t, ex: l.ex || 'warm' }; });
           s2 = s2.concat(adviceSteps());
           run(s2);
@@ -577,6 +611,28 @@
 
   function sealReveal() {
     var sit = VN.sitObj, f = VN.f;
+    saveRecord();
+    /* 봉인이 풀리면 캐릭터를 내리고 글로 쭉 풀리는 정밀 사주 리포트로 넘어간다 */
+    if (global.VNReport) {
+      var html = '';
+      try {
+        html = global.VNReport.build({
+          chart: VN.chart, f: f, chapter: VN.chapter, sitObj: sit, sitKey: VN.sit,
+          trust: VN.trust, branchLabel: VN.branchLabel || VN.feelLabel || '',
+          reportUrl: reportUrl(VN.chapter.key)
+        });
+      } catch (e) {
+        html = '';
+        if (global.console && global.console.error) global.console.error('[report]', e);
+      }
+      if (html) {
+        VN.steps = [];
+        VN.idx = 0;
+        stepReport({ html: html });
+        return;
+      }
+    }
+    /* 리포트 모듈을 못 읽었을 때의 예전 흐름 */
     var steps = [];
     function put(o, ex) { steps.push({ type: 'line', t: o, ex: ex || 'sharp' }); }
     put(sit.seal.point, 'awaken');
@@ -586,7 +642,6 @@
     steps.push({
       type: 'end', title: VN.chapter.title, sub: VN.chapter.label + ' · ' + VN.sitObj.label
     });
-    saveRecord();
     VN.steps = steps;
     VN.idx = 0;
     next();
