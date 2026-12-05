@@ -129,7 +129,15 @@ body.vn-body {
   overflow: hidden;
   --px: 0; --py: 0;
 }
-.vn-bg { position: absolute; inset: -3%; }
+.vn-bg {
+  position: absolute; inset: -3%;
+  animation: vnSway 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes vnSway {
+  0% { transform: translate3d(-0.6%, 0.4%, 0) scale(1.01); }
+  100% { transform: translate3d(0.6%, -0.5%, 0) scale(1.01); }
+}
 .vn-bg img {
   width: 100%; height: 100%;
   object-fit: cover;
