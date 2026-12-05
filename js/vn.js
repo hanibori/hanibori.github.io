@@ -761,6 +761,12 @@
     if (rec) rec.addEventListener('click', function (e) { e.stopPropagation(); openRecords(); });
     var menu = $('#vn-menu');
     if (menu) menu.addEventListener('click', function (e) { e.stopPropagation(); openMenu(); });
+    var rooms = $('#open-rooms');
+    if (rooms) rooms.addEventListener('click', function (e) {
+      e.stopPropagation();
+      hideSheet('#vn-menu-sheet');
+      setTimeout(function () { openChapterSelect(); }, 260);
+    });
 
     var enter = $('#vn-enter');
     if (enter) enter.addEventListener('click', function (e) { e.stopPropagation(); enterApp(); });
