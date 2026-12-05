@@ -1,9 +1,9 @@
 /* 이세계 사주 · 서비스 워커 */
-var VER = 'isekai-saju-v4';
+var VER = 'isekai-saju-v5';
 var SHELL = [
   './',
   './index.html',
-  './css/vn.css?v=2',
+  './css/vn.css?v=3',
   './assets/vn/atelier.webp',
   './assets/vn/lumi-warm.webp',
   './assets/vn/lumi-play.webp',
@@ -14,7 +14,7 @@ var SHELL = [
   './js/vn-content.js?v=2',
   './js/vn-content2.js?v=2',
   './js/vn-content3.js?v=2',
-  './js/vn.js?v=2'
+  './js/vn.js?v=3'
 ];
 
 self.addEventListener('install', function (e) {

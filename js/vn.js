@@ -7,7 +7,7 @@
   'use strict';
 
   var doc = global.document;
-  var S = global.Saju, F = global.Fortune, T = global.Themes;
+  var S = global.Saju, F = global.Fortune;
   var C = global.VNContent, KIT = global.VNKit;
   var PROFILE_KEY = 'saju-profile';
   var RECORD_KEY = 'vn-records';
