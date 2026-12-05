@@ -11,7 +11,6 @@
   var C = global.VNContent, KIT = global.VNKit;
   var PROFILE_KEY = 'saju-profile';
   var RECORD_KEY = 'vn-records';
-  var VOICE_KEY = 'vn-voice';
 
   function $(s, r) { return (r || doc).querySelector(s); }
   function el(tag, cls, html) {
@@ -27,39 +26,11 @@
   var VN = {
     chart: null, f: null, chapter: null, sit: null,
     steps: [], idx: 0, trust: 0, spoken: 0,
-    voiceOn: true, typing: false, typeTimer: null, currentText: '',
+    typing: false, typeTimer: null, currentText: '',
     partner: null, ziwei: null, records: []
   };
   /* 지금 고른 방 — 생년월일을 받기 전에도 기억해 둔다 */
   var FLOW = { room: null };
-
-  /* ---------------- 사운드 ---------------- */
-  var audio = null, audioWant = false;
-  function playVoice(name) {
-    if (!VN.voiceOn || !name) return;
-    var src = 'assets/voice/' + name + '.mp3?v=2';
-    if (!audio) { audio = new Audio(); audio.preload = 'auto'; }
-    try {
-      audio.pause();
-      audio.src = src;
-      audio.currentTime = 0;
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () { });
-    } catch (e) { }
-    pulse(true);
-  }
-  function pulse(on) {
-    var w = $('#vn-wave');
-    if (w) w.classList.toggle('on', !!on);
-  }
-  if (typeof Audio !== 'undefined') {
-    doc.addEventListener('DOMContentLoaded', function () { });
-  }
-  function bindAudio() {
-    if (!audio) { audio = new Audio(); audio.preload = 'auto'; }
-    audio.addEventListener('ended', function () { pulse(false); });
-    audio.addEventListener('pause', function () { pulse(false); });
-  }
 
   /* ---------------- 대사 포맷 ---------------- */
   function lineText(line, f) {
@@ -374,7 +345,6 @@
       btn.disabled = true;
       btn.textContent = '봉인 해제 중…';
       addTrust(15);
-      playVoice('lock-' + (VN.chapter ? VN.chapter.key : 'total'));
       setExpr('awaken');
       var stage = $('#vn-stage');
       stage.classList.add('awakening');
@@ -495,7 +465,6 @@
     $('#vn-choices').innerHTML = '';
     var stage = $('#vn-stage');
     stage.dataset.chapter = key;
-    playVoice(ch.voice);
 
     if (ch.needPartner && !VN.partner) {
       run([
@@ -656,6 +625,11 @@
     ziwei: '열두 궁과 연애 주성'
   };
 
+  /* 방 앞에 붙는 귀여운 아이콘 — 이미지가 없으면 한자 글리프로 대체 */
+  var ROOM_ICONS = {
+    total: 1, love: 1, money: 1, packpok: 1, newyear: 1, compat: 1, ziwei: 1
+  };
+
   var ACCENTS = {
     total: ['#f0cd92', '#a97d36'],
     love: ['#f7b8cb', '#a04a67'],
@@ -668,12 +642,15 @@
 
   function roomCard(k, i) {
     var c = C.chapters[k], a = ACCENTS[k] || ACCENTS.total;
+    var ico = ROOM_ICONS[k]
+      ? '<img class="room-ico" src="assets/vn/icons/' + k + '.webp?v=1" alt="" width="192" height="192" loading="lazy" decoding="async">'
+      : '<i>' + c.glyph + '</i>';
     return '<button type="button" class="vn-room' + (i === 0 ? ' featured' : '') + '" data-k="' + k + '"' +
       ' style="--a1:' + a[0] + ';--a2:' + a[1] + '">' +
       '<span class="room-bevel" aria-hidden="true"></span>' +
       '<span class="room-glow" aria-hidden="true"></span>' +
       '<span class="room-no" aria-hidden="true">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
-      '<span class="room-glyph" aria-hidden="true"><i>' + c.glyph + '</i></span>' +
+      '<span class="room-glyph" aria-hidden="true">' + ico + '</span>' +
       '<span class="room-txt"><b>' + esc(c.label) + '</b><i>' + esc(ROOM_DESC[k] || c.tag) + '</i></span>' +
       (i === 0 ? '<span class="room-arrow" aria-hidden="true">›</span>' : '') +
       '</button>';
@@ -858,7 +835,6 @@
     var t = $('#vn-title');
     t.classList.add('gone');
     setTimeout(function () { t.hidden = true; }, 600);
-    playVoice('intro');
     run([
       { type: 'line', t: '어서 와. 문이 일곱 개나 있는데, 너만 그걸 지나서 왔네.', ex: 'warm' },
       { type: 'line', t: '난 루미. 오늘은 네가 열 문부터 고르는 거야.', ex: 'play' }
@@ -875,7 +851,7 @@
     if (k) FLOW.room = k;
     var ch = FLOW.room && C.chapters[FLOW.room];
     var kick = $('#vn-birth .sheet-kicker');
-    if (kick) kick.textContent = ch ? (ch.glyph + ' ' + ch.label + ' 방') : '영혼의 좌표';
+    if (kick) kick.textContent = ch ? (ch.label + ' 방') : '영혼의 좌표';
     var h2 = $('#vn-birth h2');
     if (h2) h2.textContent = ch ? (ch.label + ' 방, 태어난 순간' ) : '태어난 순간을 알려줘';
     showSheet('#vn-birth');
@@ -901,22 +877,8 @@
 
   /* ---------------- 초기 바인딩 ---------------- */
   function boot() {
-    bindAudio();
-    VN.voiceOn = store(VOICE_KEY) !== false;
     VN.records = store(RECORD_KEY) || [];
     paintHud();
-    var vbtn = $('#vn-voice');
-    if (vbtn) {
-      vbtn.classList.toggle('off', !VN.voiceOn);
-      vbtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        VN.voiceOn = !VN.voiceOn;
-        store(VOICE_KEY, VN.voiceOn);
-        vbtn.classList.toggle('off', !VN.voiceOn);
-        if (!VN.voiceOn && audio) { try { audio.pause(); } catch (e2) { } pulse(false); }
-        toast(VN.voiceOn ? '보이스 켬' : '보이스 끔');
-      });
-    }
     var rec = $('#vn-record');
     if (rec) rec.addEventListener('click', function (e) { e.stopPropagation(); openRecords(); });
     var menu = $('#vn-menu');
