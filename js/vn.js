@@ -299,6 +299,8 @@
 
   function stepChoice(st) {
     setDialogVisible(true);
+    var cardC = $('#vn-card');
+    if (cardC) cardC.innerHTML = '';
     $('#vn-name').textContent = '루미';
     setExpr(st.ex || 'warm');
     typeText(lineText(st, VN.f));
@@ -323,6 +325,8 @@
 
   function stepSeal(st) {
     setDialogVisible(false);
+    var cardS = $('#vn-card');
+    if (cardS) cardS.innerHTML = '';
     var box = $('#vn-seal');
     box.hidden = false;
     box.classList.add('on');
