@@ -741,7 +741,13 @@
       { type: 'line', t: '이제 어느 문을 열어볼래? 고른 방의 주제만 깊게 볼 거야.', ex: 'warm' }
     ];
     run(steps);
-    setTimeout(function () { openChapterSelect(); }, 1200);
+    var want = '';
+    try { want = new URLSearchParams(location.search).get('room') || ''; } catch (e2) { }
+    if (want && C.chapters[want]) {
+      setTimeout(function () { startChapter(want); }, 1200);
+    } else {
+      setTimeout(function () { openChapterSelect(); }, 1200);
+    }
   }
 
   /* ---------------- 초기 바인딩 ---------------- */
@@ -775,6 +781,27 @@
 
     var enter = $('#vn-enter');
     if (enter) enter.addEventListener('click', function (e) { e.stopPropagation(); enterApp(); });
+
+    /* 3D 패럴랙스 — 포인터 위치로 배경/캐릭터/입자가 다른 깊이로 움직인다 */
+    var stageEl = $('#vn-stage');
+    if (stageEl && !(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      var rafP = null;
+      stageEl.addEventListener('pointermove', function (e) {
+        var r = stageEl.getBoundingClientRect();
+        var x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        var y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        if (rafP) return;
+        rafP = global.requestAnimationFrame(function () {
+          stageEl.style.setProperty('--px', x.toFixed(3));
+          stageEl.style.setProperty('--py', y.toFixed(3));
+          rafP = null;
+        });
+      }, { passive: true });
+      stageEl.addEventListener('pointerleave', function () {
+        stageEl.style.setProperty('--px', '0');
+        stageEl.style.setProperty('--py', '0');
+      });
+    }
 
     var root = $('#vn');
     if (root) root.addEventListener('click', function (e) {
