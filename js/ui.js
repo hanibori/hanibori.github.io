@@ -301,7 +301,7 @@
       '<div class="dg-head">' +
         '<span class="dg-kicker">📋 내 사주 종합정리본</span>' +
         '<h2 class="dg-title" id="digest-title">' + (chart.input.name ? esc(chart.input.name) + '님 사주, 한 장 정리' : '내 사주, 한 장 정리') + '</h2>' +
-        '<p class="dg-sub">컷에서 본 이야기를 사주 근거랑 같이 한 장에 접었어. 아래로 내리면 원국표와 심층 리포트 ' + deepCount + '장이 이어져.</p>' +
+        '<p class="dg-sub">풀이에서 본 이야기를 사주 근거와 함께 한 장에 접었어. 아래로 내리면 원국표와 심층 리포트 ' + deepCount + '장이 이어져.</p>' +
       '</div>' +
       '<div class="dg-hero">' +
         '<span class="dg-hero-k">한 줄 결론</span>' +

@@ -444,7 +444,7 @@
     ));
     /* 일지 — 생활에서 나오는 얼굴 */
     p.push(para(
-      '일지(배우자 자리)는 <b>' + esc(f.dayBranch) + '</b>. ' + esc(SEAT[f.daySeat] || '이 자리가 네가 사람과 있을 때 나오는 얼굴이야') + '. ' +
+      '일지(배우자 자리)는 <b>' + esc(f.dayBranch) + '</b>' + (hasJong(f.dayBranch) ? '이야' : '야') + '. ' + esc(SEAT[f.daySeat] || '이 자리가 네가 사람과 있을 때 나오는 얼굴이야') + '. ' +
       '힘든 자리에서도 이 결로 돌아오면 회복이 빨라지고, 이 결을 계속 누르면 같은 자리에서 계속 지쳐. ' +
       (f.hourKnown ? '시주까지 있으니 말년의 자리와 네가 결정을 내리는 방식까지 온전히 읽혔어.' : '태어난 시간이 비어 있어서 여덟 글자 중 둘을 빼고 읽었어. 시주가 들어가면 자식·말년·결정 방식이 한 겹 더 보이는데, 지금은 일지까지로 충분히 읽혀.')
     ));
@@ -466,7 +466,7 @@
     var out = [];
     if (ch.key === 'total') {
       out.push(para(
-        '원국 안의 움직임을 보면 합 ' + (f.hap || 0) + ' · 충 ' + (f.chung || 0) + ' · 형 ' + (f.hyung || 0) + ' · 파 ' + (f.pa || 0) + ' · 해 ' + (f.hae || 0) + '가 잡혔어. ' +
+        '원국 안의 움직임을 보면 ' + ['합 ' + (f.hap || 0), '충 ' + (f.chung || 0), '형 ' + (f.hyung || 0), '파 ' + (f.pa || 0), '해 ' + (f.hae || 0)].filter(function (x) { return !/ 0$/.test(x); }).join(' · ') + '가 잡혔어. ' +
         ((f.hap || 0) > 0 ? '합이 있으면 사람과 일이 묶이는 힘이 있어. 붙으면 잘 붙는데, 한번 붙은 인연은 끊기가 어려워. ' : '') +
         ((f.chung || 0) >= 2 ? '충이 여러 개면 자리와 사람이 자주 바뀌어. 바뀌는 것 자체는 나쁘지 않은데, 바꾸는 이유가 매번 같으면 같은 자리로 돌아와.' : (f.chung ? '충이 하나 있어서 한 번은 크게 자리가 바뀌어. 그 한 번을 어떻게 쓰냐가 갈림길이야.' : '충이 없어서 크게 부서지는 일은 적어. 대신 변화를 스스로 만들어야 움직이는 사주야.')) + ' ' +
         ((f.hyung || 0) ? '형은 스스로를 조이는 힘이야. 남이 아니라 네 안에서 시작되는 갈등이 형으로 나오는 경우가 많아.' : '형이 없어서 자기 안에서 새는 힘은 적은 편이야.')
@@ -546,9 +546,9 @@
     var p = [];
     p.push(para(esc(F(bank.cause, f))));
     p.push(para(
-      '지금 지나는 대운은 <b>' + esc(f.daeun) + '</b>' + (f.daeunYear ? ' (' + esc(f.daeunYear) + ')' : '') + '이고, 그 안의 십신은 ' + esc(f.daeunSp || '—') + '이야. ' +
-      '이 대운이 요구하는 방식은 ' + daeunWay(f.daeunSp) + ' 들어와. ' +
-      '그 방식으로 움직이면 같은 노력이 두 배로 남고, 아니면 두 배로 새.'
+      '이 대운의 십신은 <b>' + esc(f.daeunSp || '—') + '</b>이야. 요구하는 방식은 ' + daeunWay(f.daeunSp) + ' 들어와. ' +
+      '그 방식으로 움직이면 같은 노력이 두 배로 남고, 아니면 두 배로 새. ' +
+      '네가 지금 막히는 이유도 대개 이 방식과 네 습관이 어긋나는 데 있어.'
     ));
     if (ctx && ctx.branchLabel) {
       p.push(para(
@@ -605,7 +605,7 @@
     var items = (bank.acts || []).slice();
     var elem = ELEM[f.yong] || ELEM['토'];
     items.push({
-      t: f.yongKo + ' 기운을 생활에',
+      t: f.yong + '(' + f.yongKo + ') 기운을 생활에',
       d: '색은 ' + elem.color + ', 자리는 ' + elem.place + '. ' + elem.act + '를 이번 주에 한 번. 용신은 크게가 아니라 자주 해야 붙어.'
     });
     if (f.s2027) items.push({
@@ -627,7 +627,7 @@
     } else if (ch.key === 'ziwei') {
       meta = ['명궁 ' + f.mingStar, f.bureau || '명반'];
     } else {
-      meta = [f.ilju + ' 일주', f.animal + '띠', f.strength, f.daeun];
+      meta = [f.ilju + ' 일주', f.animal + '띠', f.strength, f.daeun, f.s2027 + ' ' + (f.s2027Sp || '')];
     }
     return '<header class="pr-head">' +
       '<div class="pr-sys">[ SYSTEM // 정밀 사주 리포트 ]</div>' +
@@ -660,7 +660,7 @@
       p3 = { k: '재백 ' + f.jaeStar, v: '돈이 들어오는 방식이야. 여기에 약한 별이 앉으면 버는 힘보다 지키는 힘이 필요해.' };
     } else {
       p1 = { k: (f.top && f.top[0]) || '십신', v: esc((f.topRead && f.topRead[0]) || '') + ' — 네가 힘을 쓰는 방식이야. 여기서 잘되면 크게 되고, 여기서 새면 크게 새.' };
-      p2 = { k: (f.missing && f.missing.length ? f.missing.join('·') + ' 부족' : f.minKo + ' 얇음'), v: '이 기운이 필요한 자리에서 자꾸 막혀. 채우는 건 결심이 아니라 생활이야.' };
+      p2 = { k: (f.missing && f.missing.length ? f.missing.join('·') + ' 부족' : f.minKo + ' 부족'), v: '이 기운이 필요한 자리에서 자꾸 막혀. 채우는 건 결심이 아니라 생활이야.' };
       p3 = { k: f.s2027, v: '지금 대운의 결론이 이 해에 나. 미룬 결정이 그때 한꺼번에 돌아와.' };
     }
     return '<section class="pr-sec">' + secHead('01', '핵심 요약', 'SUMMARY') +

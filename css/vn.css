@@ -2553,7 +2553,7 @@ body.report-mode .vn-hud { opacity: .35; transition: opacity .3s; }
 .pr-cell.dm { border-color: rgba(233, 192, 127, .55); background: rgba(40, 30, 14, .5); }
 .pr-cell i { font-style: normal; font-family: var(--font-sys); font-size: 10px; letter-spacing: .16em; color: #6f95b2; }
 .pr-cell b { font-size: 22px; font-weight: 700; color: #eef7ff; letter-spacing: .04em; }
-.pr-cell b span { color: #b9d8ee; margin-left: 2px; }
+.pr-cell b span { color: #b9d8ee; margin-left: 4px; }
 .pr-cell em { font-style: normal; font-size: 10px; color: #6f95b2; letter-spacing: .02em; }
 .pr-cell u { text-decoration: none; font-size: 10.5px; color: #8fc6e4; }
 .pr-cell.empty b { color: #456; }
