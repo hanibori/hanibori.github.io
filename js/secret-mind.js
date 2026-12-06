@@ -129,6 +129,17 @@
     }
   };
 
+  /* 이별 뒤 시간이 꽤 지난 경우 — '3주 참기' 조언이 골든타임과 어긋나지 않게 */
+  var BREAKUP_LATE = {
+    weeks: [
+      '이미 시간이 지났어. 이번 주는 연락을 참는 게 아니라 보낼 말을 한 줄로 줄이는 구간이야. 길게 쓰면 그리움이 되고, 짧게 쓰면 용건이 돼.',
+      '골든타임에 한 번 닿아. 용건 하나로 짧게, 사과 하나 곁들여서. 답이 와도 그 자리에서 끝내는 게 핵심이야.',
+      '두 번째 접점은 만들지 마. 한 번 닿았으면 상대가 움직일 공간을 줘야 해. 그 공간에서 답이 오면 그때가 진짜 문이야.'
+    ],
+    distanceLong: '몇 달이 지났으면 더 기다리는 건 전략이 아니라 회피야. 이제 필요한 건 한 번의 가벼운 접점이야. 골든타임에 용건 하나로 짧게 닿고, 답이 와도 그 자리에서 끝내. 두 번째 연락은 상대 몫으로 남겨.',
+    distanceMonth: '한 달은 애매한 구간이야. 3주를 더 버티기보다 이번 30일 안에 한 번 짧게 닿는 쪽이 나아. 단, 한 번이야. 두 번 보내면 그리움으로 읽혀.'
+  };
+
   var LAST = {
     today: { label: '오늘', note: '아직 온도가 살아 있는 구간이야. 지금 보내는 말이 다음 3주의 방향을 정해.' },
     week: { label: '이번 주', note: '이번 주가 이 관계에서 제일 예민한 구간이야. 상대 머릿속에 네 목소리가 아직 남아 있어.' },
@@ -324,14 +335,21 @@
     var star = partnerStar(f);
     var nm = f.name ? esc(f.name) : '너';
     var days = dayScan(f.chart, 30);
-    var good = days.filter(function (x) { return x.sc >= 2; });
-    var bad = days.filter(function (x) { return x.sc <= -2; });
+    /* 전략상 연락을 참는 구간은 '문이 열리는 날'에서 뺀다 */
+    var gate = (stateKey === 'breakup' && (lastKey === 'today' || lastKey === 'week')) ? 21
+      : (stateKey === 'crush' && (lastKey === 'today' || lastKey === 'week')) ? 14 : 0;
+    var live = days.filter(function (x) { return x.i >= gate; });
+    var good = live.filter(function (x) { return x.sc >= 2; });
+    var bad = live.filter(function (x) { return x.sc <= -2; });
     var open = days.filter(function (x) { return x.cls === 'open'; });
     var ranked = good.slice().sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
     var top = ranked[0] || null;
     var best = ranked.slice(0, 3).sort(function (a, b) { return a.i - b.i; });
     var worst = bad.slice().sort(function (a, b) { return a.sc - b.sc || a.i - b.i; }).slice(0, 2);
     var seat = SEAT[f.daySeat] || SEAT.same;
+    var weeks = (stateKey === 'breakup' && (lastKey === 'month' || lastKey === 'long')) ? BREAKUP_LATE.weeks : st.weeks;
+    var dist = stateKey === 'breakup' && lastKey === 'long' ? BREAKUP_LATE.distanceLong
+      : stateKey === 'breakup' && lastKey === 'month' ? BREAKUP_LATE.distanceMonth : st.distance;
     var maxPct = (f.percents && f.percents[f.maxElem]) || 0;
     var lack = (f.missing && f.missing.length) ? f.missing : [f.minElem];
     var dg = (f.daeunSp || '').split('·')[0];
@@ -352,7 +370,7 @@
       '<div class="sr-summary-h"><span>핵심 요약</span><em>3 LINES</em></div>' +
       '<ol class="sr-sum">' +
       '<li><b>겉온도 ' + g.temp + '%</b> — 그 사람이 지금 보여 주는 태도는 <b>' + esc(tLabel(g.temp)) + '</b>. ' + (g.temp >= 60 ? '속은 이보다 더 뜨거워.' : '속은 겉보다 한 겹 더 닫혀 있어.') + '</li>' +
-      '<li><b>연락이 열리는 문</b> — ' + (top ? '<b>' + dLabel(top) + '</b>이 가장 열린 날. ' + (ranked.length > 1 ? '그다음은 ' + dLabel(ranked[1]) + '.' : '이 날 하나만 기억해.') : '이번 30일에는 크게 열리는 날이 없어. 그 전에 보내는 무거운 연락은 읽히기만 해.') + '</li>' +
+      '<li><b>연락이 열리는 문</b> — ' + (top ? '<b>' + dLabel(top) + '</b>이 가장 열린 날. ' + (ranked.length > 1 ? '그다음은 ' + dLabel(ranked[1]) + '.' : '이 날 하나만 기억해.') : (gate ? '이번 30일은 보내지 말고 준비하는 게 나아.' : '이번 30일에는 크게 열리는 날이 없어. 그 전에 보내는 무거운 연락은 읽히기만 해.')) + '</li>' +
       '<li><b>지금 하면 안 되는 것</b> — ' + esc(st.trap.split('.')[0]) + '.</li>' +
       '</ol>' +
       '<div class="sr-gauges">' +
@@ -395,8 +413,8 @@
     /* ---------- 03 ---------- */
     h += '<section class="sr-ch">' +
       '<div class="sr-ch-h"><span class="sr-no">03</span><h3>앞으로 30일 — 흐름과 골든타임</h3><em>30 DAYS</em></div>' +
-      '<p class="sr-lead">오늘부터 30일을 하루씩 일진으로 계산했어. 문이 크게 열리는 날 <b>' + good.length + '일</b>, 부딪히는 날 <b>' + bad.length + '일</b>. ' +
-      (top ? '가장 좋은 날은 <b>' + dLabel(top) + '</b>이야.' : '이번 달은 크게 열리는 날이 없어. 대신 닫히는 날을 피하는 게 전부야.') +
+      '<p class="sr-lead">오늘부터 30일을 하루씩 일진으로 계산했어. ' + (gate ? '처음 ' + gate + '일은 먼저 연락하지 않는 구간이라 빼고, 그 뒤에 열리는 문만 골랐어. ' : '') + '문이 크게 열리는 날 <b>' + good.length + '일</b>, 부딪히는 날 <b>' + bad.length + '일</b>. ' +
+      (top ? '가장 좋은 날은 <b>' + dLabel(top) + '</b>이야.' : (gate ? '전략 구간 뒤에는 크게 열리는 날이 없어. 이번 달은 닫히는 날을 피하고 준비하는 게 나아.' : '이번 달은 크게 열리는 날이 없어. 대신 닫히는 날을 피하는 게 전부야.')) +
       ' ' + esc(last.note) + '</p>' +
       '<div class="sr-cal">' + days.map(function (x) {
         var mark = best.some(function (b) { return b.i === x.i; }) ? '★' : (worst.some(function (b) { return b.i === x.i; }) ? '✕' : '');
@@ -413,7 +431,7 @@
         return '<li><b>' + dLabel(x) + '</b><em>' + esc(x.gz) + '일</em><p>' + esc(badWhy(x)) + '. 이 날 보낸 말은 상대에게 오래 남아.</p></li>';
       }).join('') : '<li><b>크게 부딪히는 날은 없어</b><em>안정</em><p>다만 무난한 날에 보낸 진지한 말은 묻혀. 타이밍을 골라.</p></li>') + '</ul>' +
       '<h4 class="sr-h4">3구간 흐름</h4>' +
-      '<div class="sr-weeks">' + st.weeks.map(function (w, i) {
+      '<div class="sr-weeks">' + weeks.map(function (w, i) {
         return '<div class="sr-week"><span>' + (i === 0 ? '1주차' : i === 1 ? '2~3주차' : '4주차') + '</span><p>' + esc(w) + '</p></div>';
       }).join('') + '</div>' +
       '<div class="sr-summary-h sr-summary-h--sub"><span>이번 달 함정</span><em>TRAP</em></div>' +
@@ -426,7 +444,7 @@
       '<p class="sr-lead">읽고 끝내면 아무것도 안 남아. 아래 셋 중 하나만 오늘 해. ' + nm + '의 사주는 결심보다 한 번의 행동에 반응해.</p>' +
       '<div class="sr-rx">' +
       '<div class="sr-rx-card"><span>처방 1 · 연락</span><b>문장을 바꿔서 한 번</b><p>' + esc(st.sms[0]) + '</p>' + (st.sms[1] ? '<p>' + esc(st.sms[1]) + '</p>' : '') + '</div>' +
-      '<div class="sr-rx-card"><span>처방 2 · 거리두기</span><b>3일 리듬 바꾸기</b><p>' + esc(st.distance) + '</p></div>' +
+      '<div class="sr-rx-card"><span>처방 2 · 거리두기</span><b>' + esc(distTitle(stateKey, lastKey)) + '</b><p>' + esc(dist) + '</p></div>' +
       '<div class="sr-rx-card"><span>처방 3 · SNS</span><b>보이게 하되 계산은 숨기기</b><p>' + esc(st.sns) + '</p></div>' +
       '</div>' +
       '<div class="pr-check sr-check"><b>오늘의 체크</b><ul>' +
@@ -518,6 +536,12 @@
     else if (f.strength === '중화') t.push('기운이 고른 사주라 이번 달은 극단으로 치우치기 쉬워. 좋았다가 갑자기 정리하려는 마음이 올라오면, 그건 결론이 아니라 피로야.');
     else t.push('기운이 약한 사주라 이번 달은 상대의 짧은 답장 하나에 하루가 무너질 수 있어. 답장의 길이를 마음의 크기로 읽지 마.');
     return t.join(' ');
+  }
+  function distTitle(stateKey, lastKey) {
+    if (stateKey === 'breakup' && (lastKey === 'month' || lastKey === 'long')) return '한 번만, 짧게';
+    if (stateKey === 'breakup') return '3주는 먼저 연락하지 않기';
+    if (stateKey === 'dating') return '챙김을 하루 줄이기';
+    return '3일 리듬 바꾸기';
   }
   function goldenAct(stateKey) {
     return {
