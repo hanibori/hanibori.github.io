@@ -569,7 +569,9 @@
 
   /* ---------------- 쿠폰 ---------------- */
   function normalizeCode(v) {
-    return String(v || '').toUpperCase().replace(/[\s\u3000]/g, '').replace(/[‐-–—]/g, '-');
+    var c = String(v || '').toUpperCase().replace(/[\s\u3000]/g, '').replace(/[‐-–—_]/g, '-');
+    if (/^LUMI\d{4}$/.test(c)) c = 'LUMI-' + c.slice(4);
+    return c;
   }
   function isValid(code) {
     if (!code) return false;
