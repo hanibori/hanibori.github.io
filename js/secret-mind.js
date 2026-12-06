@@ -327,7 +327,9 @@
     var good = days.filter(function (x) { return x.sc >= 2; });
     var bad = days.filter(function (x) { return x.sc <= -2; });
     var open = days.filter(function (x) { return x.cls === 'open'; });
-    var best = good.slice().sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, 3);
+    var ranked = good.slice().sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    var top = ranked[0] || null;
+    var best = ranked.slice(0, 3).sort(function (a, b) { return a.i - b.i; });
     var worst = bad.slice().sort(function (a, b) { return a.sc - b.sc || a.i - b.i; }).slice(0, 2);
     var seat = SEAT[f.daySeat] || SEAT.same;
     var maxPct = (f.percents && f.percents[f.maxElem]) || 0;
@@ -350,7 +352,7 @@
       '<div class="sr-summary-h"><span>핵심 요약</span><em>3 LINES</em></div>' +
       '<ol class="sr-sum">' +
       '<li><b>겉온도 ' + g.temp + '%</b> — 그 사람이 지금 보여 주는 태도는 <b>' + esc(tLabel(g.temp)) + '</b>. ' + (g.temp >= 60 ? '속은 이보다 더 뜨거워.' : '속은 겉보다 한 겹 더 닫혀 있어.') + '</li>' +
-      '<li><b>연락이 열리는 문</b> — ' + (best.length ? '<b>' + dLabel(best[0]) + '</b>이 가장 열린 날. ' + (good.length > 1 && good[0].i !== best[0].i ? '그 전 ' + dLabel(good[0]) + '에도 작은 문이 있어.' : '이 날 하나만 기억해.') : '이번 30일에는 크게 열리는 날이 없어. 그 전에 보내는 무거운 연락은 읽히기만 해.') + '</li>' +
+      '<li><b>연락이 열리는 문</b> — ' + (top ? '<b>' + dLabel(top) + '</b>이 가장 열린 날. ' + (ranked.length > 1 ? '그다음은 ' + dLabel(ranked[1]) + '.' : '이 날 하나만 기억해.') : '이번 30일에는 크게 열리는 날이 없어. 그 전에 보내는 무거운 연락은 읽히기만 해.') + '</li>' +
       '<li><b>지금 하면 안 되는 것</b> — ' + esc(st.trap.split('.')[0]) + '.</li>' +
       '</ol>' +
       '<div class="sr-gauges">' +
@@ -394,7 +396,7 @@
     h += '<section class="sr-ch">' +
       '<div class="sr-ch-h"><span class="sr-no">03</span><h3>앞으로 30일 — 흐름과 골든타임</h3><em>30 DAYS</em></div>' +
       '<p class="sr-lead">오늘부터 30일을 하루씩 일진으로 계산했어. 문이 크게 열리는 날 <b>' + good.length + '일</b>, 부딪히는 날 <b>' + bad.length + '일</b>. ' +
-      (good.length ? '가장 좋은 날은 <b>' + dLabel(best[0]) + '</b>이야.' : '이번 달은 크게 열리는 날이 없어. 대신 닫히는 날을 피하는 게 전부야.') +
+      (top ? '가장 좋은 날은 <b>' + dLabel(top) + '</b>이야.' : '이번 달은 크게 열리는 날이 없어. 대신 닫히는 날을 피하는 게 전부야.') +
       ' ' + esc(last.note) + '</p>' +
       '<div class="sr-cal">' + days.map(function (x) {
         var mark = best.some(function (b) { return b.i === x.i; }) ? '★' : (worst.some(function (b) { return b.i === x.i; }) ? '✕' : '');
@@ -428,7 +430,7 @@
       '<div class="sr-rx-card"><span>처방 3 · SNS</span><b>보이게 하되 계산은 숨기기</b><p>' + esc(st.sns) + '</p></div>' +
       '</div>' +
       '<div class="pr-check sr-check"><b>오늘의 체크</b><ul>' +
-      '<li>' + (best.length ? dLabel(best[0]) + '에 보낼 문자 한 줄을 미리 적어 두기' : '이번 주에 보낼 문자는 보내지 말고 메모만') + '</li>' +
+      '<li>' + (top ? dLabel(top) + '에 보낼 문자 한 줄을 미리 적어 두기' : '이번 주에 보낼 문자는 보내지 말고 메모만') + '</li>' +
       '<li>상대의 답장을 기다리는 시간에 내 일 하나 끝내기</li>' +
       '<li>이 리포트에서 제일 찔린 문장 하나를 캡처해 두기</li>' +
       '</ul></div>' +

@@ -143,6 +143,7 @@
       try { len = (host.querySelector('.sr-wrap') || host).innerText.replace(/\s+/g, ' ').length; } catch (e) { }
       rec.len = len;
       save(LS_SAVED, rec);
+      paintSaved();
       track('secret_report_complete', { chars: len, state: rec.state, last: rec.last });
     });
   }
@@ -182,7 +183,7 @@
     var used = load(LS_USED) || [];
     if (used.indexOf(code) >= 0 && !SM.isReusable(code)) {
       track('secret_coupon_attempt', { ok: false, reason: 'used' });
-      msg('warn', '이 쿠폰은 이 기기에서 이미 썼어. 한 코드는 한 번만 쓸 수 있어. 지난 리포트는 아래에서 다시 볼 수 있어.');
+      msg('warn', '이 쿠폰은 이 기기에서 이미 썼어. 한 코드는 한 번만 쓸 수 있어. 지난 리포트는 위의 기록에서 다시 볼 수 있어.');
       return;
     }
     if (!SM.isReusable(code)) { used.push(code); save(LS_USED, used); }
@@ -218,6 +219,10 @@
     try { document.execCommand('copy'); done(); } catch (e) { }
     a.remove();
   }
+  function mask(c) {
+    c = String(c || '');
+    return c.length > 5 ? c.slice(0, 4) + '-••' + c.slice(-2) : c;
+  }
   function paintSaved() {
     var saved = load(LS_SAVED);
     var bar = $('#sm-saved');
@@ -225,7 +230,7 @@
     var st = (SM.STATE[saved.state] || {}).label || '';
     var d = new Date(saved.ts || Date.now());
     bar.hidden = false;
-    $('#sm-saved-txt').innerHTML = '<b>' + esc(st) + ' 해독 기록이 있어</b><span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 해제 · 쿠폰 ' + esc(saved.code) + '</span>';
+    $('#sm-saved-txt').innerHTML = '<b>' + esc(st) + ' 해독 기록이 있어</b><span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 해제 · 쿠폰 ' + esc(mask(saved.code)) + '</span>';
   }
 
   /* ---------------- 시작 ---------------- */
