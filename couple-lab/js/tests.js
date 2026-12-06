@@ -1977,7 +1977,388 @@
     compute: attachCompute
   };
 
-  var LIST = [COUPLE, ATTACHMENT, TETO, DARK, EMBER, MANUAL];
+  /* ─────────────────────────────────────────────
+     7) 바람 판정 시트
+     축 3개(몸·마음·온라인) × 각 4문항 → 8유형
+     답 0=바람 … 3=완전 OK, 엄격도 = 3-답
+  ───────────────────────────────────────────── */
+  var CHEAT_QUESTIONS = [
+    {
+      axis: "body", q: "연인이 이성 친구와 둘만 늦게까지 술을 마셨다.",
+      opts: [
+        { t: "이건 바람이지. 둘이 술자리까진 안 돼", v: 0 },
+        { t: "바람은 아니어도 기분 나빠. 말은 해야 해", v: 1 },
+        { t: "찝찝하지만 믿고 넘어갈 수 있어", v: 2 },
+        { t: "이 정도 술자리는 괜찮아", v: 3 }
+      ]
+    },
+    {
+      axis: "body", q: "연인이 이성의 머리를 쓰다듬고 손을 잡아 줬다.",
+      opts: [
+        { t: "이건 넘었지. 스킨십은 바람이야", v: 0 },
+        { t: "바람은 아니어도 손은 안 돼", v: 1 },
+        { t: "찝찝해도 사진 한 장이면 넘어가", v: 2 },
+        { t: "친한 사이면 그럴 수도 있지", v: 3 }
+      ]
+    },
+    {
+      axis: "body", q: "연인이 이성 친구와 1박 2일로 여행을 다녀왔다(단둘이).",
+      opts: [
+        { t: "이건 그냥 바람이야", v: 0 },
+        { t: "바람까진 아니어도 절대 못 봐줘", v: 1 },
+        { t: "믿는다면 보내줄 수 있어", v: 2 },
+        { t: "단둘 여행도 각자의 자유야", v: 3 }
+      ]
+    },
+    {
+      axis: "body", q: "연인이 아픈 이성 친구 집에 찾아가 밤새 간호했다.",
+      opts: [
+        { t: "이건 바람이지. 집에 밤새 있는 건 안 돼", v: 0 },
+        { t: "바람은 아니어도 밤샘 간호는 싫어", v: 1 },
+        { t: "찝찝하지만 착한 일이니 넘어가", v: 2 },
+        { t: "사람 살리는 일이면 괜찮아", v: 3 }
+      ]
+    },
+    {
+      axis: "heart", q: "연인이 힘든 일을 나보다 이성 친구에게 먼저 털어놨다.",
+      opts: [
+        { t: "마음이 이미 그쪽으로 간 거야. 바람이지", v: 0 },
+        { t: "바람은 아니어도 서운해. 나한테 먼저였으면", v: 1 },
+        { t: "말하기 편한 사람이 있으면 그럴 수 있어", v: 2 },
+        { t: "상담 상대일 뿐이야. 괜찮아", v: 3 }
+      ]
+    },
+    {
+      axis: "heart", q: "연인이 이성과 둘만 아는 별명으로 부르고, 둘만 아는 추억 얘기로 신나 한다.",
+      opts: [
+        { t: "이건 정서적 바람이지", v: 0 },
+        { t: "바람은 아니어도 그런 건 나랑 하고 싶어", v: 1 },
+        { t: "오래된 친구면 그럴 수 있지", v: 2 },
+        { t: "친구 사이 추억은 추억일 뿐이야", v: 3 }
+      ]
+    },
+    {
+      axis: "heart", q: "연인이 이성에게 「너랑 있으면 편해, 너는 좀 특별해」라고 말했다.",
+      opts: [
+        { t: "그 말은 이미 마음이 간 거야", v: 0 },
+        { t: "바람은 아니어도 그 말은 나한테만 해줘", v: 1 },
+        { t: "말 실수일 수도 있지, 넘어가", v: 2 },
+        { t: "칭찬은 칭찬일 뿐이야", v: 3 }
+      ]
+    },
+    {
+      axis: "heart", q: "연인이 이성의 생일을 내 생일보다 더 챙겼다(0시 축하, 선물 준비까지).",
+      opts: [
+        { t: "이건 바람이지. 마음이 그쪽에 있어", v: 0 },
+        { t: "바람은 아니어도 서운해. 나보다 먼저?", v: 1 },
+        { t: "친한 친구면 그럴 수도 있지", v: 2 },
+        { t: "생일 챙기는 건 그냥 성격이야", v: 3 }
+      ]
+    },
+    {
+      axis: "online", q: "연인이 특정 이성의 인스타 사진마다 하트를 누른다.",
+      opts: [
+        { t: "이건 바람이지. 한 사람만 콕 집어서?", v: 0 },
+        { t: "바람은 아니어도 신경 쓰여", v: 1 },
+        { t: "하트 정도는 그럴 수 있어", v: 2 },
+        { t: "좋아요는 그냥 손가락 운동이야", v: 3 }
+      ]
+    },
+    {
+      axis: "online", q: "연인이 이성과 매일 밤 DM을 나누고, 그 대화방은 보관 처리해 뒀다.",
+      opts: [
+        { t: "숨긴 순간 바람이지", v: 0 },
+        { t: "바람은 아니어도 숨긴 건 못 봐줘", v: 1 },
+        { t: "찝찝하지만 물어보고 넘어갈 수 있어", v: 2 },
+        { t: "대화 숨기는 건 각자의 사생활이야", v: 3 }
+      ]
+    },
+    {
+      axis: "online", q: "연인이 전 연인의 SNS를 아직 팔로우하고, 가끔 게시물을 본다.",
+      opts: [
+        { t: "이건 바람이지. 아직 미련이야", v: 0 },
+        { t: "바람은 아니어도 기분 나빠", v: 1 },
+        { t: "궁금할 수 있지. 넘어가", v: 2 },
+        { t: "지나간 인연 정도는 괜찮아", v: 3 }
+      ]
+    },
+    {
+      axis: "online", q: "연인이 전 연인에게 온 생일 축하 메시지에 답장하고, 몇 마디 더 나눴다.",
+      opts: [
+        { t: "이건 바람이지", v: 0 },
+        { t: "바람은 아니어도 답장은 싫어", v: 1 },
+        { t: "인사 정도면 넘어갈 수 있어", v: 2 },
+        { t: "예의상 답장은 괜찮아", v: 3 }
+      ]
+    }
+  ];
+
+  var CHEAT_TYPES = {
+    "cheat-allguard": {
+      key: "cheat-allguard", code: "몸 · 마음 · 온라인", emoji: "🛡️", name: "철벽 판정관",
+      full: "빈틈없이 다 내 거인 철벽 판정관",
+      tagline: "몸도 마음도 온라인도, 셋 다 넘으면 안 되는 사람",
+      chips: ["전 구역 엄격", "기준 선명", "숨김에 민감"],
+      summary: "세 개의 선을 모두 높게 잡는 타입. 스킨십도, 마음이 가는 것도, SNS의 작은 흔적도 다 걸려요. 대신 내 기준이 워낙 선명해서, 상대가 한 번만 알면 헷갈릴 일은 없어요.",
+      judge: "판정할 때 숨겼는지를 먼저 봐요. 행동 자체보다 나 몰래 했는지가 더 크게 다가와서, 숨긴 게 드러나면 작은 일도 크게 느껴져요.",
+      signals: [
+        "이성과 둘만 늦게까지 술 → ❌ 바람",
+        "특정인 인스타 하트 → 🚫 신경 쓰임",
+        "전 연인 생일 답장 → ❌ 안 돼"
+      ],
+      mine: "기준이 촘촘해서 상대는 뭘 해도 걸린다고 느낄 수 있어요. 말이 세게 나가면 사랑이 아니라 검사처럼 들려요.",
+      fix: "「이건 싫어」보다 「이건 나한테 이렇게 느껴져」로 말해 보세요. 기준은 그대로 두고 온도만 낮춰도 훨씬 잘 들려요.",
+      match: "쿨한 오픈 마인드 🕊️ — 내 선을 존중하면서 유연하게 맞춰주는 조합",
+      clash: "디엠 감시탑 📱 — 보는 곳이 겹쳐서 확인만 늘어나요",
+      tip: "선이 많은 게 나쁜 게 아니에요. 다만 선을 다 보여줘야 지킬 수 있어요."
+    },
+    "cheat-bodyheart": {
+      key: "cheat-bodyheart", code: "몸 · 마음", emoji: "🔒", name: "몸·마음 올인형",
+      full: "온라인은 봐주는데 사람은 안 되는 몸·마음 올인형",
+      tagline: "하트는 봐줘도, 단둘이 만나 마음 나누는 건 안 돼요",
+      chips: ["사람이 기준", "온라인 관대", "만남에 민감"],
+      summary: "SNS 좋아요나 DM 정도는 그럴 수 있지 하고 넘겨요. 대신 실제로 만나서 시간을 쓰고 마음을 나누는 건 완전히 다른 문제라고 봐요. 화면 속 흔적은 가볍게, 오프라인의 만남은 진짜 마음으로 읽는 타입이에요.",
+      judge: "몸이 움직였는지, 마음이 움직였는지를 봐요. 둘 중 하나라도 있으면 선을 넘은 거고, 화면 안에서 끝난 일은 대부분 넘어가요.",
+      signals: [
+        "인스타 하트·DM → ⭕️ 대체로 봐줌",
+        "둘만 늦게까지 술 → ❌ 바람",
+        "힘든 일 이성에게 먼저 상담 → 🚫 서운함"
+      ],
+      mine: "온라인을 봐주니까 상대는 이 정도는 괜찮겠지 하고 오프라인으로 넘어올 수 있어요. 어디서 선이 바뀌는지 미리 말해 두는 게 좋아요.",
+      fix: "「화면에서의 일은 괜찮고, 만나는 건 안 돼」를 처음부터 말해 두세요. 그 한 줄이 나중의 큰 싸움을 막아요.",
+      match: "마음 감시 레이더 💔 — 온라인 감각은 비슷하고, 마음의 선을 서로 이해하는 조합",
+      clash: "스킨십 제로존 🚫 — 만남에 대한 온도가 너무 달라요",
+      tip: "온라인을 봐주는 건 쿨해서가 아니라, 진짜 중요한 게 따로 있어서예요."
+    },
+    "cheat-bodyonline": {
+      key: "cheat-bodyonline", code: "몸 · 온라인", emoji: "🧱", name: "현실 이중 잠금형",
+      full: "마음 흔들림은 넘어가는데 행동은 안 되는 현실 이중 잠금형",
+      tagline: "마음은 흔들릴 수 있다고 봐요. 대신 행동으로 옮기면 끝",
+      chips: ["행동주의", "온라인 예민", "마음은 유연"],
+      summary: "사람 마음이 잠깐 흔들리는 건 인정해요. 대신 스킨십, 단둘 만남, SNS에 남는 노골적인 흔적처럼 눈에 보이는 행동은 넘어가지 않아요. 생각은 자유, 행동은 책임이 내 기준이에요.",
+      judge: "마음먹은 것보다 남는 흔적을 봐요. 사진, 대화방, 함께 보낸 시간처럼 확인되는 게 있으면 바로 선을 긋고, 속마음만으로는 판정하지 않아요.",
+      signals: [
+        "특정인 인스타 하트 → 🚫 신경 쓰여",
+        "둘만의 밤 술자리 → ❌ 바람",
+        "「너는 특별해」 말 → ⭕️ 넘어감"
+      ],
+      mine: "마음을 봐주다 보니 상대는 말만 조심하면 된다고 배울 수 있어요. 행동만 막으면 마음이 커지는 건 놓칠 수 있어요.",
+      fix: "행동은 안 된다에서 멈추지 말고, 요즘 우리 대화가 부족한가를 같이 물어보세요.",
+      match: "디엠 감시탑 📱 — 흔적을 보는 눈이 같아서 서로 설명이 필요 없어요",
+      clash: "톡방 순수주의자 🫧 — 나는 행동, 상대는 마음을 보는데 서로 그게 안 보여요",
+      tip: "행동을 막는 건 쉬워요. 마음이 어디로 가는지 보는 건 그보다 훨씬 어렵고요."
+    },
+    "cheat-body": {
+      key: "cheat-body", code: "몸", emoji: "🚫", name: "스킨십 제로존",
+      full: "마음은 이해하는데 몸은 안 되는 스킨십 제로존",
+      tagline: "마음이 잠깐 가는 건 이해해요. 손잡는 순간은 달라요",
+      chips: ["몸의 선", "온라인 쿨", "마음 이해"],
+      summary: "좋아하는 마음이 생기는 건 어쩔 수 없다고 봐요. 대신 스킨십과 단둘의 밤, 몸이 닿는 순간은 절대 안 돼요. 온라인에서의 하트나 대화는 대부분 가볍게 넘겨요.",
+      judge: "눈에 보이는 접촉을 봐요. 손, 어깨, 같은 공간에서 보낸 밤. 그 전까지는 대부분 그럴 수 있지 하고 넘어가요.",
+      signals: [
+        "둘만 늦게까지 술 → ❌ 바람",
+        "이성 손잡고 사진 → ❌ 안 돼",
+        "매일 밤 DM → ⭕️ 대체로 봐줌"
+      ],
+      mine: "스킨십만 아니면 된다는 기준이 상대에겐 여기까진 괜찮다는 허가증처럼 읽혀요. 마음이 멀어지는 건 놓칠 수 있어요.",
+      fix: "몸의 선은 분명히 말하되, 마음이 어디로 가는지도 같이 물어보세요. 둘 다 봐야 관계가 안전해져요.",
+      match: "현실 이중 잠금형 🧱 — 행동의 선을 같이 보는 조합",
+      clash: "톡방 순수주의자 🫧 — 나는 몸, 상대는 마음을 보는데 자꾸 어긋나요",
+      tip: "몸의 선은 분명할수록 좋아요. 다만 그 선이 관계의 전부는 아니에요."
+    },
+    "cheat-heartonline": {
+      key: "cheat-heartonline", code: "마음 · 온라인", emoji: "🫧", name: "톡방 순수주의자",
+      full: "몸보다 마음이 떠나는 게 더 싫은 톡방 순수주의자",
+      tagline: "몸은 아직인데 마음이 가는 건 용서가 안 돼요",
+      chips: ["정서적 외도", "대화 집착", "마음 기준"],
+      summary: "스킨십이나 단둘 만남은 상황에 따라 이해할 수 있다고 봐요. 대신 마음이 나 아닌 사람에게 가는 것, 그게 대화로 드러나는 건 못 넘겨요. 정서적 외도가 내 기준의 한가운데예요.",
+      judge: "누구에게 마음을 여는지를 봐요. 고민 상담, 밤늦은 대화, 둘만 아는 말. 그게 나를 건너뛰고 다른 사람에게 가면 선을 넘은 거예요.",
+      signals: [
+        "힘든 일 이성에게 먼저 상담 → ❌ 바람",
+        "매일 밤 DM·보관 처리 → ❌ 안 돼",
+        "가벼운 스킨십 → ⭕️ 상황 따라"
+      ],
+      mine: "마음의 움직임은 눈에 안 보여서 확인하고 싶은 마음이 커져요. 대화를 뒤지기 시작하면 관계가 검사가 돼요.",
+      fix: "누구에게 먼저 말하는지를 기준으로 삼되, 확인 대신 나한테도 말해줘로 요청해 보세요.",
+      match: "마음 감시 레이더 💔 — 마음의 선이 같아서 설명이 빨라요",
+      clash: "스킨십 제로존 🚫 — 서로가 보는 선이 완전히 달라요",
+      tip: "마음은 잠글 수 없어요. 대신 어디로 가는지 같이 볼 수는 있어요."
+    },
+    "cheat-heart": {
+      key: "cheat-heart", code: "마음", emoji: "💔", name: "마음 감시 레이더",
+      full: "마음이 어디로 가는지 다 읽는 마음 감시 레이더",
+      tagline: "행동은 봐줘도, 마음이 나를 떠나는 건 못 봐줘요",
+      chips: ["마음 레이더", "정서 감지", "행동 관대"],
+      summary: "스킨십도, SNS의 흔적도 의외로 쿨하게 넘겨요. 대신 상대의 말투, 누구에게 마음을 여는지, 어떤 대화에 신나 하는지는 다 읽어요. 눈에 안 보이는 게 더 크게 느껴지는 타입이에요.",
+      judge: "이 사람이 지금 누구를 신경 쓰는가를 봐요. 행동이 아니라 온도요. 평소와 다른 다정함은 금방 알아채요.",
+      signals: [
+        "「너는 특별해」 말 → ❌ 바람",
+        "이성 손잡고 사진 → ⭕️ 상황 따라",
+        "특정인 하트 → ⭕️ 대체로 넘어감"
+      ],
+      mine: "확인 없이 혼자 읽다 보면 사실이 아닌 것까지 결론이 나요. 상대는 왜 화난지 모르는데 나는 이미 시나리오를 다 써 놨어요.",
+      fix: "요즘 너 좀 다르다에서 멈추지 말고 내가 이렇게 느꼈어까지 말해 보세요. 읽은 걸 말로 옮겨야 확인이 돼요.",
+      match: "톡방 순수주의자 🫧 — 마음의 기준이 같아서 말이 통하는 조합",
+      clash: "현실 이중 잠금형 🧱 — 나는 마음을, 상대는 행동을 보는데 서로 안 보여요",
+      tip: "네가 읽은 마음보다, 네가 물어보지 않은 마음이 더 문제일 때가 많아요."
+    },
+    "cheat-online": {
+      key: "cheat-online", code: "온라인", emoji: "📱", name: "디엠 감시탑",
+      full: "하트·댓글·디엠이 다 보이는 디엠 감시탑",
+      tagline: "만나는 건 봐줘도, 화면 속 흔적은 못 봐줘요",
+      chips: ["온라인 예민", "흔적 집착", "오프라인 관대"],
+      summary: "단둘 만남이나 스킨십은 상황에 따라 하고 넘겨요. 대신 특정인에게 가는 하트, 숨긴 대화방, 전 연인의 흔적처럼 화면에 남는 건 그냥 지나치지 못해요. 기록이 남는 게 더 신경 쓰이는 타입이에요.",
+      judge: "남는 기록을 봐요. 좋아요, 댓글, 대화방, 팔로우. 지워지지 않는 흔적이 쌓이면 선을 넘은 거예요.",
+      signals: [
+        "특정인 하트만 → ❌ 바람",
+        "대화방 보관 처리 → ❌ 안 돼",
+        "둘만의 술자리 → ⭕️ 대체로 봐줌"
+      ],
+      mine: "화면만 보다 보면 실제 관계의 온도를 놓쳐요. 흔적은 많은데 대화는 없는 관계가 되기 쉬워요.",
+      fix: "핸드폰을 보는 대신 요즘 연락은 어떻게 하는 게 편해?를 물어보세요. 규칙을 같이 정하면 흔적을 볼 일이 줄어요.",
+      match: "현실 이중 잠금형 🧱 — 흔적을 보는 눈이 같아요",
+      clash: "쿨한 오픈 마인드 🕊️ — 나는 흔적, 상대는 그냥 그런 거지라서 자꾸 부딪혀요",
+      tip: "흔적은 마음의 증거가 아니에요. 다만 네가 신경 쓰인다면 그건 말해도 돼요."
+    },
+    "cheat-chill": {
+      key: "cheat-chill", code: "관대 · 신뢰", emoji: "🕊️", name: "쿨한 오픈 마인드",
+      full: "대부분 이해하는 쿨한 오픈 마인드",
+      tagline: "웬만한 건 넘어가요. 다만 선을 넘으면 한 번에 정리해요",
+      chips: ["관대함", "신뢰 기반", "한 번에 말함"],
+      summary: "하트도, 단둘 술자리도, 전 연인 흔적도 대부분 그럴 수 있지 하고 넘겨요. 대신 내가 넘어갈 수 없는 지점은 분명히 있어서, 거기까지 오면 조용히 결론을 내려요.",
+      judge: "하나하나 세지 않고 전체를 봐요. 이 사람이 나를 존중하는가가 기준이라, 작은 행동보다 태도를 봐요.",
+      signals: [
+        "특정인 하트 → ⭕️ 괜찮아",
+        "둘만의 술자리 → ⭕️ 믿으면 넘어감",
+        "숨긴 대화방 → 🚫 여기서는 선 넘음"
+      ],
+      mine: "쿨한 게 무관심으로 보일 수 있어요. 상대는 나 신경 안 쓰나 싶어서 일부러 확인하고 싶어져요.",
+      fix: "넘어가는 것과 괜찮은 것은 달라요. 이건 진짜 괜찮아를 말해 주면 상대의 불안이 크게 줄어요.",
+      match: "마음 감시 레이더 💔 — 내 쿨함이 상대의 예민함을 가라앉혀 주는 조합",
+      clash: "철벽 판정관 🛡️ — 기준의 개수가 너무 달라서 서로 답답해요",
+      tip: "관대함은 좋아요. 다만 관대한 사람도 선은 있어요. 그 선을 말해 두세요."
+    }
+  };
+
+  function cheatHigh(sum, last) {
+    return sum > 6 || (sum === 6 && last >= 2);
+  }
+
+  function cheatCompute(answers) {
+    var axes = {
+      body: { sum: 0, last: 0 },
+      heart: { sum: 0, last: 0 },
+      online: { sum: 0, last: 0 }
+    };
+    CHEAT_QUESTIONS.forEach(function (q, i) {
+      var o = q.opts[answers[i]];
+      var a = axes[q.axis];
+      var strict = 3 - o.v;
+      a.sum += strict;
+      a.last = strict;
+    });
+
+    var bodyHigh = cheatHigh(axes.body.sum, axes.body.last);
+    var heartHigh = cheatHigh(axes.heart.sum, axes.heart.last);
+    var onlineHigh = cheatHigh(axes.online.sum, axes.online.last);
+
+    var pct = function (sum) { return CL.clamp(R(sum / 12 * 100), 0, 100); };
+    var bodyPct = pct(axes.body.sum);
+    var heartPct = pct(axes.heart.sum);
+    var onlinePct = pct(axes.online.sum);
+    var total = axes.body.sum + axes.heart.sum + axes.online.sum;
+    var strictPct = CL.clamp(R(total / 36 * 100), 0, 100);
+
+    var key = bodyHigh && heartHigh && onlineHigh ? "cheat-allguard"
+      : bodyHigh && heartHigh ? "cheat-bodyheart"
+        : bodyHigh && onlineHigh ? "cheat-bodyonline"
+          : heartHigh && onlineHigh ? "cheat-heartonline"
+            : bodyHigh ? "cheat-body"
+              : heartHigh ? "cheat-heart"
+                : onlineHigh ? "cheat-online"
+                  : "cheat-chill";
+    var type = CHEAT_TYPES[key];
+
+    return {
+      kind: "single",
+      testId: "cheat",
+      hero: {
+        label: "나의 바람 경계선",
+        emoji: type.emoji,
+        title: type.name,
+        value: String(strictPct),
+        valueSuffix: "%",
+        subtitle: type.tagline
+      },
+      chips: type.chips,
+      blocks: [
+        {
+          type: "text", title: "몸 " + bodyPct + "% · 마음 " + heartPct + "% · 온라인 " + onlinePct + "%",
+          body: type.summary
+        },
+        {
+          type: "bars", title: "내 바람 경계선",
+          items: [
+            { label: "몸의 선", pct: bodyPct, desc: bodyHigh ? "스킨십·단둘의 밤은 선을 넘었다고 봐요" : "스킨십은 상황에 따라 이해하는 편이에요" },
+            { label: "마음의 선", pct: heartPct, desc: heartHigh ? "마음이 나를 떠나는지부터 봐요" : "마음이 잠깐 흔들리는 건 어쩔 수 없다고 봐요" },
+            { label: "온라인의 선", pct: onlinePct, desc: onlineHigh ? "하트·DM·흔적까지 다 보여요" : "화면 속 일은 대체로 넘어가요" }
+          ]
+        },
+        { type: "text", title: "판정할 때 이래요", body: type.judge },
+        { type: "list", title: "내 판정표", items: type.signals },
+        { type: "callout", title: "지뢰밭", tone: "warn", body: type.mine },
+        { type: "callout", title: "처방전", tone: "good", body: type.fix },
+        { type: "text", title: "찰떡 상대", body: type.match },
+        { type: "text", title: "안 맞는 유형", body: type.clash },
+        {
+          type: "list", title: "둘이 맞춰볼 3가지",
+          items: [
+            "「이성 친구랑 둘만 밥 먹는 건 어디까지 괜찮아?」",
+            "「SNS에 하트 누르는 건 어때? 나는 이래.」",
+            "「우리 사이 선 하나만 정해보면, 뭐가 제일 중요해?」"
+          ]
+        },
+        { type: "text", title: "기억할 한마디", body: type.tip }
+      ],
+      card: {
+        kind: "single",
+        kicker: "바람 판정 시트",
+        emoji: type.emoji,
+        title: type.name,
+        subtitle: type.tagline,
+        chips: ["경계선 " + strictPct + "%"].concat(type.chips),
+        value: String(strictPct),
+        valueSuffix: "%",
+        bars: [
+          { label: "몸의 선", pct: bodyPct },
+          { label: "마음의 선", pct: heartPct },
+          { label: "온라인의 선", pct: onlinePct }
+        ]
+      },
+      type: type,
+      bodyPct: bodyPct,
+      heartPct: heartPct,
+      onlinePct: onlinePct,
+      strictPct: strictPct
+    };
+  }
+
+  var CHEAT = {
+    id: "cheat",
+    title: "바람 판정 시트",
+    short: "바람 판정 테스트",
+    subtitle: "여기까지는 봐줄까, 여기부터는 바람?",
+    desc: "요즘 스트리머들 사이에서 도는 바람 판정 시트. 12가지 상황에 답하면 몸·마음·온라인 세 개의 선으로 내 바람 경계선을 재고, 8가지 판정 유형 중 내 자리를 알려드려요.",
+    emoji: "🥂",
+    cats: ["trend", "couple", "love"],
+    minutes: 3,
+    qcount: 12,
+    badge: "HOT",
+    questions: CHEAT_QUESTIONS,
+    compute: cheatCompute
+  };
+
+  var LIST = [CHEAT, COUPLE, ATTACHMENT, TETO, DARK, EMBER, MANUAL];
   var BY_ID = {};
   LIST.forEach(function (t) { BY_ID[t.id] = t; });
 
@@ -1990,6 +2371,7 @@
     darkTypes: DIMS,
     manualTypes: MANUAL_TYPES,
     tetoTypes: TETO_TYPES,
-    attachmentTypes: ATTACH_TYPES
+    attachmentTypes: ATTACH_TYPES,
+    cheatTypes: CHEAT_TYPES
   };
 });
