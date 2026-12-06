@@ -298,7 +298,7 @@
   function iga(s) { return s + (hasJong(s) ? '이' : '가'); }
   function bar(label, v, note) {
     return '<div class="sr-gauge"><div class="sr-gauge-h"><b>' + esc(label) + '</b><em>' + v + '<i>%</i></em></div>' +
-      '<div class="sr-bar"><span style="width:' + v + '%" data-v="' + v + '"></span></div>' +
+      '<div class="sr-track"><span style="width:' + v + '%" data-v="' + v + '"></span></div>' +
       '<p class="sr-gauge-n">' + esc(note) + '</p></div>';
   }
 
