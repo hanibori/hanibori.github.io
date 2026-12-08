@@ -157,15 +157,16 @@
     ctx.fillText(URL_TXT, cx, y + 42);
   }
 
-  /* 1인 결과 카드 — 1080 x 1350 (4:5), 내용을 세로 중앙 정렬 */
+  /* 1인 결과 카드 — 기본 1080 x 1350 (4:5), d.story면 1080 x 1920 (9:16) */
   function drawSingle(canvas, d) {
-    var W = 1080, H = 1350;
+    var story = !!(d && d.story);
+    var W = 1080, H = story ? 1920 : 1350;
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
     bg(ctx, W, H, ["#2b0f1e", "#4d1130", "#7a1a45"]);
     var cx = W / 2;
 
-    brandLine(ctx, cx, 92);
+    brandLine(ctx, cx, story ? 136 : 92);
 
     // 내용은 오프스크린에 그린 뒤 높이를 재서 가운데로 옮긴다
     var off = document.createElement("canvas");
@@ -220,11 +221,11 @@
     }
 
     var contentH = y;
-    var top = 210, bottom = H - 150;
+    var top = story ? 280 : 210, bottom = H - (story ? 200 : 150);
     var offset = top + Math.max(0, (bottom - top - contentH) / 2);
     ctx.drawImage(off, 0, 0, W, 1100, 0, offset, W, 1100);
 
-    footer(ctx, cx, H - 96);
+    footer(ctx, cx, H - (story ? 120 : 96));
     return canvas;
   }
 
