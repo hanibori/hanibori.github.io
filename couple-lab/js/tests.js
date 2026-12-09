@@ -3315,6 +3315,7 @@
   var DOPA_TYPES = {
     "dopa-ride": {
       key: "dopa-ride", code: "자극 · 밀당 · 과열", emoji: "🎢", name: "롤러코스터 중독자",
+      level: "도파민 만렙",
       full: "새벽 통화와 눈물의 화해가 있어야 사랑 같다고 느끼는 롤러코스터 중독자",
       tagline: "평온하면 심심하고, 불안하면 설레는 사람",
       chips: ["도파민 만렙", "밀당에 약함", "새벽 감성"],
@@ -3338,6 +3339,7 @@
     },
     "dopa-mixer": {
       key: "dopa-mixer", code: "자극 · 밀당 · 천천히", emoji: "🍸", name: "밀당 시음가",
+      level: "밀당 과몰입",
       full: "천천히 데워지는데, 불확실한 신호엔 목말라하는 밀당 시음가",
       tagline: "확 타오르진 않지만, 애매한 신호엔 오래 흔들리는 사람",
       chips: ["해석 장인", "확신 기다림", "겉은 쿨"],
@@ -3361,6 +3363,7 @@
     },
     "dopa-spark": {
       key: "dopa-spark", code: "자극 · 쿨함 · 과열", emoji: "🌠", name: "설렘 불꽃",
+      level: "설렘 과몰입",
       full: "확 타오르고 확 식는, 미련은 없는 설렘 불꽃",
       tagline: "불꽃은 화려한데, 잔불을 남기지 않는 사람",
       chips: ["첫눈 과몰입", "빠른 식음", "미련 없음"],
@@ -3384,6 +3387,7 @@
     },
     "dopa-hunter": {
       key: "dopa-hunter", code: "자극 · 쿨함 · 천천히", emoji: "🏹", name: "심심 사냥꾼",
+      level: "자극 탐험가",
       full: "새로움은 즐기되, 내 페이스는 잃지 않는 심심 사냥꾼",
       tagline: "짜릿함을 사냥하지만, 내 일상은 흔들리지 않는 사람",
       chips: ["새로움 추구", "텐션 무관심", "마이페이스"],
@@ -3407,6 +3411,7 @@
     },
     "dopa-balloon": {
       key: "dopa-balloon", code: "평온 · 밀당 · 과열", emoji: "🎈", name: "풍선 심장",
+      level: "설렘 요동",
       full: "확 부풀었다가, 답장 하나에 하루 만에 꺼질 듯 흔들리는 풍선 심장",
       tagline: "초반엔 뜨거운데, 불확실한 신호에 혼자 다 흔들리는 사람",
       chips: ["초반 과열", "혼자 흔들림", "원하는 건 안정"],
@@ -3430,6 +3435,7 @@
     },
     "dopa-checker": {
       key: "dopa-checker", code: "평온 · 밀당 · 천천히", emoji: "🔔", name: "새벽 확인러",
+      level: "확인 과몰입",
       full: "잔잔한 연애를 원하는데, 답장 하나에 새벽까지 확인하는 사람",
       tagline: "평온을 원하지만, 평온한지 확인하느라 바쁜 사람",
       chips: ["확인 욕구", "조용한 관찰", "오래 끌기"],
@@ -3453,6 +3459,7 @@
     },
     "dopa-allin": {
       key: "dopa-allin", code: "평온 · 쿨함 · 과열", emoji: "🪄", name: "첫눈 올인",
+      level: "확신 올인",
       full: "첫눈에 확 꽂히면, 흔들림 없이 한길로 가는 첫눈 올인",
       tagline: "마음이 열리면 빠르게, 그리고 끝까지 가는 사람",
       chips: ["첫눈 확신", "텐션 무관심", "한길 직진"],
@@ -3476,6 +3483,7 @@
     },
     "dopa-calm": {
       key: "dopa-calm", code: "평온 · 쿨함 · 천천히", emoji: "🏰", name: "평온 요새",
+      level: "도파민 청정",
       full: "잔잔함이 제일 좋고, 흔들리지도 서두르지도 않는 평온 요새",
       tagline: "설렘보다 안정, 이벤트보다 루틴이 좋은 사람",
       chips: ["안정 선호", "텐션 무관심", "느린 온기"],
@@ -3501,14 +3509,6 @@
 
   function dopaHigh(sum, last) {
     return sum > 6 || (sum === 6 && last >= 2);
-  }
-
-  function dopaLevel(pct) {
-    return pct >= 85 ? "도파민 풀충전"
-      : pct >= 60 ? "설렘 과몰입"
-        : pct >= 38 ? "적당한 텐션"
-          : pct >= 20 ? "안정 선호"
-            : "도파민 청정";
   }
 
   function dopaCompute(answers) {
@@ -3554,7 +3554,7 @@
       chips: type.chips,
       blocks: [
         {
-          type: "text", title: "도파민 지수 " + dopa + "% · " + dopaLevel(dopa),
+          type: "text", title: "도파민 지수 " + dopa + "% · " + type.level,
           body: type.summary
         },
         {
