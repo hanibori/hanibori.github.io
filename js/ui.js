@@ -415,6 +415,14 @@
       '<span>2027 ' + esc(y27.ganSipsin) + '</span>' +
       '</div></section>';
 
+    /* AI에게 물어보기 — 내 사주 명식 복사 버튼 */
+    html += '<div class="card ai-copy">' +
+      '<div class="ai-copy-k">[ ASK AI ] · 내 사주 명식 복사</div>' +
+      '<h3>내 사주 명식을 복사해서 ChatGPT에 물어보세요</h3>' +
+      '<p class="ai-copy-sub">년·월·일·시주와 일간, 오행 비율, 현재 대운, 2027 정미년 세운을 질문용 텍스트로 정리했어요. 복사해서 AI에 붙여넣으면 더 깊게 물어볼 수 있습니다.</p>' +
+      '<button type="button" class="btn btn-primary btn-block" id="copy-myeongsi">📋 내 사주 명식 복사 (AI 질문용)</button>' +
+      '</div>';
+
     /* 📋 내 사주 종합정리본 — 컷 바로 아래에 펼쳐서 보여준다 */
     var digest = F.digest ? F.digest(chart, themeKey) : null;
     if (digest) {
@@ -610,6 +618,13 @@
       }, { rootMargin: '-60px 0px -20% 0px', threshold: 0 });
       chipIO.observe(res);
     }
+
+    /* 내 사주 명식 복사 (AI 질문용) */
+    var copyM = qs('#copy-myeongsi');
+    if (copyM) copyM.addEventListener('click', function () {
+      copyText(myeongsiText(chart), '사주 명식을 복사했어요. ChatGPT에 붙여넣어 보세요!');
+      try { if (typeof global.gtag === 'function') global.gtag('event', 'myeongsi_copy'); } catch (e) { }
+    });
 
     /* 사주 원국 · 전체 리포트 접이식 패널 */
     var sfBtn = qs('#sf-toggle'), sfBody = qs('#sf-body');
@@ -990,6 +1005,64 @@
     var detail = '흐름 지수 ' + r.index + '점 · ' + y27.ganSipsin + ' 운';
     if (r.moneyMonths.length) detail += ' · 돈 ' + r.moneyMonths.map(function (m) { return m.m; }).join('·') + '월';
     return shareText('newyear', '🔮 ' + nm + '의 2027 정미년 운세 — 너도 3초면 볼 수 있어', detail);
+  }
+
+  /* ---------- 📋 내 사주 명식 복사 (AI/ChatGPT 질문용 프롬프트) ---------- */
+  function myeongsiText(chart) {
+    var p = chart.pillars;
+    var d = chart.daeun;
+    var y26 = chart.years[0], y27 = chart.years[1];
+    var solar = chart.solar, lunar = chart.lunar;
+    function pil(k, label) {
+      var x = p[k];
+      if (!x) return '- ' + label + ': 모름 (태어난 시각 미입력 — 시주 제외 삼주로 계산)';
+      var gy = S.GAN_YANG[x.gan] ? '양' : '음';
+      return '- ' + label + ': ' + x.hanja + ' (' + x.ganName + x.jiName + ') — 천간 ' + x.ganName + '(' + x.ganElem + '·' + gy + ') ' + x.ganSipsin + ' / 지지 ' + x.jiName + '(' + x.jiElem + ') ' + x.jiSipsin;
+    }
+    var L = [];
+    L.push('아래는 내 사주 명식(만세력)이야. 명리학의 기본 규칙(오행·십신·신강신약·용신·대운·세운)으로 내 성격과 강점, 조심할 점, 재물·연애·직업운과 2027년 흐름을 분석해 줘.');
+    L.push('');
+    L.push('[기본 정보]');
+    if (chart.input.name) L.push('- 이름: ' + chart.input.name);
+    L.push('- 성별: ' + (chart.input.gender === 'f' ? '여성' : '남성'));
+    L.push('- 양력: ' + solar.y + '년 ' + solar.m + '월 ' + solar.d + '일' + (chart.input.hour === null ? ' (태어난 시각 모름)' : ' ' + padded(chart.input.hour) + ':' + padded(chart.input.minute)));
+    if (lunar) L.push('- 음력: ' + lunar.y + '년 ' + lunar.m + '월 ' + lunar.d + '일' + (lunar.leap ? ' (윤달)' : ''));
+    if (chart.input.calendar === 'lunar') L.push('- 입력 달력: 음력' + (chart.input.leap ? ' (윤달)' : ''));
+    L.push('- 사주년: ' + chart.sajuYear + '년 ' + p.year.hanja + '년 (입춘 기준) · 절기: ' + chart.solarTerm.name + ' 무렵 · 월지 ' + p.month.jiName + '월');
+    L.push('');
+    L.push('[사주 원국]');
+    L.push(pil('year', '년주'));
+    L.push(pil('month', '월주'));
+    L.push(pil('day', '일주(나)'));
+    L.push(pil('hour', '시주'));
+    L.push('- 일간(나): ' + chart.dayMaster.name + chart.dayMaster.hanja + ' (' + chart.dayMaster.elem + '·' + (chart.dayMaster.yang ? '양' : '음') + ') · 일주 ' + chart.dayMaster.iljuHanja + '(' + chart.dayMaster.ilju + ') · 띠 ' + chart.dayMaster.animal);
+    L.push('');
+    L.push('[오행 비율]');
+    L.push('- ' + ['목', '화', '토', '금', '수'].map(function (e) { return e + ' ' + chart.elements[e] + '개(' + chart.percents[e] + '%)'; }).join(' · '));
+    L.push('- 가장 강한 기운: ' + chart.maxElem + ' / 가장 약한 기운: ' + chart.minElem);
+    L.push('- 신강·신약: ' + chart.strength + ' (세력 ' + Math.round(chart.supportRatio * 100) + '%)');
+    L.push('- 용신: ' + chart.yongsin.elem + ' (' + chart.yongsin.group + ') · 희신: ' + chart.yongsin.huisin + ' · 기신: ' + chart.yongsin.gisin);
+    if (chart.gicho && chart.gicho.sals && chart.gicho.sals.length) {
+      L.push('- 신살: ' + chart.gicho.sals.map(function (s) { return s.name + '(' + s.where + ')'; }).join(' · '));
+    }
+    if (chart.gicho && chart.gicho.list && chart.gicho.list.length) {
+      L.push('- 원국 관계: ' + chart.gicho.list.map(function (r) { return r.text + ' ' + r.ko; }).join(' · '));
+    }
+    L.push('');
+    L.push('[대운]');
+    if (d.current) {
+      L.push('- 현재 대운: ' + d.current.hanja + ' (' + d.current.ganzi + ') · ' + d.current.startAge + '~' + d.current.endAge + '세 (' + d.current.startYear + '~' + (d.current.startYear + 9) + ') · 천간 ' + d.current.ganSipsin + ' / 지지 ' + d.current.jiSipsin);
+    } else {
+      L.push('- 현재 대운: 아직 대운 전 (' + d.startAge + '세부터 ' + d.dirText + ' 시작)');
+    }
+    L.push('- 대운 흐름: ' + d.list.map(function (x) { return x.ganzi + '(' + x.startAge + '~' + x.endAge + ')'; }).join(' → '));
+    L.push('');
+    L.push('[세운]');
+    L.push('- 2027년: ' + y27.hanja + ' (' + y27.ganzi + ')년 — 천간 ' + y27.ganElem + ' ' + y27.ganSipsin + ' / 지지 ' + y27.jiElem + ' ' + y27.jiSipsin);
+    L.push('- 2026년: ' + y26.hanja + ' (' + y26.ganzi + ')년 — 천간 ' + y26.ganElem + ' ' + y26.ganSipsin + ' / 지지 ' + y26.jiElem + ' ' + y26.jiSipsin);
+    L.push('');
+    L.push('위 명식을 바탕으로 ① 타고난 성격의 강점과 주의할 점 ② 어울리는 일과 재물 관리 ③ 연애·관계 패턴 ④ 지금 대운과 2027 정미년에 특히 신경 쓸 달과 행동을 알려줘.');
+    return L.join('\n');
   }
 
   function copyText(text, msg) {

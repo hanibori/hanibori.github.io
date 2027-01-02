@@ -516,6 +516,15 @@
       '\n사화 ' + chart.sihua.map(function (x) { return x.star + x.type; }).join(' ');
     return '🔮 ' + nm + ' 자미두수 명반 — 너도 3초면 볼 수 있어\n' + detail + '\n' + SHARE_URL;
   }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast');
+    if (!t) { t = doc.createElement('div'); t.id = 'toast'; t.className = 'toast'; doc.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
   function copyText(text, msg) {
     function fallback() {
       var ta = doc.createElement('textarea');
@@ -524,13 +533,65 @@
       ta.style.opacity = '0';
       doc.body.appendChild(ta);
       ta.select();
-      try { doc.execCommand('copy'); } catch (e) { }
+      try { doc.execCommand('copy'); toast(msg || '복사했어요'); } catch (e) { toast('복사에 실패했어요'); }
       doc.body.removeChild(ta);
-      alert(msg);
     }
     if (global.navigator.clipboard && global.navigator.clipboard.writeText) {
-      global.navigator.clipboard.writeText(text).then(function () { alert(msg); }, fallback);
+      global.navigator.clipboard.writeText(text).then(function () { toast(msg || '복사했어요'); }, fallback);
     } else fallback();
+  }
+
+  /* AI에게 물어보기 — 자미두수 명반 요약 텍스트 */
+  function zwSummaryText(chart) {
+    var Z = global.Ziwei || {};
+    var L = [];
+    var nm = chart.input && chart.input.name ? chart.input.name : '';
+    var d = Z.digest ? Z.digest(chart) : null;
+    var curD = chart.dahan && chart.dahan[chart.curDahan] ? chart.dahan[chart.curDahan] : null;
+    L.push('아래는 내 자미두수 명반(紫微斗數)이야. 자미두수의 규칙(명궁·삼방사정·사화·대한·유년)으로 내 성격과 강점, 조심할 점, 재물·관계·일의 흐름을 분석해 줘.');
+    L.push('');
+    L.push('[기본 정보]');
+    if (nm) L.push('- 이름: ' + nm);
+    L.push('- 성별: ' + (chart.input.gender === 'f' ? '여성' : '남성') + ' · ' + chart.yinYang + chart.animal + '띠 · ' + chart.yearGanji + '년');
+    L.push('- 양력: ' + chart.solar.y + '.' + chart.solar.m + '.' + chart.solar.d + ' / 음력: ' + chart.lunar.y + '.' + chart.lunar.m + '.' + chart.lunar.d + (chart.lunar.leap ? '(윤)' : '') + ' · ' + chart.hourName + (chart.hourKnown ? '' : '(시각 모름 · 오시 기준)'));
+    L.push('- 오행국: ' + chart.bureau.name + ' · 명궁: ' + chart.ming.ganjiHanja + '(' + chart.ming.ganji + ') · 신궁: ' + chart.shen.roleName + '(' + chart.shen.ganji + ')');
+    var mingStars = (chart.ming.mains && chart.ming.mains.length) ? chart.ming.mains : (chart.ming.borrowed || []);
+    L.push('- 명궁 주성: ' + (mingStars.length ? mingStars.map(function (m) { return m.name + '(' + (Z.BRIGHT_KO ? Z.BRIGHT_KO[m.bright] || '' : '') + ')' + (m.borrowed ? ' [대궁 차성]' : '') + (m.sihua ? ' ' + m.sihua : ''); }).join('·') : '무주성'));
+    L.push('- 자미성: ' + (Z.JI ? Z.JI[chart.ziweiIdx] : chart.ziweiIdx) + '궁 · 천부성: ' + (Z.JI ? Z.JI[chart.tianfuIdx] : chart.tianfuIdx) + '궁 · 명주 ' + chart.mingzhu + ' · 신주 ' + chart.shenzhu);
+    if (chart.pattern) L.push('- 격국: ' + chart.pattern.name + '(' + (chart.pattern.hanja || '') + ') ' + chart.pattern.gradeKo + ' — ' + (chart.pattern.why || ''));
+    if (chart.guardian) L.push('- 명궁 수호: ' + chart.guardian.name + ' · ' + chart.guardian.title);
+    L.push('');
+    L.push('[12궁 명반 · 지지 자~해 순]');
+    chart.palaces.forEach(function (p) {
+      var mains = p.mains && p.mains.length ? p.mains : (p.borrowed || []);
+      var s = mains.length
+        ? mains.map(function (m) { return m.name + '(' + (Z.BRIGHT_KO ? Z.BRIGHT_KO[m.bright] || '' : '') + ')' + (m.sihua ? ' ' + m.sihua : '') + (m.borrowed ? '←대궁' : '') + ''; }).join('·')
+        : '무주성';
+      var mi = (p.minors || []).map(function (m) {
+        var meta = (Z.MINOR && Z.MINOR[m.name]) || {};
+        return (meta.label || m.name) + (m.sihua ? ' ' + m.sihua : '');
+      });
+      L.push('- ' + p.ganjiHanja + '(' + (Z.JI ? Z.JI[p.idx] : '') + '궁 자리) ' + p.roleName + ': ' + s + (mi.length ? ' / 보좌성: ' + mi.join('·') : ''));
+    });
+    L.push('');
+    L.push('[생년 사화]');
+    L.push('- ' + (chart.sihua || []).map(function (s) {
+      var pal = chart.palaces[s.palace];
+      return (Z.SIHUA_KO ? Z.SIHUA_KO[s.type] : s.type) + ' ' + s.star + ' → ' + (pal ? pal.roleName : '');
+    }).join(' · '));
+    L.push('');
+    L.push('[대한]');
+    L.push('- 지금 ' + chart.age + '세 · ' + (curD ? curD.no + '번째 대한 ' + curD.ganji + ' (' + curD.roleName + ', ' + curD.startAge + '~' + curD.endAge + '세)' : '대한 전') + (chart.dahanForward ? ' · 순행' : ' · 역행'));
+    L.push('- 대한 흐름: ' + (chart.dahan || []).map(function (x) { return x.no + '.' + x.ganji + '(' + x.roleName + ' ' + x.startAge + '~' + x.endAge + ')'; }).join(' → '));
+    L.push('');
+    L.push('[유년]');
+    (chart.years || []).forEach(function (y) {
+      var sh = (y.sihua || []).map(function (x) { var pal = chart.palaces[x.idx]; return x.star + (Z.SIHUA_SHORT ? Z.SIHUA_SHORT[x.type] : x.type) + '(' + (pal ? pal.roleName : '') + ')'; });
+      L.push('- ' + y.year + ' ' + y.ganji + '년: 유년 명궁 ' + y.palace.roleName + ' — ' + (y.stars || '무주성') + (sh.length ? ' / 유년 사화: ' + sh.join(' · ') : ''));
+    });
+    L.push('');
+    L.push('위 명반을 바탕으로 ① 타고난 성격의 강점과 조심할 패턴 ② 재물·일에서 힘이 붙는 자리 ③ 관계와 인연의 흐름 ④ 지금 대한과 2027 정미년에 특히 신경 쓸 부분을 알려줘.');
+    return L.join('\n');
   }
   function shareChart(chart) {
     var text = shareText(chart);
@@ -542,9 +603,13 @@
   }
 
   function bindResultActions(chart) {
-    var b1 = $('#zw-share'), b2 = $('#zw-copy'), b3 = $('#zw-again');
+    var b1 = $('#zw-share'), b2 = $('#zw-copy'), b3 = $('#zw-again'), b5 = $('#zw-copy-summary');
     if (b1) b1.onclick = function () { shareChart(chart); };
     if (b2) b2.onclick = function () { copyText(SHARE_URL, '링크를 복사했어요. 카톡에 붙여넣어 보세요!'); };
+    if (b5) b5.onclick = function () {
+      copyText(zwSummaryText(chart), '명반 요약을 복사했어요. ChatGPT에 붙여넣어 보세요!');
+      try { if (typeof global.gtag === 'function') global.gtag('event', 'ziwei_summary_copy'); } catch (e) { }
+    };
     if (b3) b3.onclick = function () {
       $('#zw-result').hidden = true;
       $('#zw-form-sec').classList.remove('is-done');

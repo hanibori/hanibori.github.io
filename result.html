@@ -25,6 +25,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=27">
 <link rel="stylesheet" href="css/dreamy.css?v=1">
+<link rel="stylesheet" href="css/extra.css?v=1">
 <!-- Google AdSense (자동 광고) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3523393668102318" crossorigin="anonymous"></script>
 <!-- Google Analytics 4 (gtag.js) -->
@@ -68,6 +69,20 @@
     <!-- 애드센스: 결과 컷 아래 광고 자리 (js/ads.js enabled=true + 슬롯 ID 입력 시 표시) -->
     <div class="ad-slot" data-ad-key="saju"></div>
 
+    <!-- 계산 기준 투명 공개 -->
+    <section class="feed-sec" style="padding-top:12px">
+      <details class="basis-box kicker">
+        <summary><span><span class="bb-k">CALCULATION NOTE</span>계산 기준 투명하게 공개 — 이 사주는 이렇게 계산합니다</span></summary>
+        <ul>
+          <li><b>음양력·24절기</b> — 한국천문연구원(KASI) 음양력 데이터로 음력↔양력을 바꾸고, 태양 황경으로 24절기 절입을 직접 계산합니다. 년주는 입춘(황경 315°), 월주는 각 달의 절입을 기준으로 바뀝니다.</li>
+          <li><b>일주·자시 처리</b> — 60갑자 순환을 율리우스일로 세어 일주를 정하고, 일주는 자정(00:00)에 바뀌는 조자시 기준입니다. 23:00~24:00은 같은 날의 야자시로 계산합니다.</li>
+          <li><b>태어난 시간 모름</b> — 시주를 빼고 년·월·일 삼주(여섯 글자)로 계산하며, 시주가 필요한 풀이는 해당 칸을 비워 둡니다.</li>
+          <li><b>표준시·서머타임</b> — 1954~1961년의 표준시(UTC+8:30)는 자동 보정합니다. <b>1987~1988년 서머타임</b>(하절기 +1시간)은 자동 반영되지 않으니, 그 기간 출생자는 실제 시각에서 1시간을 빼고 입력해 주세요.</li>
+          <li><b>대운·용신</b> — 대운수는 절입까지의 거리를 3일=1년으로 환산하고, 용신은 계절(조후)·세력 분포를 함께 본 근사치입니다.</li>
+        </ul>
+      </details>
+    </section>
+
     <noscript>
       <section class="feed-sec">
         <div class="card prose">
@@ -94,6 +109,8 @@
   <footer class="app-foot">
     <div class="foot-links">
       <a href="index.html">사주풀이</a>
+      <a href="today.html">오늘의 운세</a>
+      <a href="zodiac-2027.html">2027 띠별운세</a>
       <a href="ziwei.html">자미두수</a>
       <a href="compatibility.html">궁합</a>
       <a href="newyear-2027.html">2027 신년운세</a>
@@ -115,7 +132,7 @@
 <script src="js/themes.js?v=9"></script>
 <script src="js/home.js?v=2"></script>
 <script src="js/fx.js?v=6"></script>
-<script src="js/ui.js?v=21"></script>
+<script src="js/ui.js?v=22"></script>
 <script src="js/ads.js?v=2"></script>
 <script src="js/dreamy.js?v=1"></script>
 </body>
