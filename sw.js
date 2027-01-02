@@ -1,17 +1,20 @@
 /* 이세계 사주 · 서비스 워커 */
-var VER = 'isekai-saju-v16';
+var VER = 'isekai-saju-v17';
 var SHELL = [
   './',
   './index.html',
   './today.html',
   './zodiac-2027.html',
+  './samjae-2027.html',
   './css/vn.css?v=10',
   './css/style.css?v=31',
   './css/extra.css?v=1',
+  './css/samjae.css?v=1',
   './js/lunar-data.js?v=4',
   './js/saju.js?v=6',
   './js/today.js?v=1',
-  './js/zodiac-2027.js?v=1',
+  './js/zodiac-2027.js?v=2',
+  './js/samjae-2027.js?v=1',
   './js/ui.js?v=22',
   './js/ziwei.js?v=6',
   './js/ziwei-ui.js?v=10',

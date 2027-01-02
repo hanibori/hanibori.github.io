@@ -104,15 +104,30 @@ function boot(page, query, files, extra) {
     check('zodiac: undefined/NaN 없음', !/undefined|NaN/.test(cardTxt), cardTxt.slice(0, 80));
 
     /* 12띠 모두 순회하며 카드 렌더 확인 */
-    let allOk = true, allTexts = '';
+    let allOk = true, allTexts = '', zTexts = [];
     for (let r = 0; r < 12; r++) {
       doc.querySelectorAll('#zc-grid .zc-pick')[r].dispatchEvent(new win.Event('click', { bubbles: true }));
       const t = doc.querySelector('#zc-card').textContent;
+      zTexts[r] = t;
       allTexts += t;
       if (!t || /undefined|NaN/.test(t) || !/2027 정미년/.test(t)) allOk = false;
     }
     check('zodiac: 12띠 모두 정상 렌더', allOk);
-    check('zodiac: 삼재 안내(원숭이·쥐·용)', (/출삼재/.test(allTexts)));
+    /* 삼재 수정: 2027 정미년은 해묘미(돼지 r=11·토끼 r=3·양 r=7) 날삼재 */
+    const sanjaeR = zTexts.map((t, i) => /삼재 안내/.test(t) ? i : -1).filter(i => i >= 0);
+    check('zodiac: 삼재 안내는 토끼·양·돼지(3·7·11)만', sanjaeR.join(',') === '3,7,11', sanjaeR.join(','));
+    check('zodiac: 날삼재 문구(토끼·양·돼지)', /날삼재/.test(zTexts[3]) && /날삼재/.test(zTexts[7]) && /날삼재/.test(zTexts[11]));
+    check('zodiac: 출삼재·신자진 오류 제거', !/출삼재|신자진/.test(allTexts));
+    check('zodiac: 용·원숭이 카드에 삼재 없음', !/삼재/.test(zTexts[4]) && !/삼재/.test(zTexts[8]));
+    const ZD = win.Zodiac2027.ZODIAC;
+    check('zodiac: ZODIAC sanjae 플래그 3·7·11', ZD.map(z => z.sanjae ? 1 : 0).join('') === '000100010001', ZD.map(z => z.sanjae ? 1 : 0).join(''));
+    check('zodiac: rel에 날삼재(3·7·11)', /날삼재/.test(ZD[3].rel) && /날삼재/.test(ZD[7].rel) && /날삼재/.test(ZD[11].rel) && !/삼재/.test(ZD[4].rel) && !/삼재/.test(ZD[8].rel));
+    check('zodiac: 카드에 삼재·아홉수 링크', !!doc.querySelector('#zc-card a[href="samjae-2027.html"]'));
+    const zhtml = fs.readFileSync(path.join(root, 'zodiac-2027.html'), 'utf8');
+    check('zodiac html: 출삼재·신자진 제거', !/출삼재|신자진/.test(zhtml));
+    check('zodiac html: 12띠 표에 날삼재 3띠', /토끼<\/td><td>1987·1999·2011·2023<\/td><td>삼합의 반합 · 날삼재/.test(zhtml) && /양<\/td><td>1991·2003·2015·2027<\/td><td>본명년\(태세\) · 날삼재/.test(zhtml) && /돼지<\/td><td>1983·1995·2007·2019<\/td><td>삼합의 반합 · 날삼재/.test(zhtml) && /원숭이<\/td><td>1980·1992·2004·2016<\/td><td>토생금<\/td>/.test(zhtml) && !/원숭이<\/td><td>[^<]*출삼재/.test(zhtml));
+    check('zodiac html: FAQ 삼재 답변 수정', /2027년 정미년 삼재띠는 돼지·토끼·양띠\(해묘미\)입니다/.test(zhtml));
+    check('zodiac html: samjae 링크 5곳 이상', (zhtml.match(/samjae-2027\.html/g) || []).length >= 5);
     check('zodiac: 10일간 표 10행', doc.querySelectorAll('#zc-dm-table tr[data-dm]').length === 10);
     const tableTxt = doc.querySelector('#zc-dm-table').textContent;
     check('zodiac: 10일간 표에 갑甲~계癸', /갑甲/.test(tableTxt) && /계癸/.test(tableTxt) && /상반기 월운/.test(tableTxt) && /하반기 월운/.test(tableTxt));
@@ -205,8 +220,110 @@ function boot(page, query, files, extra) {
   check('guide-2027-zodiac: zodiac-2027 링크', /href="zodiac-2027\.html"/.test(gz));
   const sm = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   check('sitemap: today/zodiac + lastmod', /today\.html<\/loc><lastmod>2027-01-02/.test(sm) && /zodiac-2027\.html<\/loc><lastmod>2027-01-02/.test(sm));
+  check('sitemap: samjae-2027 추가', /samjae-2027\.html<\/loc><lastmod>2027-01-02/.test(sm));
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  check('sw: 버전 v16 + 신규 파일', /isekai-saju-v16/.test(sw) && /today\.html/.test(sw) && /zodiac-2027\.html/.test(sw) && /js\/today\.js/.test(sw) && /js\/zodiac-2027\.js/.test(sw));
+  check('sw: 버전 v17 + 신규 파일', /isekai-saju-v17/.test(sw) && /today\.html/.test(sw) && /zodiac-2027\.html/.test(sw) && /samjae-2027\.html/.test(sw) && /js\/today\.js/.test(sw) && /js\/zodiac-2027\.js\?v=2/.test(sw) && /js\/samjae-2027\.js\?v=1/.test(sw) && /css\/samjae\.css\?v=1/.test(sw));
+  check('index: samjae 링크', /href="samjae-2027\.html"/.test(idx));
+  check('guide: samjae 링크', /href="samjae-2027\.html"/.test(gd));
+  const th = fs.readFileSync(path.join(root, 'today.html'), 'utf8');
+  check('today: samjae 링크', /href="samjae-2027\.html"/.test(th));
+  const nyh = fs.readFileSync(path.join(root, 'newyear-2027.html'), 'utf8');
+  check('newyear: samjae 링크', /href="samjae-2027\.html"/.test(nyh));
+  check('guide-2027-zodiac: samjae 링크', /href="samjae-2027\.html"/.test(gz));
+
+  /* ---------- 6. samjae-2027.html (2027 삼재·아홉수 계산기) ---------- */
+  const SJ = boot('samjae-2027.html', '', ['js/samjae-2027.js', 'js/ads.js', 'js/dreamy.js']);
+  await sleep(120);
+  {
+    const doc = SJ.doc, win = SJ.win, api = win.Samjae2027;
+    const outEl = () => doc.querySelector('#sj-result').textContent.replace(/\s+/g, ' ');
+    check('samjae: API 로드', !!api);
+    check('samjae: 연도 select 99개(안내+2027~1930)', doc.querySelectorAll('#sj-year option').length === 99, String(doc.querySelectorAll('#sj-year option').length));
+    check('samjae: 초기 안내 문구', /출생연도/.test(outEl()));
+
+    const sel = doc.querySelector('#sj-year');
+    const pick = async (y) => { sel.value = String(y); sel.dispatchEvent(new win.Event('change', { bubbles: true })); await sleep(15); return outEl(); };
+
+    const r1999 = await pick(1999);
+    check('samjae: 1999 토끼띠 = 날삼재+아홉수 겹침', /1999년생 토끼띠/.test(r1999) && /날삼재/.test(r1999) && /아홉수/.test(r1999) && /2중 겹침/.test(r1999), r1999.slice(0, 90));
+    check('samjae: 1999 세는 나이 29·만 28', /세는 나이 29세/.test(r1999) && /만 28세/.test(r1999));
+    check('samjae: 1999 삼재 3년 설명', /2025년 들삼재, 2026년 눌삼재를 지나 삼재가 나가는 마지막 해/.test(r1999));
+    check('samjae: 1999 다음 삼재 2037~2039', /2037년 정사년 들삼재/.test(r1999) && /2038년 눌삼재 → 2039년 날삼재/.test(r1999));
+    check('samjae: 1999 입춘 안내(1998 호랑이)', /1998년생 호랑이띠/.test(r1999) && /입춘은 2월 4일 10:46/.test(r1999));
+    check('samjae: 1999 띠별운세 링크 ?z=3', !!doc.querySelector('#sj-result a[href="zodiac-2027.html?z=3"]'));
+    check('samjae: localStorage·URL 동기화', win.localStorage.getItem('sj-birth-year') === '1999' && /y=1999/.test(win.location.search));
+
+    const r1979 = await pick(1979);
+    check('samjae: 1979 양띠 = 3중 겹침(날삼재+본명년+아홉수)', /1979년생 양띠/.test(r1979) && /3중 겹침/.test(r1979) && /날삼재/.test(r1979) && /본명년\(태세\)/.test(r1979) && /아홉수/.test(r1979) && /세는 나이 49세/.test(r1979), r1979.slice(0, 90));
+    check('samjae: 1979 3중 겹침 문구', /날삼재 · 본명년\(태세\) · 아홉수가 한꺼번에 겹치는 해/.test(r1979));
+
+    const r1959 = await pick(1959);
+    check('samjae: 1959 돼지띠 = 날삼재+아홉수 69세', /1959년생 돼지띠/.test(r1959) && /2중 겹침/.test(r1959) && /세는 나이 69세/.test(r1959));
+
+    const r1988 = await pick(1988);
+    check('samjae: 1988 용띠 = 삼재·아홉수 아님(다음 2034)', /1988년생 용띠/.test(r1988) && /삼재 아님/.test(r1988) && /아홉수 아님/.test(r1988) && /겹침 없음/.test(r1988) && /2034년 갑인년 들삼재/.test(r1988), r1988.slice(0, 120));
+    check('samjae: 1988 최근 삼재 2022~2024', /최근 삼재는 2022~2024년/.test(r1988));
+
+    const r1990 = await pick(1990);
+    check('samjae: 1990 말띠 = 다음 삼재 2028 들삼재', /1990년생 말띠/.test(r1990) && /삼재 아님/.test(r1990) && /2028년 무신년 들삼재/.test(r1990) && /2030년 날삼재/.test(r1990));
+
+    const r1971 = await pick(1971);
+    check('samjae: 1971 돼지띠 = 날삼재만(1개 해당)', /1971년생 돼지띠/.test(r1971) && /1개 해당/.test(r1971) && /날삼재/.test(r1971) && /아홉수 아님/.test(r1971));
+
+    const r2009 = await pick(2009);
+    check('samjae: 2009 소띠 = 아홉수만(19세)', /2009년생 소띠/.test(r2009) && /1개 해당/.test(r2009) && /삼재 아님/.test(r2009) && /세는 나이 19세/.test(r2009));
+
+    const r2027 = await pick(2027);
+    check('samjae: 2027년생 = 양띠·만 0세(음수 나이 없음)', /2027년생 양띠/.test(r2027) && /만 0세/.test(r2027) && !/-1세/.test(r2027) && /세는 나이 1세/.test(r2027));
+
+    /* 빠른 선택 버튼 */
+    doc.querySelector('.sj-quick button[data-y="1959"]').dispatchEvent(new win.Event('click', { bubbles: true }));
+    await sleep(20);
+    check('samjae: 빠른 버튼(1959)', /1959년생 돼지띠/.test(outEl()) && sel.value === '1959');
+    doc.querySelector('.sj-spot button[data-y="1979"]').dispatchEvent(new win.Event('click', { bubbles: true }));
+    await sleep(20);
+    check('samjae: 겹침 카드(1979) 3중 겹침', /3중 겹침/.test(outEl()) && sel.value === '1979');
+    check('samjae: 선택 버튼 on 표시', doc.querySelector('.sj-spot button[data-y="1979"]').classList.contains('on'));
+
+    /* 1930~2027 전 연도 무오류 */
+    let allYearsOk = true, badYear = '';
+    for (let y = 1930; y <= 2027; y++) {
+      const t = await pick(y);
+      if (!t || /undefined|NaN|-1세/.test(t) || !/세는 나이/.test(t)) { allYearsOk = false; badYear = y + ':' + t.slice(0, 80); break; }
+    }
+    check('samjae: 1930~2027(98개년) 렌더 무오류', allYearsOk, badYear);
+
+    /* API 교차 검증 */
+    const active1990s = [];
+    for (let y = 1980; y < 1992; y++) if (api.assess(y).samjae.active) active1990s.push(api.animalOf(y));
+    check('samjae: 2027 삼재 3띠 = 돼지·토끼·양', active1990s.join(',') === '돼지,토끼,양', active1990s.join(','));
+    check('samjae: API 1999/1979/1988', api.assess(1999).overlap === 2 && api.assess(1979).overlap === 3 && api.assess(1979).bonmyeong && !api.assess(1988).samjae.active && api.assess(1988).samjae.start === 2034);
+    check('samjae: API 1990 다음 삼재 2028~2030·2027은 비활성', api.samjaeOf(1990).active === false && api.samjaeOf(1990).stage === null && api.samjaeOf(1990).start === 2028 && api.samjaeOf(1990).end === 2030);
+    check('samjae: API 1999 단계 날삼재', api.samjaeOf(1999).active === true && api.samjaeOf(1999).stage === '날삼재');
+    check('samjae: API 아홉수 6개 생년', [1959, 1969, 1979, 1989, 1999, 2009].every(y => api.ahopsuOf(y).isAhopsu) && !api.ahopsuOf(1988).isAhopsu);
+    check('samjae: API 간지 표기', api.yearName(2027) === '丁未' && api.yearName(2028) === '戊申' && api.yearName(2037) === '丁巳');
+
+    /* JSON-LD */
+    let faqOk = false;
+    SJ.ld.forEach(j => { try { const o = JSON.parse(j); if (o['@type'] === 'FAQPage' && o.mainEntity.length >= 4) faqOk = true; } catch (e) { errors.push('samjae JSON-LD: ' + e.message); } });
+    check('samjae: FAQPage JSON-LD(4문항 이상)', faqOk);
+    const faqLd = SJ.ld.map(j => { try { return JSON.parse(j); } catch (e) { return {}; } }).find(o => o['@type'] === 'FAQPage');
+    const faqTexts = Array.from(doc.querySelectorAll('#sj-faq summary')).map(s => s.textContent.trim());
+    check('samjae: FAQ 질문 일치', !!faqLd && faqTexts.join('|') === faqLd.mainEntity.map(q => q.name).join('|'), faqTexts.join('|'));
+    const faqAnsHtml = Array.from(doc.querySelectorAll('#sj-faq details p')).map(p => p.textContent.trim());
+    check('samjae: FAQ 답변 일치', !!faqLd && faqAnsHtml.join('|') === faqLd.mainEntity.map(q => q.acceptedAnswer.text).join('|'));
+    check('samjae: WebPage JSON-LD', SJ.ld.some(j => { try { return JSON.parse(j)['@type'] === 'WebPage'; } catch (e) { return false; } }));
+
+    /* 정적 콘텐츠 */
+    const shtml = fs.readFileSync(path.join(root, 'samjae-2027.html'), 'utf8');
+    check('samjae: canonical·OG·GA4·adsense', /rel="canonical" href="https:\/\/hanibori\.github\.io\/samjae-2027\.html"/.test(shtml) && /property="og:title"/.test(shtml) && /G-Q6RLLX0X1D/.test(shtml) && /ca-pub-3523393668102318/.test(shtml));
+    check('samjae: 2027 날삼재 3띠 표', /1959 · 1971 · 1983 · 1995 · 2007 · 2019/.test(shtml) && /1963 · 1975 · 1987 · 1999 · 2011 · 2023/.test(shtml) && /1955 · 1967 · 1979 · 1991 · 2003 · 2015/.test(shtml) && /돼지띠 69·57·45·33·21·9세/.test(shtml));
+    check('samjae: 아홉수 6개 생년', ['1959', '1969', '1979', '1989', '1999', '2009'].every(y => new RegExp(y + '년생').test(shtml)));
+    check('samjae: 4그룹 주기표 2025~2036', /2025 들 → 2026 눌 → 2027 날/.test(shtml) && /2028 들 → 2029 눌 → 2030 날/.test(shtml) && /2031 들 → 2032 눌 → 2033 날/.test(shtml) && /2034~2036/.test(shtml));
+    check('samjae: 내부 링크(index/zodiac/today/newyear)', /href="index\.html#form-section"/.test(shtml) && /href="zodiac-2027\.html"/.test(shtml) && /href="today\.html"/.test(shtml) && /href="newyear-2027\.html"/.test(shtml));
+    check('samjae: 잘못된 삼재 표기 없음', !/출삼재|신자진\(원숭이·쥐·용\) 띠의 삼재/.test(shtml));
+  }
+  SJ.win.close();
 
   console.log(JSON.stringify({ fails, errors: errors.slice(0, 10) }, null, 2));
   if (fails.length || errors.length) process.exitCode = 1;
